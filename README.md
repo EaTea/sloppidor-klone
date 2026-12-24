@@ -28,9 +28,9 @@ are written exactly as below; anything else is ignored.
 | Name          | What it does                                                        | Its special upgrade |
 | ------------- | ------------------------------------------------------------------- | ------------------- |
 | `crossbow`    | Steady single bolts.                                                | **Split bolts:** on the first demon hit, a bolt throws off two halves at an angle, each doing half damage. |
-| `scattergun`  | A fan of pellets that reaches a third of the way. Deadly close up.  | **Knockback:** each pellet pushes a demon back a little. |
+| `scattergun`  | A fan of pellets that reaches almost halfway. Deadly close up.      | **Knockback:** each pellet pushes a demon back a little. |
 | `lance`       | Slow and heavy. Goes through a whole column of demons.              | **Echo lance:** a second, slower lance follows, doing half damage. |
-| `fireFlask`   | Lobbed over demons at the nearest ahead of you. Bursts over an area.| **Burning ground:** the burst burns for a second, hurting demons that walk in. |
+| `fireFlask`   | Flies straight ahead and bursts on the first demon, hurting all nearby. | **Burning ground:** the burst burns for a second, hurting demons that walk in. |
 | `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
@@ -128,7 +128,7 @@ One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
 starting with each weapon, taking weapon and special gates as they come. It checks
 that a typical crossbow run lasts 3.5 to 6 minutes, that runs starting with other
 weapons, or taking every weapon offered, are 75% to 130% as long, and that a player
-who does nothing is soon overrun. `loadoutBalance.test.ts` does the same for the
+who does nothing is typically overrun within two minutes. `loadoutBalance.test.ts` does the same for the
 three loadouts, holding each within 80% to 125% of their mean, and
 `swapBalance.test.ts` checks that refusing every new weapon is not the best way to
 play, and that no weapon stands out when kept for a whole run. They share a bot

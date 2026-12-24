@@ -62,7 +62,8 @@ in their milestone and get a pull request of their own.
   - Crossbow: steady single shots, the prototype's weapon
   - Scattergun: a wide, short-range blast
   - Lance: slow, heavy, and goes through a whole column
-  - Fire flask: lobbed at the nearest demon ahead, and bursts over an area
+  - Fire flask: flies straight ahead and bursts on the first demon, over an area.
+    It aimed for itself at first, which was unpredictable to play on a phone
   - Chain bolt: jumps between nearby demons
 
   Until the loadout screen, `?weapon=` in the address picks one. Shots carry how
@@ -74,6 +75,10 @@ in their milestone and get a pull request of their own.
       as long as before
 - [x] After review: weapons brought level with each other, and a swap made worth
       two upgrades. Keeping the first weapon had been the best play by far
+- [x] After the owner played it: the fire flask no longer aims for itself, the
+      scattergun reaches farther and hits harder, and each kind of demon has an
+      outline and colour of its own. New kinds in milestone 3 need the same, the
+      splitter above all
 - [x] Loadout screen before a run. Each loadout is a weapon plus one perk and one
       drawback. Three to start with, all available from the first run. The choice
       sits on the title and game over panels and is remembered between visits

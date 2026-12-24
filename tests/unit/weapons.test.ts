@@ -13,7 +13,7 @@ import {
 } from '../../src/rules/upgrades';
 import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
 import { BASE_JUMPS } from '../../src/rules/weapons/chainBolt';
-import { FLASK_DEFAULT_DISTANCE } from '../../src/rules/weapons/fireFlask';
+import { FLASK_RANGE } from '../../src/rules/weapons/fireFlask';
 import { SCATTER_RANGE } from '../../src/rules/weapons/scattergun';
 import { TICK_SECONDS } from '../../src/rules/world';
 import { parseWeapon } from '../../src/weaponChoice';
@@ -110,10 +110,10 @@ describe('scattergun', () => {
     const demon = addDemon(state, 1.5);
 
     expect(hitIds(fireOnce(state))).toHaveLength(6);
-    expect(demon.health).toBe(90 - 6 * 11);
+    expect(demon.health).toBe(90 - 6 * 12);
   });
 
-  it('reaches about a third of the corridor and no farther', () => {
+  it('reaches not quite halfway down the corridor and no farther', () => {
     const state = emptyRun('scattergun');
     const far = addDemon(state, SCATTER_RANGE + 3);
     far.x = far.laneX = 0;
@@ -154,32 +154,26 @@ describe('lance', () => {
 });
 
 describe('fire flask', () => {
-  it.each([4, 10, 20, 29])('leads a walking demon %i away and hits it', (distance) => {
-    for (const kind of ['grunt', 'runner', 'brute'] as const) {
-      const state = emptyRun('fireFlask');
-      const demon = addDemon(state, distance, 0.15, kind, 1000);
-
-      expect(hitIds(fireOnce(state))).toEqual([demon.id]);
-    }
-  });
-
-  it('flies over a demon on the way to a nearer target off to the side', () => {
+  it('goes straight ahead and bursts on the first demon it meets', () => {
     const state = emptyRun('fireFlask');
-    // Aimed past: too far to the side to be a target, but not yet in the burst.
-    const flownOver = addDemon(state, 8, -0.8, 'grunt', 1000);
-    const [burst] = fireOnce(state).filter((event) => event.type === 'shotBurst');
+    const second = addDemon(state, 20, 0, 'grunt', 1000);
+    const first = addDemon(state, 10, 0, 'grunt', 1000);
+    const events = fireOnce(state);
+    const [burst] = events.filter((event) => event.type === 'shotBurst');
 
-    expect(burst).toMatchObject({ x: 0, distance: FLASK_DEFAULT_DISTANCE });
-    expect(flownOver.health).toBe(1000);
+    expect(hitIds(events)).toEqual([first.id]);
+    expect(burst?.x).toBe(0);
+    expect(burst?.distance).toBeLessThan(10);
+    expect(second.health).toBe(1000);
   });
 
-  it('lands at the default distance when nothing is within sideways reach', () => {
+  it('never turns towards a demon that is not ahead', () => {
     const state = emptyRun('fireFlask');
     addDemon(state, 10, 0.6);
     const events = fireOnce(state);
 
     expect(events).toContainEqual(
-      expect.objectContaining({ type: 'shotBurst', distance: FLASK_DEFAULT_DISTANCE }),
+      expect.objectContaining({ type: 'shotBurst', x: 0, distance: FLASK_RANGE }),
     );
     expect(hitIds(events)).toEqual([]);
   });
@@ -203,19 +197,18 @@ describe('fire flask', () => {
   it('bursts against an unfinished gate, reaching nothing behind it', () => {
     const state = emptyRun('fireFlask');
     const pair = addGates(state, 10);
-    // Just outside what is aimed at, so the flask is lobbed past the gate.
+    // Beside the flask's path, so that the gate is the first thing it meets.
     const inFront = addDemon(state, 8.5, 0.25, 'grunt', 1000);
     const behind = addDemon(state, 10.5, 0.25, 'grunt', 1000);
     const [burst] = fireOnce(state).filter((event) => event.type === 'shotBurst');
 
-    expect(burst?.distance).toBeLessThan(FLASK_DEFAULT_DISTANCE);
-
+    expect(burst?.distance).toBeLessThan(10);
     expect(pair.left.hits + pair.right.hits).toBeGreaterThan(0);
     expect(inFront.health).toBeLessThan(1000);
     expect(behind.health).toBe(1000);
   });
 
-  it('lands the flasks of one volley apart, inside the walls', () => {
+  it('throws the flasks of one volley side by side, inside the walls', () => {
     const state = emptyRun('fireFlask');
     state.weapon.stats.shotsPerVolley = 3;
     state.hero.x = 0.8;

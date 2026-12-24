@@ -1,7 +1,7 @@
 /**
  * Shots in flight, each weapon's with a shape of its own: a bolt is a pale
  * streak, pellets are dots, a lance is a long shaft with a head, a flask tumbles
- * through an arc and a chain bolt is jagged. All have a dark edge, so they show
+ * as it flies and a chain bolt is jagged. All have a dark edge, so they show
  * on any floor. Heights here are decoration: the rules have no height.
  *
  * A special upgrade changes the look too: a splitting bolt is forked and its
@@ -20,9 +20,6 @@ const SHOT_HEIGHT = 0.22;
 const STREAK_LENGTH = 1.1;
 const LANCE_LENGTH = 3.6;
 const BOLT_LENGTH = 2.2;
-/** How high a flask's arc rises above the flying height, for each unit lobbed. */
-const ARC_PER_DISTANCE = 0.045;
-const HIGHEST_ARC = 0.8;
 /** How far a jagged bolt steps to either side. */
 const JAG_WIDTH = 0.05;
 const EDGE = '#1c050988';
@@ -116,21 +113,17 @@ function drawLance(brush: Brush, shot: Readonly<Shot>): void {
   brush.context.globalAlpha = 1;
 }
 
-/** A flask: a round bottle of fire, turning over as it arcs towards where it lands. */
+/** A flask: a round bottle of fire, turning over as it flies straight ahead. */
 function drawFlask(brush: Brush, shot: Readonly<Shot>): void {
   const { context, view, calm } = brush;
-  const flight = (shot.endDistance ?? FAR_DISTANCE) - SHOT_START_DISTANCE;
-  const progress = Math.max(0, Math.min(1, (shot.distance - SHOT_START_DISTANCE) / flight));
-  const rise = Math.min(HIGHEST_ARC, flight * ARC_PER_DISTANCE);
-  const height = SHOT_HEIGHT * (1 - progress) + Math.sin(progress * Math.PI) * rise;
-  const centre = project(view, shot.x, shot.distance, height);
+  const centre = project(view, shot.x, shot.distance, SHOT_HEIGHT);
   const size = Math.max(4, view.halfWidth * 0.07 * centre.scale);
 
   if (shot.form === 'kindling') {
-    // Embers left behind along the arc.
+    // Embers left behind it.
     for (const [back, part] of [[0.7, 0.55], [1.4, 0.4], [2.1, 0.28]] as const) {
       const at = Math.max(SHOT_START_DISTANCE, shot.distance - back);
-      const trail = project(view, shot.x, at, height);
+      const trail = project(view, shot.x, at, SHOT_HEIGHT);
       fillOval(context, FIRE, trail, size * part, size * part);
     }
   }

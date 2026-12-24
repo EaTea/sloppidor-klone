@@ -189,9 +189,7 @@ function resolveShotHits(
   events: GameEvent[],
   spawned: Shot[],
 ): boolean {
-  const inPath = behaviour.fliesOverDemons
-    ? []
-    : demons.filter((demon) => isInPath(demon, shot, fromDistance));
+  const inPath = demons.filter((demon) => isInPath(demon, shot, fromDistance));
   const demonObstacles: Obstacle[] = inPath.map((demon) => ({
     distance: demon.distance,
     strike: () => strikeDemon(shot, behaviour, demon, demons, gates, events, spawned),

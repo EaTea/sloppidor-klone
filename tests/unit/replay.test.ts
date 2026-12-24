@@ -80,10 +80,10 @@ describe('replayed runs started with the crossbow', () => {
   it.each([
     ['sweeping', 1, sweep, {}, { kills: 566, events: 4430, digest: 'b1b85fc1' }],
     ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 557, events: 4535, digest: '7eeadd63' }],
-    ['aiming', 3, aim, {}, { kills: 557, events: 4902, digest: '3fbbec29' }],
-    ['aiming', 4, aim, {}, { kills: 554, events: 4793, digest: 'ec51a6f2' }],
-    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 533, events: 4479, digest: '68e2d7bb' }],
-    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 540, events: 3060, digest: 'f5677f06' }],
+    ['aiming', 3, aim, {}, { kills: 576, events: 5527, digest: '778b7df3' }],
+    ['aiming', 4, aim, {}, { kills: 554, events: 4935, digest: '68700a63' }],
+    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 551, events: 5134, digest: '54def14c' }],
+    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 535, events: 2862, digest: '706204c3' }],
   ] as const)('%s, seed %i, plays as recorded', (_name, seed, steer, upgrades, recorded) => {
     expect(replay(seed, steer, upgrades)).toEqual(recorded);
   }, 30_000);

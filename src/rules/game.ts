@@ -243,7 +243,7 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
   const hasSpecial = specials.includes(kind);
 
   while (state.fireCooldownSeconds <= TIME_TOLERANCE_SECONDS) {
-    const volley = createVolley(kind, hasSpecial, stats, state.hero.x, state.demons);
+    const volley = createVolley(kind, hasSpecial, stats, state.hero.x);
     strengthenAgainstGates(volley, state.modifiers.gateStrengthFactor);
     state.shots.push(...volley);
     events.push({ type: 'shotFired', x: state.hero.x });

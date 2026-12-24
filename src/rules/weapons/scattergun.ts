@@ -1,6 +1,6 @@
 /**
- * The scattergun: a volley of pellets that fan out sideways and die after about
- * a third of the corridor. All of them hit a demon that is right in front, so it
+ * The scattergun: a volley of pellets that fan out sideways and die not quite
+ * halfway down the corridor. All of them hit a demon that is right in front, so it
  * is devastating close up and weak far off.
  *
  *              \   |   /     <- pellets have spread and vanish here
@@ -13,9 +13,9 @@ import { SHOT_START_DISTANCE } from '../world';
 import { createRow, flyToEnd, hasReachedEnd, type Shot, type Weapon } from './shared';
 
 /** How far a pellet flies. */
-export const SCATTER_RANGE = 13;
+export const SCATTER_RANGE = 18;
 /** How far either side of straight ahead the outermost pellet ends up. */
-const FAN_HALF_WIDTH = 0.55;
+const FAN_HALF_WIDTH = 0.5;
 /** Sideways gap between pellets as they leave the barrel. */
 const MUZZLE_SPACING = 0.02;
 /** How far each pellet pushes a demon back (the special upgrade). */
@@ -44,7 +44,7 @@ function createPellets(...[stats, heroX]: Parameters<Weapon['createVolley']>): S
 export const SCATTERGUN: Weapon = {
   name: 'Scattergun',
   baseStats: {
-    damage: 11,
+    damage: 12,
     shotsPerSecond: 2.1,
     shotsPerVolley: 6,
     pierce: 0,

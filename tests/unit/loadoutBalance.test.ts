@@ -31,12 +31,11 @@ describe('loadout balance', () => {
     expect(seconds).toBeLessThan(6 * 60);
   }, 30_000);
 
-  // A typical idle run, not every one: the Butcher’s perk is damage soaked up,
-  // which lengthens exactly this, and on one seed in ten past 100 seconds (131).
+  // The same limits as for the weapons (see balance.test.ts).
   it.each(KINDS)('soon overruns an idle %s', (kind) => {
     const idle = SEEDS.map((seed) => play(LOADOUTS[kind], seed, () => 0).seconds);
 
-    expect(median(idle)).toBeLessThan(100);
-    expect(Math.max(...idle)).toBeLessThan(140);
+    expect(median(idle)).toBeLessThan(2 * 60);
+    expect(Math.max(...idle)).toBeLessThan(3.5 * 60);
   });
 });

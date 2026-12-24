@@ -25,7 +25,6 @@ import { CROSSBOW } from './weapons/crossbow';
 import { FIRE_FLASK } from './weapons/fireFlask';
 import { LANCE } from './weapons/lance';
 import { SCATTERGUN } from './weapons/scattergun';
-import type { Demon } from './demons';
 import type { Shot, ShotBehaviour, Weapon, WeaponKind, WeaponStats } from './weapons/shared';
 
 export { BURST_STRETCH, canBeHit, PLAIN_BOLT } from './weapons/shared';
@@ -60,9 +59,8 @@ export function createVolley(
   hasSpecial: boolean,
   stats: Readonly<WeaponStats>,
   heroX: number,
-  demons: readonly Demon[],
 ): Shot[] {
-  const shots = WEAPONS[kind].createVolley(stats, heroX, demons);
+  const shots = WEAPONS[kind].createVolley(stats, heroX);
 
   return hasSpecial ? shots.flatMap(WEAPONS[kind].special.arm) : shots;
 }

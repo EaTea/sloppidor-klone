@@ -87,8 +87,6 @@ export interface ShotBehaviour {
   move: (shot: Shot, secondsPassed: number) => void;
   /** Asked after what was in the way: true if the shot has run its course. */
   hasExpired: (shot: Readonly<Shot>) => boolean;
-  /** True for a shot that no demon gets in the way of. Gates still do. */
-  fliesOverDemons?: boolean;
   /**
    * Further demons hit at once when the shot strikes `struck` in its path, which
    * has taken its damage by then and may be dead. They are returned in the order
@@ -185,15 +183,8 @@ export interface Weapon {
   shotsLabel: string;
   specialLabel: string;
   specialText: (stats: Readonly<WeaponStats>) => string;
-  /**
-   * Makes the shots of one volley, fired by a hero standing at `heroX`. The
-   * demons are there for weapons that aim; others ignore them.
-   */
-  createVolley: (
-    stats: Readonly<WeaponStats>,
-    heroX: number,
-    demons: readonly Demon[],
-  ) => Shot[];
+  /** Makes the shots of one volley, fired by a hero standing at `heroX`. */
+  createVolley: (stats: Readonly<WeaponStats>, heroX: number) => Shot[];
   /** How those shots behave in flight and on hitting. */
   shotBehaviour: ShotBehaviour;
   special: WeaponSpecial;
