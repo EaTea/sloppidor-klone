@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Checks that the canvas covers the whole window, has a pixel buffer to match
- * (with the pixel ratio capped at 2), and is painted the corridor colour right
- * into the far corner. Used before and after resizing.
+ * (with the pixel ratio capped at 2), and is painted right into the far corner.
+ * Used before and after resizing.
  */
 async function expectCanvasToFillWindow(page: Page): Promise<void> {
   // Polled, because the canvas is redrawn shortly after a resize, not instantly.
@@ -25,11 +25,12 @@ async function expectCanvasToFillWindow(page: Page): Promise<void> {
           bufferMatches:
             canvas.width === Math.round(bounds.width * pixelRatio) &&
             canvas.height === Math.round(bounds.height * pixelRatio),
-          cornerColour: Array.from(cornerPixel),
+          // An unpainted canvas is fully transparent.
+          cornerIsPainted: cornerPixel[3] === 255,
         };
       }),
     )
-    .toEqual({ coversWindow: true, bufferMatches: true, cornerColour: [0x4a, 0x0a, 0x18, 255] });
+    .toEqual({ coversWindow: true, bufferMatches: true, cornerIsPainted: true });
 }
 
 test('loads cleanly with a title and a window-filling canvas', async ({ page }) => {

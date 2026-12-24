@@ -1,8 +1,15 @@
 # sloppidor-klone: Ossuary Run
 
 A small corridor shooter for the browser, played on desktop or phone. See
-[PLAN.md](PLAN.md) for what is being built. So far this is only the skeleton: a
-title over an empty corridor, with no gameplay yet.
+[PLAN.md](PLAN.md) for what is being built. So far the hero can move along a
+scrolling corridor and fires a crossbow automatically. There are no demons,
+gates or health yet.
+
+## Controls
+
+- **Keyboard:** left and right arrows, or A and D.
+- **Mouse:** the hero heads for the pointer.
+- **Touch:** drag left or right anywhere on the screen.
 
 ## Prerequisites
 
@@ -79,10 +86,13 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 ## Layout
 
 ```
-index.html       the page
-src/main.ts      entry point
-src/rules/       game rules: no DOM access, so they run in unit tests
-src/drawing/     canvas drawing
-tests/unit/      Vitest
-tests/e2e/       Playwright, against the built site
+index.html        the page
+src/main.ts       entry point: connects input, rules and drawing
+src/rules/        game rules and weapons: no DOM access, so they run in unit tests
+src/input/        keyboard, mouse and touch
+src/loop/         fixed 60-a-second steps from animation frames
+src/drawing/      perspective view and canvas drawing
+src/testView.ts   data attributes on the canvas, for the end-to-end tests
+tests/unit/       Vitest
+tests/e2e/        Playwright, against the built site
 ```

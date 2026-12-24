@@ -1,0 +1,26 @@
+/** The palette, and blending between colours. */
+
+/** A colour as red, green and blue, each 0 to 255. */
+export type Colour = readonly [number, number, number];
+
+/** Off-white of bone: the hero's cloak and the shots. */
+export const BONE = '#f6e7cf';
+/** Near-black used for outlines and dark shapes. */
+export const INK = '#1c0509';
+/** The teal of the crossbow's limbs (and later of upgrade gates). */
+export const TEAL = '#3fd0b4';
+
+/** The light at the far end, which distant stone fades into. */
+export const GLOW: Colour = [255, 92, 48];
+
+/**
+ * A CSS colour part of the way from `from` to `to`: 0 gives `from`, 1 gives
+ * `to`. Used to fade the corridor into the far glow.
+ */
+export function mixColours(from: Colour, to: Colour, amount: number): string {
+  const channels = from.map((value, index) =>
+    Math.round(value + ((to[index] ?? value) - value) * amount),
+  );
+
+  return `rgb(${channels.join(',')})`;
+}

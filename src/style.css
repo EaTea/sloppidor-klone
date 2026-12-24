@@ -5,6 +5,9 @@ body {
   overflow: hidden;
   /* Matches the canvas background, so nothing flashes white before it draws. */
   background: #4a0a18;
+  /* Dragging to steer must not select text or show a callout. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* The game canvas always covers the whole window. */
@@ -14,14 +17,19 @@ canvas {
   display: block;
   width: 100%;
   height: 100%;
+  /* A finger drag steers the hero; it must not scroll or zoom the page. */
+  touch-action: none;
 }
 
-/* The title sits on top of the canvas. */
+/* The title is small and at the very top, clear of where the game is played. */
 h1 {
   position: relative;
   margin: 0;
-  padding: 1rem;
+  padding: 0.5rem;
   color: #f3e6d0;
   font-family: Georgia, serif;
+  font-size: 1rem;
   text-align: center;
+  /* Clicks and fingers go through to the canvas underneath. */
+  pointer-events: none;
 }
