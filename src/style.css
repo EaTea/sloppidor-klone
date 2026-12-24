@@ -1,0 +1,27 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  /* Matches the canvas background, so nothing flashes white before it draws. */
+  background: #4a0a18;
+}
+
+/* The game canvas always covers the whole window. */
+canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The title sits on top of the canvas. */
+h1 {
+  position: relative;
+  margin: 0;
+  padding: 1rem;
+  color: #f3e6d0;
+  font-family: Georgia, serif;
+  text-align: center;
+}

@@ -1,0 +1,10 @@
+{
+  // Type-checks the game rules on their own, without the DOM library, so that
+  // any accidental use of `document`, `window` or a canvas in src/rules fails.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/rules"]
+}

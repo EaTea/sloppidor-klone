@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: draft, waiting for the owner's approval. No implementation starts before that.
+Status: approved; milestone 1 in progress
 
 ## What we are building
 
@@ -43,7 +43,7 @@ Each milestone is one or more small commits and ends in a pull request. Each
 is a behaviour change.
 
 ### 1. Playable core
-- [ ] Skeleton that builds and runs, with README, unit and end-to-end test set-up
+- [x] Skeleton that builds and runs, with README, unit and end-to-end test set-up
 - [ ] Publish to GitHub Pages on merge
 - [ ] Hero movement and automatic fire
 - [ ] Three demon types and waves that get harder
