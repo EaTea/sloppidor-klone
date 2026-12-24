@@ -66,6 +66,16 @@ npm run test:e2e
 This builds the site, serves it on port 4173 and runs the tests as a desktop and
 as a phone. The port must be free: stop any `npm run preview` first.
 
+## Publishing
+
+Merging to `main` publishes the game to
+<https://eatea.github.io/sloppidor-klone/>, once the unit and end-to-end tests
+pass. Pull requests run the same tests but publish nothing. The workflow is
+[`.github/workflows/ci-and-publish.yml`](.github/workflows/ci-and-publish.yml).
+
+The repository owner must do this once: set **Settings > Pages > Source** to
+**GitHub Actions**. Until then the publishing step fails.
+
 ## Layout
 
 ```

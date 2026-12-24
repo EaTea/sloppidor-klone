@@ -44,7 +44,7 @@ is a behaviour change.
 
 ### 1. Playable core
 - [x] Skeleton that builds and runs, with README, unit and end-to-end test set-up
-- [ ] Publish to GitHub Pages on merge
+- [x] Publish to GitHub Pages on merge
 - [ ] Hero movement and automatic fire
 - [ ] Three demon types and waves that get harder
 - [ ] Upgrade gates, including shooting a gate to strengthen it

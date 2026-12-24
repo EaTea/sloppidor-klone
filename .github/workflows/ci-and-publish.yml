@@ -1,0 +1,80 @@
+# Checks every change, and publishes the game to GitHub Pages once a change
+# reaches main.
+#
+#   pull request   -->  test
+#   push to main   -->  test  -->  deploy (only if every check passed)
+name: CI and publish
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow's token can only read the code unless a job asks for more.
+permissions:
+  contents: read
+
+# One run at a time for each pull request, and one for main.
+# A newer commit on a pull request makes the older check pointless, so that run
+# is cancelled. A run on main is never cancelled once started, because stopping
+# a deployment half way could leave the published site in a bad state. The next
+# run waits its turn, so an older build cannot overtake a newer one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # A hung browser or server should fail quickly, not after GitHub's six hours.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Nothing here pushes, so do not leave the token in the checkout where
+          # dependencies' scripts could read it.
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # Installs exactly what the lock file records.
+      - run: npm ci
+
+      - run: npm test
+
+      # A fresh runner has neither the browser nor the system libraries it needs.
+      - run: npx playwright install --with-deps chromium
+
+      # Also type-checks and builds, then tests the built files in dist/.
+      - run: npm run test:e2e
+
+      # Hand that same tested dist/ to the deploy job, rather than building it
+      # again there. Not needed for pull requests, which are never published.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    # `needs` means this is skipped if any check above fails.
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only this job may publish. `id-token` lets GitHub verify that the
+    # deployment really comes from this workflow.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Fails with a clear message if Pages is not switched on for the repository.
+      - uses: actions/configure-pages@v6
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
