@@ -1,6 +1,6 @@
 /**
- * Wires the things that change screens (the two buttons, Escape and P, and the
- * window losing attention) to the flow. The end of a run comes from the rules
+ * Wires the things that change screens (the two buttons, Enter on a loadout,
+ * Escape and P, and the window losing attention) to the flow. The end of a run comes from the rules
  * instead, through src/main.ts.
  */
 import { normaliseKey } from '../input/conversions';
@@ -35,6 +35,14 @@ export function listenForFlow(
   listenForPress(elements.button, () => dispatch('pressButton'));
   // Not `togglePause`, which a tap's extra click would undo.
   listenForPress(elements.pauseButton, () => dispatch('pause'));
+
+  // Radio buttons ignore Enter, but someone who has just picked a loadout expects
+  // it to start the run, as it does from the button.
+  elements.loadoutCards.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.repeat) {
+      dispatch('pressButton');
+    }
+  });
 
   window.addEventListener('keydown', (event) => {
     // A held key must not flick between screens. This also stops a held Enter

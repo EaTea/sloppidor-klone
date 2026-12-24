@@ -43,6 +43,32 @@ test('a loadout is chosen by keyboard, started and remembered', async ({ page, i
   await expect(choice(page, 'Alchemist')).toBeChecked();
 });
 
+test('Enter starts the run straight from a clicked loadout', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop controls');
+  await page.goto('./');
+  await choice(page, 'Butcher').click();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('#weapon-name')).toHaveText('Scattergun');
+});
+
+test('a loadout can be tapped while a thumb stays down', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone controls');
+  await page.goto('./');
+  const card = (await page.locator('.loadout', { hasText: 'Butcher' }).boundingBox())!;
+  const thumb = { x: 20, y: page.viewportSize()!.height - 20, id: 0 };
+  const finger = { x: card.x + card.width / 2, y: card.y + card.height / 2, id: 1 };
+
+  // Playwright's own taps lift every finger, so the touches are sent by hand.
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb] });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb, finger] });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [finger] });
+
+  await expect(choice(page, 'Butcher')).toBeChecked();
+});
+
 test('a loadout is tapped, and another picked for the next run', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone controls');
   await page.clock.install();
@@ -82,6 +108,10 @@ test('a weapon asked for in the address replaces the choice', async ({ page }) =
 
 for (const [width, height] of [
   [360, 640],
+  // The same phone with the browser's bars showing, and the smallest ones.
+  [360, 560],
+  [320, 568],
+  [568, 320],
   [844, 390],
 ] as const) {
   test(`the panels fit a ${width}x${height} screen`, async ({ page, isMobile }) => {

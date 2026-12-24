@@ -354,3 +354,60 @@ body:not([data-screen='title']) h1 {
     margin-bottom: 0.75rem;
   }
 }
+
+/* A short upright phone, once the browser's own bars have taken their share. */
+@media (max-height: 38rem) and (max-width: 39.99rem) {
+  .overlay {
+    padding: 0.5rem 1rem;
+  }
+
+  h1 {
+    margin-bottom: 0.5rem;
+    font-size: 2.25rem;
+  }
+
+  #panel p {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  #loadout-cards {
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .loadout-card {
+    padding: 0.25rem 0.6rem;
+  }
+
+  .loadout-words {
+    line-height: 1.2;
+  }
+}
+
+/* A small phone on its side: narrow cards side by side, without the pictures. */
+@media (max-height: 30rem) and (min-width: 30rem) and (max-width: 39.99rem) {
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  #loadout-cards {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: none;
+  }
+
+  .loadout-card {
+    justify-content: center;
+    padding: 0.25rem;
+    text-align: center;
+  }
+
+  .loadout-words {
+    font-size: 0.8125rem;
+  }
+
+  .loadout-picture {
+    display: none;
+  }
+}

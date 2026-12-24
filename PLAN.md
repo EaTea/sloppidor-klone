@@ -88,7 +88,8 @@ in their milestone and get a pull request of their own.
   - Splitter: breaks into smaller demons when killed
   - Spitter: stops at a distance and fires shots you must dodge
   - Summoner: calls in more demons until you kill it
-- [ ] Two mid-run bosses, one picked at random at about two and a half minutes
+- [ ] Two mid-run bosses, one picked at random at about two and a half minutes. Late
+      scattergun knockback can hold demons in place, so bosses should resist it
 - [ ] A final boss that ends the run at about five minutes
 - [ ] Retune how fast waves toughen. Simulated runs now end at about five
       minutes, so about half would never meet a boss at five

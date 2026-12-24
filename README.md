@@ -67,7 +67,7 @@ it is still there. A special gate cannot be strengthened, so shots go through it
 
 A run starts from the title panel. A panel's button has the focus, so Enter or
 Space continues. To change loadout by keyboard, Shift+Tab to the choices and use
-the arrow keys.
+the arrow keys; Enter starts the run from there too.
 
 - **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
   window or tab pauses too.
