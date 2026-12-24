@@ -20,10 +20,10 @@ import {
   takeArrivedGates,
   type GatePair,
 } from './gates';
-import { resolveShotHits } from './hits';
+import { advanceShot } from './hits';
 import { createSeededRandom, type RandomSource } from './random';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
-import { WEAPONS, type Shot, type WeaponKind, type WeaponStats } from './weapons';
+import { behaviourOf, WEAPONS, type Shot, type WeaponKind, type WeaponStats } from './weapons';
 import { FAR_DISTANCE, HERO_MAX_HEALTH, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
 
 export type { GameEvent };
@@ -179,19 +179,11 @@ function spawnDueDemons(state: GameState): void {
   state.pendingSpawns = stillPending;
 }
 
-/**
- * Moves every shot ahead and lets it hit what it passed, then drops the shots
- * that are used up or past the far end. Hits come before the far-end check, so
- * a demon that has only just appeared can still be hit.
- */
+/** Moves every shot on and drops those that are finished. */
 function moveShots(state: GameState, secondsPassed: number, events: GameEvent[]): void {
-  state.shots = state.shots.filter((shot) => {
-    const fromDistance = shot.distance;
-    shot.distance += shot.speed * secondsPassed;
-
-    const isSpent = resolveShotHits(shot, fromDistance, state.demons, state.gates, events);
-    return !isSpent && shot.distance < FAR_DISTANCE;
-  });
+  state.shots = state.shots.filter((shot) =>
+    advanceShot(shot, behaviourOf(shot), state.demons, state.gates, secondsPassed, events),
+  );
 }
 
 /**

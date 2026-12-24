@@ -77,6 +77,8 @@ npm test
 
 One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
 and checks that a typical run lasts 3 to 8 minutes. It takes a few seconds.
+Another, `replay.test.ts`, replays recorded runs and fails if anything in them
+happens differently; its header says what to do when that is intended.
 
 ## End-to-end tests
 

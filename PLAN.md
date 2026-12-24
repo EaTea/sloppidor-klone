@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: approved; milestone 1 ready for review
+Status: milestone 2 in progress
 
 ## What we are building
 
@@ -53,7 +53,7 @@ in their milestone and get a pull request of their own.
 - **Open PR: a complete, endless game with simple shapes**
 
 ### 2. Weapons and loadouts
-- [ ] Internal refactor: let each weapon decide how its shots fly and what happens
+- [x] Internal refactor: let each weapon decide how its shots fly and what happens
       when they hit, so range, bursts and jumps have somewhere to live
 - **Open PR: no change to how the game plays**
 - [ ] Upgrade sizes and limits that belong to the weapon. One set for all would,
