@@ -1,0 +1,201 @@
+/**
+ * Short-lived visual reactions to game events. They belong to drawing, not to
+ * the game state: they never change how a run plays. Pure, so unit tested.
+ * Their randomness comes from their own source, never the one waves are made of.
+ */
+import type { GameEvent } from '../rules/game';
+import type { RandomSource } from '../rules/random';
+import { BONE, INK, TEAL } from './colours';
+import { amountText, upgradeName } from './gateText';
+
+/** How fast the recoil dies away: fully gone in a ninth of a second. */
+const RECOIL_FADE_PER_SECOND = 9;
+
+/** How long a demon shows pale after being hit. */
+const FLASH_SECONDS = 0.07;
+
+/** Shake strengths in CSS pixels, and how much of it goes each second. */
+const BRUTE_KILL_SHAKE = 7;
+const BREAKTHROUGH_SHAKE = 10;
+const SHAKE_FADE_PER_SECOND = 30;
+
+/** How much of the hurt flash goes each second, and how pale it gets. */
+const HURT_FADE_PER_SECOND = 2.5;
+const HURT_FLASH_ALPHA = 0.35;
+const CALM_HURT_FLASH_ALPHA = 0.1;
+
+/** How long the words naming a taken upgrade stay up. */
+export const NOTE_SECONDS = 1.2;
+
+/** No more particles than this at once, to bound the cost of a busy frame. */
+export const MAX_PARTICLES = 240;
+
+/** Height above the floor that bursts start from, and their downward pull. */
+const BURST_HEIGHT = 0.15;
+const GRAVITY = 3.5;
+
+/** A small square thrown out by a hit or a kill. All lengths are world units. */
+export interface Particle {
+  x: number;
+  distance: number;
+  /** Height above the floor. */
+  up: number;
+  velocityX: number;
+  velocityUp: number;
+  size: number;
+  secondsLeft: number;
+  colour: string;
+}
+
+/** Words floating up from where the hero took a gate. */
+export interface Note {
+  text: string;
+  /** The hero's x at the time, in world units. */
+  x: number;
+  secondsLeft: number;
+}
+
+/** The effects currently showing. Changed in place. */
+export interface Effects {
+  /** 1 just after a shot, fading to 0. */
+  recoil: number;
+  /** How hard the picture shakes, in CSS pixels. */
+  shake: number;
+  /** 1 just after the hero is hurt, fading to 0. */
+  hurt: number;
+  /** Seconds of hit flash left, by demon id. */
+  flashes: Map<number, number>;
+  particles: Particle[];
+  notes: Note[];
+  random: RandomSource;
+}
+
+/** No effects showing. */
+export function createEffects(random: RandomSource): Effects {
+  return { recoil: 0, shake: 0, hurt: 0, flashes: new Map(), particles: [], notes: [], random };
+}
+
+/** A number somewhere from `lowest` to `highest`. */
+function between(random: RandomSource, lowest: number, highest: number): number {
+  return lowest + random() * (highest - lowest);
+}
+
+/** Throws out `count` particles from a spot in the corridor, up to the cap. */
+function burst(
+  effects: Effects,
+  at: { x: number; distance: number },
+  count: number,
+  colour: string,
+): void {
+  const { random } = effects;
+
+  for (let made = 0; made < count && effects.particles.length < MAX_PARTICLES; made += 1) {
+    effects.particles.push({
+      x: at.x,
+      distance: at.distance,
+      up: BURST_HEIGHT,
+      velocityX: between(random, -1.1, 1.1),
+      velocityUp: between(random, 0.25, 1.7),
+      size: between(random, 0.014, 0.038),
+      secondsLeft: between(random, 0.25, 0.55),
+      colour,
+    });
+  }
+}
+
+/** Fades the flashes, shake, recoil, hurt and notes, and moves the particles on. */
+function ageEffects(effects: Effects, secondsPassed: number): void {
+  effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
+  effects.shake = Math.max(0, effects.shake - secondsPassed * SHAKE_FADE_PER_SECOND);
+  effects.hurt = Math.max(0, effects.hurt - secondsPassed * HURT_FADE_PER_SECOND);
+
+  for (const [demonId, secondsLeft] of effects.flashes) {
+    if (secondsLeft <= secondsPassed) {
+      effects.flashes.delete(demonId);
+    } else {
+      effects.flashes.set(demonId, secondsLeft - secondsPassed);
+    }
+  }
+
+  for (const particle of effects.particles) {
+    particle.secondsLeft -= secondsPassed;
+    particle.velocityUp -= GRAVITY * secondsPassed;
+    particle.x += particle.velocityX * secondsPassed;
+    particle.up += particle.velocityUp * secondsPassed;
+  }
+  effects.particles = effects.particles.filter((particle) => particle.secondsLeft > 0);
+
+  for (const note of effects.notes) {
+    note.secondsLeft -= secondsPassed;
+  }
+  effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
+}
+
+/**
+ * Moves effects on by one step: fades the old ones, then starts new ones for
+ * that step's events. Called by src/main.ts after each `advanceGame`.
+ */
+export function updateEffects(
+  effects: Effects,
+  events: readonly GameEvent[],
+  secondsPassed: number,
+): void {
+  ageEffects(effects, secondsPassed);
+
+  for (const event of events) {
+    switch (event.type) {
+      case 'shotFired':
+        effects.recoil = 1;
+        break;
+      case 'demonHit':
+        effects.flashes.set(event.demonId, FLASH_SECONDS);
+        burst(effects, event, 2, BONE);
+        break;
+      case 'demonKilled':
+        burst(effects, event, event.kind === 'brute' ? 34 : 11, INK);
+        burst(effects, event, 4, BONE);
+        if (event.kind === 'brute') {
+          effects.shake = Math.max(effects.shake, BRUTE_KILL_SHAKE);
+        }
+        break;
+      case 'demonReachedHero':
+        effects.shake = BREAKTHROUGH_SHAKE;
+        effects.hurt = 1;
+        break;
+      case 'gateLevelledUp':
+        burst(effects, event, 8, TEAL);
+        break;
+      case 'gateTaken':
+        effects.notes.push({
+          text: `${amountText(event.kind, event.amount)} ${upgradeName(event.kind, event.amount)}`,
+          x: event.x,
+          secondsLeft: NOTE_SECONDS,
+        });
+        break;
+    }
+  }
+}
+
+/**
+ * How far to move the picture this frame. Always still for people who ask for
+ * less motion (`calm`). Called by renderer.ts.
+ */
+export function shakeOffset(effects: Effects, calm: boolean): { x: number; y: number } {
+  if (calm || effects.shake === 0) {
+    return { x: 0, y: 0 };
+  }
+
+  return {
+    x: between(effects.random, -effects.shake, effects.shake),
+    y: between(effects.random, -effects.shake, effects.shake),
+  };
+}
+
+/**
+ * How opaque to draw the pale wash over the picture after the hero is hurt.
+ * Much gentler for people who ask for less motion (`calm`). Called by
+ * renderer.ts.
+ */
+export function hurtFlashAlpha(effects: Effects, calm: boolean): number {
+  return effects.hurt * (calm ? CALM_HURT_FLASH_ALPHA : HURT_FLASH_ALPHA);
+}

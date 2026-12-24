@@ -1,0 +1,107 @@
+/**
+ * Entry point, loaded by index.html. Creates the game and connects its parts:
+ *
+ *   input --> rules (advanceGame) --> events --> effects
+ *                      |                |           |
+ *                      |                |runEnded   |
+ *                      |                v           |
+ *   buttons, keys --> flow (title, playing, ...)    |
+ *                      |                |           |
+ *                      |                v           v
+ *                      |              panel      drawing
+ *                      +---------------------------->
+ *
+ * The rules only run while the flow says `playing`.
+ */
+import { transition, type FlowAction, type Screen } from './app/flow';
+import { listenForFlow } from './app/flowListeners';
+import { findPanelElements, showScreen } from './app/panel';
+import { toPanelText } from './app/panelText';
+import { createEffects, updateEffects } from './drawing/effects';
+import { createRenderer, viewOfCanvas } from './drawing/renderer';
+import { findHudElements, toHudText, writeHud } from './hud';
+import { createInputState, readInput, releaseEverything, resetInput } from './input/inputState';
+import { listenForInput } from './input/listeners';
+import { startFrameLoop } from './loop/frameLoop';
+import { advanceGame, createGame } from './rules/game';
+import { TICK_SECONDS } from './rules/world';
+import { chooseSeed } from './seed';
+import { toTestViewAttributes, writeTestView } from './testView';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
+if (!canvas) {
+  throw new Error('index.html is missing the #game-canvas element.');
+}
+
+const hud = findHudElements(document);
+const panel = findPanelElements(document);
+const input = createInputState();
+const render = createRenderer(canvas);
+let shotsFired = 0;
+
+/** A new game and no leftover effects: everything that belongs to one run. */
+function createRun() {
+  return {
+    game: createGame(chooseSeed(window.location.search, Math.random)),
+    // Particles and shake are decoration, so their chance needs no seed.
+    effects: createEffects(Math.random),
+  };
+}
+
+let screen: Screen = 'title';
+// Until the first run starts, this one is what is drawn behind the title.
+let run = createRun();
+
+/** Shows the panel that goes with the present screen, or none. */
+function showPresentScreen(): void {
+  showScreen(panel, screen, toPanelText(screen, run.game));
+}
+
+/** Applies something the player or the game did to the app's flow. */
+function dispatch(action: FlowAction): void {
+  const change = transition(screen, action);
+  if (!change) {
+    return;
+  }
+
+  screen = change.screen;
+  if (change.startsNewRun) {
+    run = createRun();
+    resetInput(input);
+  } else {
+    // Whatever was held when the game stopped must not carry on afterwards.
+    releaseEverything(input);
+  }
+  showPresentScreen();
+}
+
+listenForInput(canvas, input, {
+  heroX: () => run.game.hero.x,
+  heroLine: () => viewOfCanvas(canvas),
+  isSteering: () => screen === 'playing',
+});
+listenForFlow(panel, dispatch);
+showPresentScreen();
+
+startFrameLoop(
+  // One step of time.
+  () => {
+    if (screen === 'playing') {
+      const events = advanceGame(run.game, readInput(input, run.game.hero.x), TICK_SECONDS);
+      updateEffects(run.effects, events, TICK_SECONDS);
+      shotsFired += events.filter((event) => event.type === 'shotFired').length;
+      if (events.some((event) => event.type === 'runEnded')) {
+        dispatch('runEnded');
+      }
+    } else if (screen === 'over') {
+      // Let the last flash and burst die away behind the panel.
+      updateEffects(run.effects, [], TICK_SECONDS);
+    }
+  },
+  // One picture.
+  () => {
+    render(run.game, run.effects, screen === 'paused');
+    writeHud(hud, toHudText(run.game));
+    writeTestView(canvas, toTestViewAttributes(run.game, shotsFired));
+  },
+);

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ossuary Run</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas
+      id="game-canvas"
+      aria-label="Game: a corridor. Steer with the arrow keys, A and D, the mouse or a finger."
+      role="img"
+    ></canvas>
+    <div class="hud">
+      <div class="life">
+        <p>Health <span id="health">100</span></p>
+        <div class="life-track" aria-hidden="true"><div id="health-bar"></div></div>
+      </div>
+      <div class="counts">
+        <p>Kills <span id="kills">0</span></p>
+        <p>Wave <span id="wave">1</span></p>
+      </div>
+      <button id="pause" type="button">Pause</button>
+    </div>
+    <div class="stats">
+      <p>Damage <b id="damage">10</b></p>
+      <p>Rate <b id="fire-rate">4.5</b></p>
+      <p>Shots <b id="shots-at-once">1</b></p>
+      <p>Pierce <b id="pierce">0</b></p>
+    </div>
+    <div class="overlay">
+      <h1 id="page-title">Ossuary Run</h1>
+      <div id="panel" role="dialog" aria-labelledby="page-title" aria-describedby="panel-message">
+        <h2 id="panel-title"></h2>
+        <p id="panel-message"></p>
+        <button id="panel-button" type="button">Start run</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
