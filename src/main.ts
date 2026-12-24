@@ -27,6 +27,7 @@ import { advanceGame, createGame } from './rules/game';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed } from './seed';
 import { toTestViewAttributes, writeTestView } from './testView';
+import { parseWeapon } from './weaponChoice';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
 if (!canvas) {
@@ -42,7 +43,10 @@ let shotsFired = 0;
 /** A new game and no leftover effects: everything that belongs to one run. */
 function createRun() {
   return {
-    game: createGame(chooseSeed(window.location.search, Math.random)),
+    game: createGame(
+      chooseSeed(window.location.search, Math.random),
+      parseWeapon(window.location.search) ?? 'crossbow',
+    ),
     // Particles and shake are decoration, so their chance needs no seed.
     effects: createEffects(Math.random),
   };
@@ -88,7 +92,7 @@ startFrameLoop(
   () => {
     if (screen === 'playing') {
       const events = advanceGame(run.game, readInput(input, run.game.hero.x), TICK_SECONDS);
-      updateEffects(run.effects, events, TICK_SECONDS);
+      updateEffects(run.effects, events, TICK_SECONDS, run.game.weapon.kind);
       shotsFired += events.filter((event) => event.type === 'shotFired').length;
       if (events.some((event) => event.type === 'runEnded')) {
         dispatch('runEnded');

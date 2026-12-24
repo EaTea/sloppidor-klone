@@ -1,105 +1,95 @@
 /**
- * Upgrades are data (their numbers) plus small behaviour functions (when one is
- * worth offering, and what taking it does). Gates hand them out; gates.ts
- * decides which and how big. A new kind of upgrade is a new entry in `UPGRADES`.
+ * What gates hand out. The sizes and limits of the weapon upgrades belong to
+ * each weapon (see weapons/); this file says when one is worth offering and what
+ * taking it does, and holds health, which is the hero's own. gates.ts decides
+ * which to offer and how big.
  */
-import type { WeaponStats } from './weapons';
+import { WEAPONS, type UpgradeSizes, type WeaponKind, type WeaponStats } from './weapons';
+import type { WeaponStatKind } from './weapons';
 import { HERO_MAX_HEALTH, clamp } from './world';
 
 /** The parts of a run that upgrades read and change. A `GameState` has them. */
 export interface UpgradableRun {
   hero: { health: number };
-  weapon: { stats: WeaponStats };
+  weapon: { kind: WeaponKind; stats: WeaponStats };
 }
 
-/** Everything that makes one kind of upgrade what it is. */
-export interface Upgrade {
-  /** What a gate offers before anyone has strengthened it. */
-  baseAmount: number;
-  /** How much each gate level adds to the offer. */
-  amountPerLevel: number;
-  /** The most levels a gate can gain. */
-  maxLevel: number;
-  /** Whether a gate may start out offering this as a penalty instead. */
-  canBeCursed: boolean;
-  /** False when the run has no use for it: its stat is already at the limit. */
-  isUseful: (run: Readonly<UpgradableRun>) => boolean;
-  /** Changes the run by `amount`, which is negative for a cursed gate. */
-  apply: (run: UpgradableRun, amount: number) => void;
-}
+export type UpgradeKind = WeaponStatKind | 'health';
 
-/** A penalty never takes damage below this. */
-const LOWEST_DAMAGE = 5;
+/** Every kind, in the order gates choose from. */
+export const UPGRADE_KINDS: readonly UpgradeKind[] = [
+  'damage',
+  'fireRate',
+  'shots',
+  'pierce',
+  'health',
+];
 
-/** Shots a second are kept within these. */
-const LOWEST_FIRE_RATE = 2;
-const HIGHEST_FIRE_RATE = 16;
+/** The kinds a gate may start out offering as a penalty instead. */
+const CURSABLE_KINDS: readonly UpgradeKind[] = ['damage', 'fireRate'];
 
-const MOST_SHOTS_PER_VOLLEY = 9;
-const MOST_PIERCE = 6;
+/** The stat each weapon upgrade changes. */
+const STAT_OF: Record<WeaponStatKind, keyof WeaponStats> = {
+  damage: 'damage',
+  fireRate: 'shotsPerSecond',
+  shots: 'shotsPerVolley',
+  pierce: 'pierce',
+};
+
+const HEALTH_SIZES: UpgradeSizes = { baseAmount: 15, amountPerLevel: 5, maxLevel: 4 };
 
 /** Health is not offered to a hero with more than this: it would be wasted. */
 const MOST_HEALTH_WORTH_HEALING = 85;
 
-/** Every upgrade in the game, by name. */
-export const UPGRADES = {
-  damage: {
-    baseAmount: 3,
-    amountPerLevel: 1,
-    maxLevel: 4,
-    canBeCursed: true,
-    isUseful: () => true,
-    apply: (run, amount) => {
-      const { stats } = run.weapon;
-      stats.damage = Math.max(LOWEST_DAMAGE, stats.damage + amount);
-    },
-  },
-  // The amount is a percentage of the present rate.
-  fireRate: {
-    baseAmount: 12,
-    amountPerLevel: 4,
-    maxLevel: 4,
-    canBeCursed: true,
-    isUseful: (run) => run.weapon.stats.shotsPerSecond < HIGHEST_FIRE_RATE,
-    apply: (run, amount) => {
-      const { stats } = run.weapon;
-      const changed = stats.shotsPerSecond * (1 + amount / 100);
-      stats.shotsPerSecond = clamp(changed, LOWEST_FIRE_RATE, HIGHEST_FIRE_RATE);
-    },
-  },
-  shots: {
-    baseAmount: 1,
-    amountPerLevel: 1,
-    maxLevel: 1,
-    canBeCursed: false,
-    isUseful: (run) => run.weapon.stats.shotsPerVolley < MOST_SHOTS_PER_VOLLEY,
-    apply: (run, amount) => {
-      const { stats } = run.weapon;
-      stats.shotsPerVolley = Math.min(MOST_SHOTS_PER_VOLLEY, stats.shotsPerVolley + amount);
-    },
-  },
-  pierce: {
-    baseAmount: 1,
-    amountPerLevel: 1,
-    maxLevel: 1,
-    canBeCursed: false,
-    isUseful: (run) => run.weapon.stats.pierce < MOST_PIERCE,
-    apply: (run, amount) => {
-      const { stats } = run.weapon;
-      stats.pierce = Math.min(MOST_PIERCE, stats.pierce + amount);
-    },
-  },
-  health: {
-    baseAmount: 15,
-    amountPerLevel: 5,
-    maxLevel: 4,
-    canBeCursed: false,
-    isUseful: (run) => run.hero.health <= MOST_HEALTH_WORTH_HEALING,
-    apply: (run, amount) => {
-      run.hero.health = Math.min(HERO_MAX_HEALTH, run.hero.health + amount);
-    },
-  },
-} satisfies Record<string, Upgrade>;
+/** Offered when a weapon has no use for a kind: nothing, with no levels to gain. */
+const NO_SIZES: UpgradeSizes = { baseAmount: 0, amountPerLevel: 0, maxLevel: 0 };
 
-/** The name of an upgrade in `UPGRADES`. */
-export type UpgradeKind = keyof typeof UPGRADES;
+/** True if a gate may offer this kind as a penalty. */
+export function canBeCursed(kind: UpgradeKind): boolean {
+  return CURSABLE_KINDS.includes(kind);
+}
+
+/** How big the offers of a kind are for a weapon. */
+export function upgradeSizes(weapon: WeaponKind, kind: UpgradeKind): UpgradeSizes {
+  if (kind === 'health') {
+    return HEALTH_SIZES;
+  }
+  return WEAPONS[weapon].upgrades[kind] ?? NO_SIZES;
+}
+
+/** False when the run has no use for a kind: unsuited, or already at the limit. */
+export function isUseful(run: Readonly<UpgradableRun>, kind: UpgradeKind): boolean {
+  if (kind === 'health') {
+    return run.hero.health <= MOST_HEALTH_WORTH_HEALING;
+  }
+  const upgrade = WEAPONS[run.weapon.kind].upgrades[kind];
+
+  return upgrade !== undefined && run.weapon.stats[STAT_OF[kind]] < upgrade.highest;
+}
+
+/**
+ * Changes the run by `amount`, which is negative for a cursed gate and, for fire
+ * rate, a percentage of the present rate. A stat stays within its weapon's
+ * limits, but a limit never moves it the other way: a penalty cannot raise a
+ * stat that is already under the floor.
+ */
+export function applyUpgrade(run: UpgradableRun, kind: UpgradeKind, amount: number): void {
+  if (kind === 'health') {
+    run.hero.health = Math.min(HERO_MAX_HEALTH, run.hero.health + amount);
+    return;
+  }
+  const upgrade = WEAPONS[run.weapon.kind].upgrades[kind];
+  if (!upgrade) {
+    return;
+  }
+
+  const stat = STAT_OF[kind];
+  const current = run.weapon.stats[stat];
+  const changed = kind === 'fireRate' ? current * (1 + amount / 100) : current + amount;
+
+  run.weapon.stats[stat] = clamp(
+    changed,
+    Math.min(current, upgrade.lowest),
+    Math.max(current, upgrade.highest),
+  );
+}

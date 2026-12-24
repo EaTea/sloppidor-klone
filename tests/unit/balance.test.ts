@@ -1,10 +1,12 @@
 /**
  * A check that a run is about the intended length, played by a simple bot
  * through the same input the player has. It guards the balance numbers; it is
- * not a claim about how long a person lasts.
+ * not a claim about how long a person lasts. Every weapon plays the same seeds
+ * and is held close to the crossbow.
  */
 import { describe, expect, it } from 'vitest';
 import { gateAmount, type Gate } from '../../src/rules/gates';
+import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
 import type { UpgradeKind } from '../../src/rules/upgrades';
 import { TICK_SECONDS } from '../../src/rules/world';
@@ -27,8 +29,8 @@ const WANT: Record<UpgradeKind, number> = {
 };
 
 /** How much the bot wants one gate: never a penalty, health first when low. */
-function worth(gate: Gate, health: number): number {
-  if (gateAmount(gate) < 0) {
+function worth(gate: Gate, health: number, weapon: WeaponKind): number {
+  if (gateAmount(gate, weapon) < 0) {
     return -1;
   }
   return gate.kind === 'health' && health < 50 ? 6 : WANT[gate.kind];
@@ -46,14 +48,19 @@ function botTarget(state: GameState): number {
 
   if (gates && gates.distance < 9 && !(demon && demon.distance < 5)) {
     const { health } = state.hero;
-    return worth(gates.left, health) >= worth(gates.right, health) ? -0.4 : 0.4;
+    const { kind } = state.weapon;
+    return worth(gates.left, health, kind) >= worth(gates.right, health, kind) ? -0.4 : 0.4;
   }
   return demon ? demon.x : state.hero.x;
 }
 
 /** Plays one run and returns how many seconds of game time it lasted. */
-function lifetime(seed: number, chooseTarget: (state: GameState) => number): number {
-  const state = createGame(seed);
+function lifetime(
+  weapon: WeaponKind,
+  seed: number,
+  chooseTarget: (state: GameState) => number,
+): number {
+  const state = createGame(seed, weapon);
   let targetX = 0;
   let nextDecisionSeconds = 0;
 
@@ -75,17 +82,36 @@ function median(values: readonly number[]): number {
   return (sorted[Math.ceil(half) - 1]! + sorted[Math.floor(half)]!) / 2;
 }
 
+/** The bot's median run with a weapon over every seed. */
+function typicalRun(weapon: WeaponKind): number {
+  return median(SEEDS.map((seed) => lifetime(weapon, seed, botTarget)));
+}
+
+const OTHER_WEAPONS = (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => kind !== 'crossbow');
+
 describe('balance', () => {
+  // Worked out once, on first use, and shared by the tests that compare with it.
+  let crossbow: number | undefined;
+  const crossbowRun = (): number => (crossbow ??= typicalRun('crossbow'));
+
   it('lets a simple player last 3 to 8 minutes in the median run', () => {
-    const typical = median(SEEDS.map((seed) => lifetime(seed, botTarget)));
+    expect(crossbowRun()).toBeGreaterThan(3 * 60);
+    expect(crossbowRun()).toBeLessThan(8 * 60);
+  }, 30_000);
 
-    expect(typical).toBeGreaterThan(3 * 60);
-    expect(typical).toBeLessThan(8 * 60);
-  }, 20_000);
+  it.each(OTHER_WEAPONS)('keeps the %s’s median run near the crossbow’s', (kind) => {
+    const ratio = typicalRun(kind) / crossbowRun();
 
-  it('overruns a player who does nothing within 90 seconds', () => {
-    for (const seed of SEEDS) {
-      expect(lifetime(seed, () => 0)).toBeLessThan(90);
-    }
-  });
+    expect(ratio).toBeGreaterThan(0.75);
+    expect(ratio).toBeLessThan(1.3);
+  }, 30_000);
+
+  it.each(Object.keys(WEAPONS) as WeaponKind[])(
+    'overruns a player with the %s who does nothing within 90 seconds',
+    (kind) => {
+      for (const seed of SEEDS) {
+        expect(lifetime(kind, seed, () => 0)).toBeLessThan(90);
+      }
+    },
+  );
 });

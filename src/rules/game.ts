@@ -195,7 +195,7 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
   const { kind, stats } = state.weapon;
 
   while (state.fireCooldownSeconds <= TIME_TOLERANCE_SECONDS) {
-    state.shots.push(...WEAPONS[kind].createVolley(stats, state.hero.x));
+    state.shots.push(...WEAPONS[kind].createVolley(stats, state.hero.x, state.demons));
     events.push({ type: 'shotFired', x: state.hero.x });
 
     state.fireCooldownSeconds += 1 / stats.shotsPerSecond;

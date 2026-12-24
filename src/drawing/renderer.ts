@@ -1,5 +1,6 @@
 /** Puts one frame of the game on the canvas. */
 import type { GameState } from '../rules/game';
+import { drawArcs, drawBlasts } from './blasts';
 import { computeCanvasSize } from './canvasSize';
 import { BONE } from './colours';
 import { drawCorridor, SCROLL_SPEED } from './corridor';
@@ -51,7 +52,7 @@ export function createRenderer(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /**
-   * Draws back to front: corridor, demons and gates by distance, shots, the hero
+   * Draws back to front: corridor, bursts, demons and gates by distance, shots, the hero
    * nearest the eye, particles, then notes and the hurt flash over everything,
    * which do not shake. A frozen (paused) picture does not shake either, or it
    * would jitter on the spot.
@@ -65,6 +66,7 @@ export function createRenderer(
 
     context.translate(shake.x, shake.y);
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED);
+    drawBlasts(context, view, effects.blasts, calm);
     const motion = { walkSeconds: calm ? 0 : state.elapsedSeconds, flashes: effects.flashes };
     for (const thing of farToNear(state.demons, state.gates)) {
       if (thing.type === 'demon') {
@@ -73,8 +75,10 @@ export function createRenderer(
         drawGatePair(context, view, thing.pair);
       }
     }
-    drawShots(context, view, state.shots);
+    drawArcs(context, view, effects.arcs);
+    drawShots(context, view, state.shots, calm);
     drawHero(context, view, {
+      weapon: state.weapon.kind,
       x: state.hero.x,
       targetX: state.hero.targetX,
       recoil: calm ? 0 : effects.recoil,

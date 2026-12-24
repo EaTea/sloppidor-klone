@@ -56,14 +56,18 @@ in their milestone and get a pull request of their own.
 - [x] Internal refactor: let each weapon decide how its shots fly and what happens
       when they hit, so range, bursts and jumps have somewhere to live
 - **Open PR: no change to how the game plays**
-- [ ] Upgrade sizes and limits that belong to the weapon. One set for all would,
+- [x] Upgrade sizes and limits that belong to the weapon. One set for all would,
       for example, make a slow lance faster when it is given a penalty
-- [ ] Weapons that behave differently, not just with bigger numbers. First set:
+- [x] Weapons that behave differently, not just with bigger numbers. First set:
   - Crossbow: steady single shots, the prototype's weapon
   - Scattergun: a wide, short-range blast
   - Lance: slow, heavy, and goes through a whole column
   - Fire flask: lobbed at the nearest demon ahead, and bursts over an area
   - Chain bolt: jumps between nearby demons
+
+  Until the loadout screen, `?weapon=` in the address picks one. Shots carry how
+  much they count against a gate, so that slow, many-pelleted and short-range
+  weapons can all strengthen gates.
 - [ ] Weapon gates that swap your weapon mid-run, and upgrades that change how a
       weapon behaves
 - [ ] Loadout screen before a run. Each loadout is a weapon plus one perk and one

@@ -58,7 +58,7 @@ function isShielded(demon: Demon, fromDistance: number, gates: readonly GatePair
   return gates.some((pair) => {
     const isBetween = fromDistance <= pair.distance !== demon.distance <= pair.distance;
 
-    return isBetween && !isGateFull(gateAt(pair, demon.x));
+    return isBetween && !isGateFull(gateAt(pair, demon.x), pair.weapon);
   });
 }
 
@@ -113,13 +113,17 @@ function strikeDemon(
   if (behaviour.alsoStruck) {
     const targets = targetsFrom(shot, demon.distance, demons, gates);
 
+    // Each jump is reported from where the one before it ended.
+    let from = demon;
+
     for (const other of behaviour.alsoStruck(shot, demon, targets)) {
       events.push({
         type: 'shotJumped',
-        from: { x: demon.x, distance: demon.distance },
+        from: { x: from.x, distance: from.distance },
         to: { x: other.x, distance: other.distance },
       });
       damageDemon(shot, other, events);
+      from = other;
     }
   }
 
@@ -156,7 +160,7 @@ function resolveShotHits(
     .filter((pair) => isInStretch(pair.distance, shot, fromDistance))
     .map((pair) => ({
       distance: pair.distance,
-      strike: () => strengthenGate(pair, shot.x, events),
+      strike: () => strengthenGate(pair, shot.x, events, shot.gateStrength),
     }));
 
   const nearestFirst = [...demonObstacles, ...gateObstacles].sort(
@@ -196,7 +200,12 @@ export function advanceShot(
 
   if (behaviour.struckOnEnd) {
     // Reported even if it catches nobody, since the player should still see it.
-    events.push({ type: 'shotBurst', x: shot.x, distance: shot.distance });
+    events.push({
+      type: 'shotBurst',
+      x: shot.x,
+      distance: shot.distance,
+      ...(shot.burstRadius !== undefined && { radius: shot.burstRadius }),
+    });
 
     const targets = targetsFrom(shot, shot.distance, demons, gates);
     for (const demon of behaviour.struckOnEnd(shot, targets)) {

@@ -30,14 +30,14 @@ function drawPanel(
   const unit = view.halfWidth * footLeft.scale;
   const width = footRight.x - footLeft.x;
   const middle = footLeft.x + width / 2;
-  const amount = gateAmount(gate);
+  const amount = gateAmount(gate, pair.weapon);
   const isPenalty = amount < 0;
 
   context.globalAlpha = 0.82;
   fillPolygon(context, isPenalty ? INK : '#12705f', [footLeft, footRight, topRight, topLeft]);
   context.globalAlpha = 1;
 
-  const progress = isGateFull(gate) ? 1 : gate.hits / pair.hitsPerLevel;
+  const progress = isGateFull(gate, pair.weapon) ? 1 : gate.hits / pair.hitsPerLevel;
   context.fillStyle = isPenalty ? BONE : TEAL;
   context.fillRect(footLeft.x, footLeft.y - unit * 0.07, width * progress, unit * 0.07);
 
@@ -51,7 +51,9 @@ function drawPanel(
   context.font = `bold ${unit * 0.36}px Georgia, serif`;
   context.fillText(amountText(gate.kind, amount), middle, footLeft.y - unit * 0.42);
   context.font = `bold ${unit * 0.19}px Georgia, serif`;
-  context.fillText(upgradeName(gate.kind, amount), middle, footLeft.y - unit * 0.17);
+  // Squeezed if need be, so that a long name stays on its panel.
+  const name = upgradeName(gate.kind, amount, pair.weapon);
+  context.fillText(name, middle, footLeft.y - unit * 0.17, width * 0.94);
 }
 
 /** Draws both halves of a pair. Called by renderer.ts in depth order. */

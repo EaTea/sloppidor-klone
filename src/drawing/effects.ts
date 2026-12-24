@@ -5,7 +5,9 @@
  */
 import type { GameEvent } from '../rules/game';
 import type { RandomSource } from '../rules/random';
-import { BONE, INK, TEAL } from './colours';
+import type { FloorPoint } from '../rules/events';
+import type { WeaponKind } from '../rules/weapons';
+import { BONE, FIRE, INK, TEAL } from './colours';
 import { amountText, upgradeName } from './gateText';
 
 /** How fast the recoil dies away: fully gone in a ninth of a second. */
@@ -29,6 +31,12 @@ export const NOTE_SECONDS = 1.2;
 
 /** No more particles than this at once, to bound the cost of a busy frame. */
 export const MAX_PARTICLES = 240;
+
+/** How long the marks of a burst and of a jump stay, and the most of each. */
+export const BLAST_SECONDS = 0.35;
+export const ARC_SECONDS = 0.18;
+export const MAX_BLASTS = 12;
+export const MAX_ARCS = 40;
 
 /** Height above the floor that bursts start from, and their downward pull. */
 const BURST_HEIGHT = 0.15;
@@ -55,6 +63,22 @@ export interface Note {
   secondsLeft: number;
 }
 
+/** The patch of floor a burst reached. */
+export interface Blast {
+  x: number;
+  distance: number;
+  /** How far across it reaches. */
+  radius: number;
+  secondsLeft: number;
+}
+
+/** The line of one jump between demons. */
+export interface Arc {
+  from: FloorPoint;
+  to: FloorPoint;
+  secondsLeft: number;
+}
+
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
@@ -67,12 +91,14 @@ export interface Effects {
   flashes: Map<number, number>;
   particles: Particle[];
   notes: Note[];
+  blasts: Blast[];
+  arcs: Arc[];
   random: RandomSource;
 }
 
 /** No effects showing. */
 export function createEffects(random: RandomSource): Effects {
-  return { recoil: 0, shake: 0, hurt: 0, flashes: new Map(), particles: [], notes: [], random };
+  return { recoil: 0, shake: 0, hurt: 0, flashes: new Map(), particles: [], notes: [], blasts: [], arcs: [], random };
 }
 
 /** A number somewhere from `lowest` to `highest`. */
@@ -129,16 +155,24 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
     note.secondsLeft -= secondsPassed;
   }
   effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
+
+  for (const mark of [...effects.blasts, ...effects.arcs]) {
+    mark.secondsLeft -= secondsPassed;
+  }
+  effects.blasts = effects.blasts.filter((blast) => blast.secondsLeft > 0);
+  effects.arcs = effects.arcs.filter((arc) => arc.secondsLeft > 0);
 }
 
 /**
  * Moves effects on by one step: fades the old ones, then starts new ones for
- * that step's events. Called by src/main.ts after each `advanceGame`.
+ * that step's events. `weapon` words the note for a taken gate. Called by
+ * src/main.ts after each `advanceGame`.
  */
 export function updateEffects(
   effects: Effects,
   events: readonly GameEvent[],
   secondsPassed: number,
+  weapon: WeaponKind = 'crossbow',
 ): void {
   ageEffects(effects, secondsPassed);
 
@@ -146,6 +180,19 @@ export function updateEffects(
     switch (event.type) {
       case 'shotFired':
         effects.recoil = 1;
+        break;
+      case 'shotJumped':
+        effects.arcs.push({ from: event.from, to: event.to, secondsLeft: ARC_SECONDS });
+        // The newest are kept.
+        effects.arcs.splice(0, effects.arcs.length - MAX_ARCS);
+        break;
+      case 'shotBurst':
+        if (event.radius !== undefined) {
+          const { x, distance, radius } = event;
+          effects.blasts.push({ x, distance, radius, secondsLeft: BLAST_SECONDS });
+          effects.blasts.splice(0, effects.blasts.length - MAX_BLASTS);
+          burst(effects, event, 6, FIRE);
+        }
         break;
       case 'demonHit':
         effects.flashes.set(event.demonId, FLASH_SECONDS);
@@ -167,7 +214,7 @@ export function updateEffects(
         break;
       case 'gateTaken':
         effects.notes.push({
-          text: `${amountText(event.kind, event.amount)} ${upgradeName(event.kind, event.amount)}`,
+          text: `${amountText(event.kind, event.amount)} ${upgradeName(event.kind, event.amount, weapon)}`,
           x: event.x,
           secondsLeft: NOTE_SECONDS,
         });

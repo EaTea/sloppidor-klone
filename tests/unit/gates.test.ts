@@ -9,7 +9,7 @@ import {
   type GatePair,
 } from '../../src/rules/gates';
 import { createSeededRandom } from '../../src/rules/random';
-import { UPGRADES, type UpgradeKind } from '../../src/rules/upgrades';
+import { upgradeSizes, type UpgradeKind } from '../../src/rules/upgrades';
 import type { Spawn } from '../../src/rules/waves';
 import type { Shot } from '../../src/rules/weapons';
 import { FAR_DISTANCE, HERO_MAX_HEALTH, TICK_SECONDS } from '../../src/rules/world';
@@ -207,7 +207,7 @@ describe('gate values', () => {
   ] as const)('%s goes from %i to %i over %i levels', (kind, base, top, levels) => {
     expect(gateAmount(gate(kind))).toBe(base);
     expect(gateAmount(gate(kind, { level: levels }))).toBe(top);
-    expect(UPGRADES[kind].maxLevel).toBe(levels);
+    expect(upgradeSizes('crossbow', kind).maxLevel).toBe(levels);
   });
 
   it.each([

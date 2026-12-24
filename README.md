@@ -2,10 +2,27 @@
 
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
-scrolling corridor, firing a crossbow automatically at waves of grunts, runners
-and brutes that get harder, and takes upgrade gates on the way. A demon that
+scrolling corridor, firing a weapon (a crossbow, unless you ask for another)
+automatically at waves of grunts, runners and brutes that get harder, and takes upgrade gates on the way. A demon that
 reaches the hero costs health; at none left the run is over. Runs have no end
 otherwise yet.
+
+## Weapons
+
+A run starts with the crossbow. To try another, add `?weapon=` and its name to
+the address, for example `?weapon=lance` or `?seed=123&weapon=chainBolt`. Names
+are written exactly as below; anything else is ignored.
+
+| Name          | What it does                                                        |
+| ------------- | ------------------------------------------------------------------- |
+| `crossbow`    | Steady single bolts.                                                |
+| `scattergun`  | A fan of pellets that reaches a third of the way. Deadly close up.  |
+| `lance`       | Slow and heavy. Goes through a whole column of demons.              |
+| `fireFlask`   | Lobbed over demons at the nearest ahead of you. Bursts over an area.|
+| `chainBolt`   | Hits a demon, then jumps to others nearby.                          |
+
+Gates offer each weapon only the upgrades it can use, in its own words (pellets,
+jumps, burst size), in sizes that suit it.
 
 ## Gates
 
@@ -76,7 +93,9 @@ npm test
 ```
 
 One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
-and checks that a typical run lasts 3 to 8 minutes. It takes a few seconds.
+with each weapon. It checks that a typical crossbow run lasts 3 to 8 minutes,
+that the other weapons' typical runs are 75% to 130% as long, and that a player
+who does nothing is soon overrun. It takes about 15 seconds.
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.
 
@@ -114,12 +133,14 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 index.html        the page
 src/main.ts       entry point: connects input, rules and drawing
 src/app/          title, playing, paused and game over, and their panel
-src/rules/        game rules (weapons, demons, waves, gates, hits): no DOM access
+src/rules/        game rules (demons, waves, gates, hits): no DOM access
+src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
 src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/seed.ts       reads the seed from the page address
+src/weaponChoice.ts  reads the weapon from the page address
 src/testView.ts   data attributes on the canvas, for the end-to-end tests
 tests/unit/       Vitest
 tests/e2e/        Playwright, against the built site

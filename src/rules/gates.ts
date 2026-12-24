@@ -15,7 +15,16 @@
  */
 import type { GameEvent } from './events';
 import type { RandomSource } from './random';
-import { UPGRADES, type UpgradableRun, type UpgradeKind } from './upgrades';
+import {
+  applyUpgrade,
+  canBeCursed,
+  isUseful,
+  UPGRADE_KINDS,
+  upgradeSizes,
+  type UpgradableRun,
+  type UpgradeKind,
+} from './upgrades';
+import type { WeaponKind } from './weapons';
 import { FAR_DISTANCE } from './world';
 
 export const FIRST_GATE_SECONDS = 7;
@@ -52,7 +61,18 @@ export interface GatePair {
   left: Gate;
   /** Covers x of 0 and above. */
   right: Gate;
+  /**
+   * The weapon the offers are sized for; absent means the crossbow, whose pairs
+   * carry nothing extra so that recorded runs replay unchanged.
+   */
+  weapon?: WeaponKind;
 }
+
+/**
+ * Slack for adding up fractions of a hit, so that rounding crumbs cannot delay
+ * a level.
+ */
+const HIT_TOLERANCE = 1e-9;
 
 /** The side of a pair that something at `x` meets. */
 export function gateAt(pair: GatePair, x: number): Gate {
@@ -64,8 +84,8 @@ export function gateAt(pair: GatePair, x: number): Gate {
  * is an improvement: a penalty shrinks until the curse lifts, then turns into
  * the full offer for that level (damage: -3, -2, +5, +6, +7).
  */
-export function gateAmount(gate: Readonly<Gate>): number {
-  const { baseAmount, amountPerLevel } = UPGRADES[gate.kind];
+export function gateAmount(gate: Readonly<Gate>, weapon: WeaponKind = 'crossbow'): number {
+  const { baseAmount, amountPerLevel } = upgradeSizes(weapon, gate.kind);
   const gainedAmount = amountPerLevel * gate.level;
 
   if (gate.isCursed && gate.level < CURSE_LIFTS_AT_LEVEL) {
@@ -75,8 +95,8 @@ export function gateAmount(gate: Readonly<Gate>): number {
 }
 
 /** True once a gate cannot be strengthened further, so shots go through it. */
-export function isGateFull(gate: Readonly<Gate>): boolean {
-  return gate.level >= UPGRADES[gate.kind].maxLevel;
+export function isGateFull(gate: Readonly<Gate>, weapon: WeaponKind = 'crossbow'): boolean {
+  return gate.level >= upgradeSizes(weapon, gate.kind).maxLevel;
 }
 
 /**
@@ -85,9 +105,7 @@ export function isGateFull(gate: Readonly<Gate>): boolean {
  * a healthy hero. (Damage has no limit, so there is always at least one.)
  */
 export function offerableKinds(run: Readonly<UpgradableRun>): UpgradeKind[] {
-  const kinds = (Object.keys(UPGRADES) as UpgradeKind[]).filter((kind) =>
-    UPGRADES[kind].isUseful(run),
-  );
+  const kinds = UPGRADE_KINDS.filter((kind) => isUseful(run, kind));
 
   if (kinds.length < 2 && !kinds.includes('health')) {
     kinds.push('health');
@@ -124,8 +142,7 @@ export function createGatePair(
     kind,
     level: 0,
     hits: 0,
-    isCursed:
-      pairNumber >= FIRST_CURSED_PAIR && UPGRADES[kind].canBeCursed && random() < CURSE_CHANCE,
+    isCursed: pairNumber >= FIRST_CURSED_PAIR && canBeCursed(kind) && random() < CURSE_CHANCE,
   });
 
   return {
@@ -133,31 +150,41 @@ export function createGatePair(
     hitsPerLevel: HITS_PER_LEVEL_BASE + HITS_PER_LEVEL_PER_PAIR * pairNumber,
     left: createGate(leftKind),
     right: createGate(rightKind),
+    ...(run.weapon.kind !== 'crossbow' && { weapon: run.weapon.kind }),
   };
 }
 
 /**
- * Lets the gate at `x` take a hit. Returns true if it absorbed the shot: a full
- * gate does not, and the shot flies on. Reports a level gained. Called by
- * hits.ts for a shot that has reached the pair.
+ * Lets the gate at `x` take a shot worth `strength` hits (see `Shot`). Returns
+ * true if it absorbed the shot: a full gate does not, and the shot flies on.
+ * Reports each level gained. Called by hits.ts for a shot that has reached the
+ * pair.
  */
-export function strengthenGate(pair: GatePair, x: number, events: GameEvent[]): boolean {
+export function strengthenGate(
+  pair: GatePair,
+  x: number,
+  events: GameEvent[],
+  strength = 1,
+): boolean {
   const gate = gateAt(pair, x);
-  if (isGateFull(gate)) {
+  if (isGateFull(gate, pair.weapon)) {
     return false;
   }
 
-  gate.hits += 1;
-  if (gate.hits >= pair.hitsPerLevel) {
-    gate.hits = 0;
+  gate.hits += strength;
+  while (!isGateFull(gate, pair.weapon) && gate.hits >= pair.hitsPerLevel - HIT_TOLERANCE) {
+    gate.hits = Math.max(0, gate.hits - pair.hitsPerLevel);
     gate.level += 1;
     events.push({
       type: 'gateLevelledUp',
       kind: gate.kind,
-      amount: gateAmount(gate),
+      amount: gateAmount(gate, pair.weapon),
       x,
       distance: pair.distance,
     });
+  }
+  if (isGateFull(gate, pair.weapon)) {
+    gate.hits = 0;
   }
   return true;
 }
@@ -186,8 +213,8 @@ export function takeArrivedGates(
     }
 
     const gate = gateAt(pair, heroX);
-    const amount = gateAmount(gate);
-    UPGRADES[gate.kind].apply(run, amount);
+    const amount = gateAmount(gate, pair.weapon);
+    applyUpgrade(run, gate.kind, amount);
     events.push({ type: 'gateTaken', kind: gate.kind, amount, x: heroX });
     return false;
   });

@@ -1,11 +1,14 @@
-/** The hero, seen from behind: cloak, helmet and the crossbow on the right. */
+/** The hero, seen from behind: cloak, helmet and the weapon held on the right. */
+import type { WeaponKind } from '../rules/weapons';
 import { clamp } from '../rules/world';
-import { BONE, INK, TEAL } from './colours';
+import { BONE, INK } from './colours';
+import { drawHeldWeapon } from './heldWeapons';
 import { project, type View } from './projection';
 import { fillOval, fillPolygon } from './shapes';
 
 /** How the hero should look in one frame. */
 export interface HeroPose {
+  weapon: WeaponKind;
   x: number;
   /** Where the hero is heading, which the body leans towards. */
   targetX: number;
@@ -37,11 +40,8 @@ export function drawHero(context: CanvasRenderingContext2D, view: View, pose: He
   context.fillRect(-0.45, -0.45 + run * 0.12, 0.32, 0.45);
   context.fillRect(0.13, -0.45 - run * 0.12, 0.32, 0.45);
 
-  // Crossbow, which kicks back (down the screen) after a shot.
-  const kick = pose.recoil * 0.3;
-  context.fillRect(0.42, -2.35 + kick, 0.3, 1.4);
-  context.fillStyle = TEAL;
-  context.fillRect(0.42, -2.45 + kick, 0.3, 0.18);
+  // The weapon, which kicks back (down the screen) after a shot.
+  drawHeldWeapon(context, pose.weapon, pose.recoil * 0.3);
 
   // Cloak with a ragged hem that trails behind a sideways move.
   const hem = Array.from({ length: 5 }, (_unused, index) => ({

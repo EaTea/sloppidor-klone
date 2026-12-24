@@ -1,9 +1,10 @@
 /**
  * The numbers shown over the game: health, kills and wave at the top, the
- * weapon's stats at the bottom. Plain HTML rather than canvas, so it stays sharp, can be
+ * weapon's name and stats at the bottom. Plain HTML rather than canvas, so it stays sharp, can be
  * read by assistive technology and tested.
  */
 import type { GameState } from './rules/game';
+import { WEAPONS } from './rules/weapons';
 import { HERO_MAX_HEALTH } from './rules/world';
 
 /** The id in index.html of the element each value is written into. */
@@ -11,6 +12,9 @@ const ELEMENT_IDS = {
   health: 'health',
   kills: 'kills',
   wave: 'wave',
+  weapon: 'weapon-name',
+  shotsLabel: 'shots-label',
+  specialLabel: 'special-label',
   damage: 'damage',
   fireRate: 'fire-rate',
   shotsAtOnce: 'shots-at-once',
@@ -45,7 +49,8 @@ export function findHudElements(page: Document): HudElements {
 
 /** Converts game values to what is shown. */
 export function toHudText(state: GameState): HudText {
-  const { stats } = state.weapon;
+  const { kind, stats } = state.weapon;
+  const weapon = WEAPONS[kind];
 
   return {
     health: String(state.hero.health),
@@ -53,10 +58,13 @@ export function toHudText(state: GameState): HudText {
     // The first wave is a second away when a run starts, but "Wave 0" reads oddly.
     kills: String(state.kills),
     wave: String(Math.max(1, state.waveNumber)),
+    weapon: weapon.name,
+    shotsLabel: weapon.shotsLabel,
+    specialLabel: weapon.specialLabel,
     damage: String(stats.damage),
     fireRate: stats.shotsPerSecond.toFixed(1),
     shotsAtOnce: String(stats.shotsPerVolley),
-    pierce: String(stats.pierce),
+    pierce: weapon.specialText(stats),
   };
 }
 
