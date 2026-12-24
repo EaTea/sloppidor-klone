@@ -1,6 +1,12 @@
 /**
- * Demons seen from the front: a hooded silhouette with horns, arms, glowing
- * eyes and teeth. Pale all over for a moment when hit.
+ * Demons seen from the front: a hooded figure with horns, arms, glowing eyes and
+ * teeth. Pale all over for a moment when hit. Each kind has an outline of its own
+ * as well as a colour, so it can be told far off and without seeing colour:
+ *
+ *      grunt: \_/   two short horns       runner:  |   one tall spike, thin
+ *             (_)                                  (|)  violet
+ *
+ *      brute: <(___)>   spiked shoulders of bone, horns out sideways, blue
  */
 import { DEMONS, type Demon, type DemonKind } from '../rules/demons';
 import { BONE, INK, TEAL } from './colours';
@@ -11,13 +17,77 @@ import { fillOval, fillPolygon } from './shapes';
 interface DemonLook {
   /** Height of the body, in radii. */
   tall: number;
+  /** Width of the body, as a multiple of the usual. */
+  wide: number;
+  bodyColour: string;
   eyeColour: string;
+  /** Draws what stands out from the body, behind it, in `colour`. */
+  drawOutline: (context: CanvasRenderingContext2D, tall: number, colour: string) => void;
+}
+
+/** Two short upright horns: a grunt's. */
+function drawHorns(context: CanvasRenderingContext2D, tall: number, colour: string): void {
+  context.fillStyle = colour;
+  for (const side of [-1, 1]) {
+    context.beginPath();
+    context.moveTo(side * 0.3, -tall + 0.15);
+    context.quadraticCurveTo(side * 1.05, -tall - 0.05, side * 0.85, -tall - 0.8);
+    context.quadraticCurveTo(side * 1.4, -tall + 0.1, side * 0.7, -tall + 0.5);
+    context.fill();
+  }
+}
+
+/** One tall spike on the crown, and streamers to the sides: a runner's. */
+function drawSpike(context: CanvasRenderingContext2D, tall: number, colour: string): void {
+  fillPolygon(context, colour, [
+    { x: -0.32, y: -tall + 0.3 },
+    { x: 0, y: -tall - 1.3 },
+    { x: 0.32, y: -tall + 0.3 },
+  ]);
+  for (const side of [-1, 1]) {
+    fillPolygon(context, colour, [
+      { x: side * 0.4, y: -tall + 0.9 },
+      { x: side * 1.5, y: -tall + 0.6 },
+      { x: side * 0.5, y: -tall + 1.4 },
+    ]);
+  }
+}
+
+/** Horns straight out to the sides and spiked bone shoulders: a brute's. */
+function drawShoulders(context: CanvasRenderingContext2D, tall: number, colour: string): void {
+  for (const side of [-1, 1]) {
+    fillPolygon(context, colour, [
+      { x: side * 0.35, y: -tall + 0.1 },
+      { x: side * 1.45, y: -tall - 0.35 },
+      { x: side * 0.6, y: -tall + 0.5 },
+    ]);
+    fillPolygon(context, BONE, [
+      { x: side * 0.6, y: -1.35 },
+      { x: side * 0.95, y: -1.75 },
+      { x: side * 1.1, y: -1.4 },
+      { x: side * 1.55, y: -1.45 },
+      { x: side * 1.25, y: -0.9 },
+      { x: side * 0.75, y: -0.85 },
+    ]);
+  }
 }
 
 const LOOKS: Record<DemonKind, DemonLook> = {
-  grunt: { tall: 1.9, eyeColour: '#ffd34d' },
-  runner: { tall: 2.5, eyeColour: '#ffd34d' },
-  brute: { tall: 1.9, eyeColour: TEAL },
+  grunt: { tall: 1.9, wide: 1, bodyColour: INK, eyeColour: '#ffd34d', drawOutline: drawHorns },
+  runner: {
+    tall: 2.5,
+    wide: 0.8,
+    bodyColour: '#6230a8',
+    eyeColour: '#ffffff',
+    drawOutline: drawSpike,
+  },
+  brute: {
+    tall: 1.9,
+    wide: 1.15,
+    bodyColour: '#17384f',
+    eyeColour: TEAL,
+    drawOutline: drawShoulders,
+  },
 };
 
 /** What drawing needs besides the demons themselves. */
@@ -40,10 +110,10 @@ export function drawDemon(
 ): void {
   const feet = project(view, demon.x, demon.distance);
   const radius = DEMONS[demon.kind].radius * view.halfWidth * feet.scale;
-  const { tall, eyeColour } = LOOKS[demon.kind];
+  const { tall, wide, bodyColour, eyeColour, drawOutline } = LOOKS[demon.kind];
   const step = Math.sin(motion.walkSeconds * 9 + demon.phase);
   const isFlashing = motion.flashes.has(demon.id);
-  const body = isFlashing ? BONE : INK;
+  const body = isFlashing ? BONE : bodyColour;
   const eyes = isFlashing ? INK : eyeColour;
 
   fillOval(context, '#1c050955', feet, radius * 1.05, radius * 0.28); // shadow
@@ -52,24 +122,19 @@ export function drawDemon(
   context.translate(feet.x, feet.y - Math.abs(step) * radius * 0.16);
   context.scale(radius, radius);
 
-  // Legs, then the hooded body.
+  // What stands out, then the legs and the hooded body.
+  drawOutline(context, tall, body);
   context.fillStyle = body;
   context.fillRect(-0.55, -0.5 + step * 0.1, 0.35, 0.5);
   context.fillRect(0.2, -0.5 - step * 0.1, 0.35, 0.5);
   context.beginPath();
-  context.moveTo(-0.8, -0.3);
-  context.quadraticCurveTo(-1.05, -tall, 0, -tall);
-  context.quadraticCurveTo(1.05, -tall, 0.8, -0.3);
+  context.moveTo(-0.8 * wide, -0.3);
+  context.quadraticCurveTo(-1.05 * wide, -tall, 0, -tall);
+  context.quadraticCurveTo(1.05 * wide, -tall, 0.8 * wide, -0.3);
   context.fill();
 
-  // A horn, an arm and an eye on each side.
+  // An arm and an eye on each side.
   for (const side of [-1, 1]) {
-    context.fillStyle = body;
-    context.beginPath();
-    context.moveTo(side * 0.3, -tall + 0.15);
-    context.quadraticCurveTo(side * 1.05, -tall - 0.05, side * 0.85, -tall - 0.8);
-    context.quadraticCurveTo(side * 1.4, -tall + 0.1, side * 0.7, -tall + 0.5);
-    context.fill();
     fillPolygon(context, body, [
       { x: side * 0.75, y: -1.25 },
       { x: side * 1.35, y: -0.75 + step * side * 0.2 },
