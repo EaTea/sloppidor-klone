@@ -1,0 +1,142 @@
+import { expect, test, type Page } from '@playwright/test';
+import { startRun } from './helpers';
+
+/** The radio button of a loadout, whose name starts with the loadout's. */
+function choice(page: Page, name: string) {
+  return page.getByRole('radio', { name: new RegExp(`^${name}`) });
+}
+
+/** Lets an idle run, on the page's hand-run clock, come to its end. */
+async function playToGameOver(page: Page): Promise<void> {
+  const over = page.getByRole('dialog', { name: 'You fell' });
+  await expect(async () => {
+    await page.clock.runFor(10_000);
+    await expect(over).toBeVisible({ timeout: 100 });
+  }).toPass({ timeout: 60_000, intervals: [0] });
+}
+
+test('a loadout is chosen by keyboard, started and remembered', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop controls');
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: 'Start run' })).toBeFocused();
+  await expect(choice(page, 'Vigil')).toBeChecked();
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(choice(page, 'Vigil')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(choice(page, 'Butcher')).toBeChecked();
+  await page.keyboard.press('ArrowDown');
+  await expect(choice(page, 'Alchemist')).toBeChecked();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('#weapon-name')).toHaveText('Fire flask');
+  await expect(page.locator('#health')).toHaveText('60');
+
+  // Steering keys steer, and do not change the choice behind the run.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toContainText('Alchemist.');
+  await expect(page.getByRole('radio')).toHaveCount(0);
+
+  await page.reload();
+  await expect(choice(page, 'Alchemist')).toBeChecked();
+});
+
+test('a loadout is tapped, and another picked for the next run', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone controls');
+  await page.clock.install();
+  await page.goto('./?seed=1');
+
+  // The Vigil is run first: an idle one ends soonest, which keeps the test quick.
+  await choice(page, 'Butcher').tap();
+  await expect(choice(page, 'Butcher')).toBeChecked();
+  await choice(page, 'Vigil').tap();
+  await page.getByRole('button', { name: 'Start run' }).tap();
+  await page.clock.runFor(100);
+  await expect(page.locator('#weapon-name')).toHaveText('Crossbow');
+  await expect(page.locator('#health')).toHaveText('80');
+
+  await playToGameOver(page);
+  await expect(choice(page, 'Vigil')).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Run again' })).toBeFocused();
+  await choice(page, 'Butcher').tap();
+  await page.getByRole('button', { name: 'Run again' }).tap();
+  await page.clock.runFor(100);
+  await expect(page.locator('#weapon-name')).toHaveText('Scattergun');
+  await expect(page.locator('#health')).toHaveText('100');
+
+  await page.reload();
+  await expect(choice(page, 'Butcher')).toBeChecked();
+});
+
+test('a weapon asked for in the address replaces the choice', async ({ page }) => {
+  await page.goto('./?weapon=lance');
+
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('Trying the Lance');
+  await startRun(page, '?weapon=lance');
+  await expect(page.locator('#weapon-name')).toHaveText('Lance');
+  await expect(page.locator('#health')).toHaveText('100');
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [844, 390],
+] as const) {
+  test(`the panels fit a ${width}x${height} screen`, async ({ page, isMobile }) => {
+    // The size is set here, so once is enough, and playing to the end is slow.
+    test.skip(!isMobile, 'phone sizes');
+    await page.setViewportSize({ width, height });
+    await page.clock.install();
+    await page.goto('./?seed=1');
+
+    /** Nothing scrolls, leaves the screen, overlaps, or is too small. */
+    const expectToFit = async (): Promise<void> => {
+      const layout = await page.locator('.overlay').evaluate((overlay) => {
+        const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, button')]
+          // The heading is kept, unseen, for screen readers off the title.
+          .filter((part) => part.getBoundingClientRect().height > 1)
+          .map((part) => part.getBoundingClientRect().toJSON() as DOMRect);
+        const texts = [...overlay.querySelectorAll('p, .loadout span, .loadout b, button')];
+
+        return {
+          scrolls:
+            overlay.scrollHeight > overlay.clientHeight ||
+            overlay.scrollWidth > overlay.clientWidth,
+          parts,
+          smallestText: Math.min(
+            ...texts.map((text) => parseFloat(getComputedStyle(text).fontSize)),
+          ),
+        };
+      });
+
+      expect(layout.scrolls).toBe(false);
+      expect(layout.smallestText).toBeGreaterThanOrEqual(13);
+      for (const [index, part] of layout.parts.entries()) {
+        expect(part.left).toBeGreaterThanOrEqual(0);
+        expect(part.top).toBeGreaterThanOrEqual(0);
+        expect(part.right).toBeLessThanOrEqual(width);
+        expect(part.bottom).toBeLessThanOrEqual(height);
+        expect(part.height).toBeGreaterThanOrEqual(20);
+        for (const other of layout.parts.slice(index + 1)) {
+          const overlaps =
+            part.left < other.right &&
+            other.left < part.right &&
+            part.top < other.bottom &&
+            other.top < part.bottom;
+          expect(overlaps).toBe(false);
+        }
+      }
+    };
+
+    await expectToFit();
+    for (const card of await page.locator('.loadout').all()) {
+      expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.getByRole('button', { name: 'Start run' }).click();
+    await playToGameOver(page);
+    await expectToFit();
+  });
+}

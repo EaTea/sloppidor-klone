@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: milestone 2 in progress
+Status: milestone 2 ready for review
 
 ## What we are building
 
@@ -72,8 +72,9 @@ in their milestone and get a pull request of their own.
       weapon behaves. Progress carries over by applying the gates taken to the new
       weapon, and wave health now climbs a little differently to keep runs about
       as long as before
-- [ ] Loadout screen before a run. Each loadout is a weapon plus one perk and one
-      drawback. Three to start with, all available from the first run
+- [x] Loadout screen before a run. Each loadout is a weapon plus one perk and one
+      drawback. Three to start with, all available from the first run. The choice
+      sits on the title and game over panels and is remembered between visits
 - **Open PR: runs that play differently depending on what you pick**
 
 ### 3. Enemies and bosses

@@ -5,7 +5,6 @@
  */
 import type { GameState } from './rules/game';
 import { WEAPONS } from './rules/weapons';
-import { HERO_MAX_HEALTH } from './rules/world';
 
 /** The id in index.html of the element each value is written into. */
 const ELEMENT_IDS = {
@@ -54,7 +53,7 @@ export function toHudText(state: GameState): HudText {
 
   return {
     health: String(state.hero.health),
-    healthBarWidth: `${(state.hero.health / HERO_MAX_HEALTH) * 100}%`,
+    healthBarWidth: `${(state.hero.health / state.modifiers.maxHealth) * 100}%`,
     // The first wave is a second away when a run starts, but "Wave 0" reads oddly.
     kills: String(state.kills),
     wave: String(Math.max(1, state.waveNumber)),

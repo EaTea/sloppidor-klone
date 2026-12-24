@@ -12,6 +12,9 @@ const ELEMENT_IDS = {
   title: 'panel-title',
   message: 'panel-message',
   button: 'panel-button',
+  loadouts: 'loadouts',
+  loadoutCards: 'loadout-cards',
+  weaponNote: 'weapon-note',
   pauseButton: 'pause',
 } as const;
 
@@ -34,11 +37,15 @@ export function findPanelElements(page: Document): PanelElements {
 /**
  * Opens the screen's panel with its words and puts the focus on its button, so
  * Enter or Space continues; or closes it, when `text` is null.
+ *
+ * `weaponNote` is null in the usual case. When the address asks for a weapon to
+ * try, it says so and takes the loadout choice's place.
  */
 export function showScreen(
   elements: PanelElements,
   screen: Screen,
   text: PanelText | null,
+  weaponNote: string | null = null,
 ): void {
   document.body.dataset['screen'] = screen;
   elements.panel.hidden = text === null;
@@ -51,6 +58,9 @@ export function showScreen(
   elements.title.textContent = text.title;
   elements.message.textContent = text.message;
   elements.button.textContent = text.button;
+  elements.loadouts.hidden = !text.offersLoadouts || weaponNote !== null;
+  elements.weaponNote.hidden = !text.offersLoadouts || weaponNote === null;
+  elements.weaponNote.textContent = weaponNote;
   // The dialog is named by the page's heading on the title screen.
   elements.panel.setAttribute(
     'aria-labelledby',

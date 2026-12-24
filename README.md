@@ -2,15 +2,26 @@
 
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
-scrolling corridor, firing a weapon (a crossbow to start with, unless you ask for
-another) automatically at waves of grunts, runners and brutes that get harder,
+scrolling corridor, firing a weapon (that of the loadout you pick) automatically at waves of grunts, runners and brutes that get harder,
 and takes gates on the way. A demon that reaches the hero costs health; at none
 left the run is over. Runs have no end otherwise yet.
 
+## Loadouts
+
+Before each run, on the title and game over panels, pick a loadout: a weapon with
+one perk and one drawback. The choice is remembered in the browser (local storage,
+if it allows). The perk and drawback stay when a gate swaps your weapon.
+
+| Loadout   | Weapon     | Perk                                            | Drawback                                |
+| --------- | ---------- | ----------------------------------------------- | --------------------------------------- |
+| Vigil     | Crossbow   | Each hit on a gate counts half as much again.   | 20 less maximum health (80).            |
+| Butcher   | Scattergun | Demons that get through hurt 40% less (rounded to whole health). | Moves 25% slower. |
+| Alchemist | Fire flask | Heals 4 at the start of every wave but the first. | Starts at 60 health (maximum is 100). |
+
 ## Weapons
 
-A run starts with the crossbow. Gates can swap it (see below). To start with
-another, add `?weapon=` and its name to
+Gates can swap your weapon (see below). To try any weapon with no loadout, perk or
+drawback, which hides the loadout choice, add `?weapon=` and its name to
 the address, for example `?weapon=lance` or `?seed=123&weapon=chainBolt`. Names
 are written exactly as below; anything else is ignored.
 
@@ -54,7 +65,8 @@ it is still there. A special gate cannot be strengthened, so shots go through it
 ## Controls
 
 A run starts from the title panel. A panel's button has the focus, so Enter or
-Space continues.
+Space continues. To change loadout by keyboard, Shift+Tab to the choices and use
+the arrow keys.
 
 - **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
   window or tab pauses too.
@@ -115,7 +127,9 @@ One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
 starting with each weapon, taking weapon and special gates as they come. It checks
 that a typical crossbow run lasts 3.5 to 6 minutes, that runs starting with other
 weapons, or taking every weapon offered, are 75% to 130% as long, and that a player
-who does nothing is soon overrun. It takes about 20 seconds.
+who does nothing is soon overrun. `loadoutBalance.test.ts` does the same for the
+three loadouts, holding each within 80% to 125% of their mean. They share a bot
+(`bot.ts`) and take about half a minute, side by side.
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.
 
@@ -159,6 +173,7 @@ src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
+src/app/loadout*  the loadout choice and how it is remembered
 src/seed.ts       reads the seed from the page address
 src/weaponChoice.ts  reads the weapon from the page address
 src/testView.ts   data attributes on the canvas, for the end-to-end tests

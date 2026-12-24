@@ -14,9 +14,10 @@
  * nothing and multiplies nothing. A weapon gate counts as one damage gate in that
  * list (up to level 2 if shot): what staying and taking a damage gate would give.
  */
+import type { RunModifiers } from './loadouts';
 import { WEAPONS, type UpgradeSizes, type WeaponKind, type WeaponStats } from './weapons';
 import type { WeaponStatKind } from './weapons';
-import { HERO_MAX_HEALTH, clamp } from './world';
+import { clamp } from './world';
 
 /** One weapon-upgrade gate as it was taken. */
 export interface TakenUpgrade {
@@ -38,6 +39,7 @@ export interface Arsenal {
 /** The parts of a run that upgrades read and change. A `GameState` has them. */
 export interface UpgradableRun {
   hero: { health: number };
+  modifiers: Readonly<Pick<RunModifiers, 'maxHealth'>>;
   weapon: Arsenal;
 }
 
@@ -68,8 +70,11 @@ const CURSE_LIFTS_AT_LEVEL = 2;
 
 const HEALTH_SIZES: UpgradeSizes = { baseAmount: 15, amountPerLevel: 5, maxLevel: 4 };
 
-/** Health is not offered to a hero with more than this: it would be wasted. */
-const MOST_HEALTH_WORTH_HEALING = 85;
+/**
+ * Health is not offered to a hero missing less than this much of their maximum:
+ * it would be wasted.
+ */
+const LEAST_HEALTH_MISSING_TO_HEAL = 15;
 
 /** Offered when a weapon has no use for a kind: nothing, with no levels to gain. */
 const NO_SIZES: UpgradeSizes = { baseAmount: 0, amountPerLevel: 0, maxLevel: 0 };
@@ -110,7 +115,7 @@ export function amountAtLevel(
 /** False when the run has no use for a kind: unsuited, or already at the limit. */
 export function isUseful(run: Readonly<UpgradableRun>, kind: UpgradeKind): boolean {
   if (kind === 'health') {
-    return run.hero.health <= MOST_HEALTH_WORTH_HEALING;
+    return run.hero.health <= run.modifiers.maxHealth - LEAST_HEALTH_MISSING_TO_HEAL;
   }
   const upgrade = WEAPONS[run.weapon.kind].upgrades[kind];
 
@@ -148,7 +153,7 @@ function applyToStats(
 /** Changes the run's health or held weapon by `amount` (see `applyToStats`). */
 export function applyUpgrade(run: UpgradableRun, kind: UpgradeKind, amount: number): void {
   if (kind === 'health') {
-    run.hero.health = Math.min(HERO_MAX_HEALTH, run.hero.health + amount);
+    run.hero.health = Math.min(run.modifiers.maxHealth, run.hero.health + amount);
     return;
   }
   applyToStats(run.weapon.kind, run.weapon.stats, kind, amount);

@@ -23,11 +23,12 @@ import {
   type OfferHistory,
 } from './gates';
 import { advanceShot } from './hits';
+import { NEUTRAL_MODIFIERS, type Loadout, type RunModifiers } from './loadouts';
 import { createSeededRandom, type RandomSource } from './random';
 import type { Arsenal } from './upgrades';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { behaviourOf, createVolley, WEAPONS, type Shot, type WeaponKind } from './weapons';
-import { FAR_DISTANCE, HERO_MAX_HEALTH, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
+import { FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
 
 export type { GameEvent };
 
@@ -58,11 +59,15 @@ export interface GameState {
     x: number;
     /** Where the hero is heading; drawing leans the hero towards it. */
     targetX: number;
-    /** From HERO_MAX_HEALTH down to 0, never below. */
+    /** A whole number from `modifiers.maxHealth` down to 0, never below. */
     health: number;
   };
   /** True once the health has reached 0; nothing moves from then on. */
   isOver: boolean;
+  /** The name of the loadout chosen; null for a run started with a bare weapon. */
+  loadoutName: string | null;
+  /** The run's perk and drawback, as numbers. They outlast a weapon swap. */
+  modifiers: Readonly<RunModifiers>;
   /** The weapon held, with this run's own stats and upgrades. */
   weapon: Arsenal;
   /** What gates have offered so far. */
@@ -98,12 +103,20 @@ export interface GameState {
  * or gates yet. The same seed gives the same waves whatever the player does. Gates
  * also depend on the run, since they only offer what it can use, so they repeat
  * only if it is played the same way. Called by the entry point, once per run.
+ *
+ * `start` is a loadout, or just a weapon for a run with no perk or drawback.
  */
-export function createGame(seed: number, weaponKind: WeaponKind = 'crossbow'): GameState {
+export function createGame(seed: number, start: Loadout | WeaponKind = 'crossbow'): GameState {
+  const loadout = typeof start === 'string' ? null : start;
+  const weaponKind = typeof start === 'string' ? start : start.weapon;
+  const modifiers = loadout?.modifiers ?? NEUTRAL_MODIFIERS;
+
   return {
     elapsedSeconds: 0,
-    hero: { x: 0, targetX: 0, health: HERO_MAX_HEALTH },
+    hero: { x: 0, targetX: 0, health: modifiers.startingHealth },
     isOver: false,
+    loadoutName: loadout?.name ?? null,
+    modifiers,
     weapon: {
       kind: weaponKind,
       stats: { ...WEAPONS[weaponKind].baseStats },
@@ -130,19 +143,26 @@ export function createGame(seed: number, weaponKind: WeaponKind = 'crossbow'): G
 /** Slides the hero towards the target, no faster than the speed limit. */
 function moveHero(state: GameState, input: HeroInput, secondsPassed: number): void {
   const { hero } = state;
-  const longestStep = HERO_MAX_SPEED * secondsPassed;
+  const longestStep = HERO_MAX_SPEED * state.modifiers.speedFactor * secondsPassed;
 
   hero.targetX = clamp(input.targetX, -HERO_MAX_X, HERO_MAX_X);
   hero.x += clamp(hero.targetX - hero.x, -longestStep, longestStep);
 }
 
-/** Schedules the next wave once its time has come. */
+/**
+ * Schedules the next wave once its time has come. Each wave after the first also
+ * gives the run its health for surviving, if it has any.
+ */
 function startDueWave(state: GameState): void {
   if (state.elapsedSeconds + TIME_TOLERANCE_SECONDS < state.nextWaveSeconds) {
     return;
   }
 
   state.waveNumber += 1;
+  if (state.waveNumber > 1) {
+    const { healthPerWave, maxHealth } = state.modifiers;
+    state.hero.health = Math.min(maxHealth, state.hero.health + healthPerWave);
+  }
   // Timed from when the wave was due, not from now, so step length cannot matter.
   state.pendingSpawns.push(
     ...createWave(state.waveNumber, state.nextWaveSeconds, state.waveRandom),
@@ -200,6 +220,20 @@ function moveShots(state: GameState, secondsPassed: number, events: GameEvent[])
 }
 
 /**
+ * Makes each new shot count for more against gates, if the run's perk says so.
+ * Done as they are fired, so it holds for every weapon, and shots that later
+ * break off from them (split bolts) copy it.
+ */
+function strengthenAgainstGates(volley: readonly Shot[], factor: number): void {
+  if (factor === 1) {
+    return;
+  }
+  for (const shot of volley) {
+    shot.gateStrength = (shot.gateStrength ?? 1) * factor;
+  }
+}
+
+/**
  * Fires the weapon whenever its cooldown has run out. The interval is ADDED to
  * what is left of the cooldown (not assigned), so the fraction of a step by
  * which a shot was late comes off the next wait and the rate never drifts.
@@ -209,7 +243,9 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
   const hasSpecial = specials.includes(kind);
 
   while (state.fireCooldownSeconds <= TIME_TOLERANCE_SECONDS) {
-    state.shots.push(...createVolley(kind, hasSpecial, stats, state.hero.x, state.demons));
+    const volley = createVolley(kind, hasSpecial, stats, state.hero.x, state.demons);
+    strengthenAgainstGates(volley, state.modifiers.gateStrengthFactor);
+    state.shots.push(...volley);
     events.push({ type: 'shotFired', x: state.hero.x });
 
     state.fireCooldownSeconds += 1 / stats.shotsPerSecond;
@@ -220,12 +256,15 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
 
 /**
  * Takes the hurt of every demon that got through this step off the hero's
- * health, and ends the run, reporting it, if none is left.
+ * health, and ends the run, reporting it, if none is left. The run's perk may
+ * soften each hurt, rounded so that health stays a whole number. The events keep
+ * the demon's own figure.
  */
 function hurtHero(state: GameState, events: GameEvent[]): void {
   for (const event of events) {
     if (event.type === 'demonReachedHero') {
-      state.hero.health = Math.max(0, state.hero.health - event.hurt);
+      const hurt = Math.round(event.hurt * state.modifiers.hurtFactor);
+      state.hero.health = Math.max(0, state.hero.health - hurt);
     }
   }
 

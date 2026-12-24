@@ -29,7 +29,7 @@ describe('transition', () => {
 
 describe('toPanelText', () => {
   it('has no panel while playing', () => {
-    expect(toPanelText('playing', { kills: 0, waveNumber: 0 })).toBeNull();
+    expect(toPanelText('playing', { kills: 0, waveNumber: 0, loadoutName: null })).toBeNull();
   });
 
   it.each([
@@ -37,7 +37,7 @@ describe('toPanelText', () => {
     ['paused', 'Carry on'],
     ['over', 'Run again'],
   ] as const)('gives the %s panel its button', (screen, button) => {
-    expect(toPanelText(screen, { kills: 0, waveNumber: 1 })?.button).toBe(button);
+    expect(toPanelText(screen, { kills: 0, waveNumber: 1, loadoutName: null })?.button).toBe(button);
   });
 
   it.each([
@@ -45,6 +45,22 @@ describe('toPanelText', () => {
     [1, 1, 'You killed 1 demon and reached wave 1.'],
     [12, 3, 'You killed 12 demons and reached wave 3.'],
   ])('words %i kills at wave %i', (kills, waveNumber, message) => {
-    expect(toPanelText('over', { kills, waveNumber })?.message).toBe(message);
+    expect(toPanelText('over', { kills, waveNumber, loadoutName: null })?.message).toBe(message);
+  });
+});
+
+describe('toPanelText and loadouts', () => {
+  const run = { kills: 2, waveNumber: 3, loadoutName: 'Butcher' };
+
+  it('names the loadout when paused', () => {
+    expect(toPanelText('paused', run)?.message).toBe('Butcher. Wave 3, 2 demons killed.');
+  });
+
+  it.each([
+    ['title', true],
+    ['paused', false],
+    ['over', true],
+  ] as const)('says whether the %s panel offers loadouts', (screen, offers) => {
+    expect(toPanelText(screen, run)?.offersLoadouts).toBe(offers);
   });
 });
