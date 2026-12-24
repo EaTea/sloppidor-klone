@@ -106,7 +106,7 @@ describe('when a weapon is offered', () => {
 });
 
 describe('swapping weapons', () => {
-  it('leaves a run as strong as before after a swap away and back, plus the gates’ damage', () => {
+  it('leaves a run as strong as before after a swap away and back, plus the gates’ upgrades', () => {
     for (let seed = 0; seed < HISTORIES; seed += 1) {
       const start = KINDS[seed % KINDS.length]!;
       const other = KINDS[(seed + 1 + (seed % 4)) % KINDS.length]!;
@@ -115,16 +115,17 @@ describe('swapping weapons', () => {
       const swapper = runWithHistory(start, seed);
       swapWeapon(swapper, other, level);
       swapWeapon(swapper, start, level);
-      // Staying, and taking damage gates instead of the two weapon gates.
+      // Staying, and taking what the two weapon gates bring as ordinary gates.
       const stayer = runWithHistory(start, seed);
-      takeUpgrade(stayer, 'damage', level, false);
-      takeUpgrade(stayer, 'damage', level, false);
+      for (const kind of ['damage', 'fireRate', 'damage', 'fireRate'] as const) {
+        takeUpgrade(stayer, kind, level, false);
+      }
 
       expect(swapper.weapon.stats).toEqual(stayer.weapon.stats);
     }
   });
 
-  it('never multiplies anything but damage, however often it is done', () => {
+  it('changes nothing but damage and fire rate, however often it is done', () => {
     for (let seed = 0; seed < HISTORIES; seed += 1) {
       const run = runWithHistory('crossbow', seed);
       const before = { ...run.weapon.stats };
@@ -133,11 +134,13 @@ describe('swapping weapons', () => {
         swapWeapon(run, 'lance', 0);
         swapWeapon(run, 'crossbow', 0);
       }
-      const { damage, ...others } = run.weapon.stats;
-      const { damage: damageBefore, ...othersBefore } = before;
+      const { damage, shotsPerSecond, ...others } = run.weapon.stats;
+      const { damage: damageBefore, shotsPerSecond: rateBefore, ...othersBefore } = before;
 
       expect(others).toEqual(othersBefore);
       expect(damage).toBe(damageBefore + 20 * WEAPONS.crossbow.upgrades.damage!.baseAmount);
+      expect(shotsPerSecond).toBeGreaterThanOrEqual(rateBefore);
+      expect(shotsPerSecond).toBeLessThanOrEqual(WEAPONS.crossbow.upgrades.fireRate!.highest);
     }
   });
 
@@ -181,7 +184,7 @@ describe('swapping weapons', () => {
       amounts.push(gateAmount(pair.left, 'crossbow'));
     }
 
-    expect([...new Set(amounts)]).toEqual([12, 16, 20]);
+    expect([...new Set(amounts)]).toEqual([9, 11, 13]);
     expect(isGateFull(pair.left, 'crossbow')).toBe(true);
   });
 
@@ -191,11 +194,12 @@ describe('swapping weapons', () => {
     takeArrivedGates([weaponPair(run, 'lance', 2)], run, -0.5, events);
 
     expect(run.weapon.kind).toBe('lance');
-    expect(run.weapon.stats.damage).toBe(60);
+    expect(run.weapon.stats.damage).toBe(53);
+    expect(run.weapon.stats.shotsPerSecond).toBeCloseTo(1.2 * 1.2);
     expect(events).toEqual([
-      { type: 'gateTaken', kind: 'weapon', weapon: 'lance', amount: 20, x: -0.5 },
+      { type: 'gateTaken', kind: 'weapon', weapon: 'lance', amount: 13, x: -0.5 },
     ]);
-    expect(offerText(events[0] as Extract<GameEvent, { type: 'gateTaken' }>)).toBe('Lance +20 damage');
+    expect(offerText(events[0] as Extract<GameEvent, { type: 'gateTaken' }>)).toBe('Lance +13 damage');
   });
 
   it('leaves shots in flight as the weapon that fired them', () => {

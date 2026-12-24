@@ -49,8 +49,8 @@ describe('createWave', () => {
     for (const [index, wave] of schedules.entries()) {
       const brute = wave.find((spawn) => spawn.kind === 'brute');
       if (brute) {
-        // 1.24 times the wave before up to the ninth wave, 1.18 times after it.
-        const expected = 90 * 1.24 ** Math.min(index, 8) * 1.18 ** Math.max(0, index - 8);
+        // 1.24 times the wave before up to the ninth wave, 1.2 times after it.
+        const expected = 90 * 1.24 ** Math.min(index, 8) * 1.2 ** Math.max(0, index - 8);
         expect(brute.health).toBeCloseTo(expected, 8);
       }
     }

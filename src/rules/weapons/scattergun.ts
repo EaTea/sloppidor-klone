@@ -52,7 +52,7 @@ export const SCATTERGUN: Weapon = {
   },
   upgrades: {
     damage: {
-      baseAmount: 2, amountPerLevel: 1, maxLevel: 4,
+      baseAmount: 3, amountPerLevel: 1, maxLevel: 4,
       lowest: 4, highest: Infinity, one: 'damage', many: 'damage',
     },
     fireRate: {

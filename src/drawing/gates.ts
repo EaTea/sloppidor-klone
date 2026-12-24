@@ -5,6 +5,7 @@
  * for another weapon, and violet for a special upgrade.
  */
 import { gateAmount, isGateFull, type Gate, type GatePair } from '../rules/gates';
+import { amountAtLevel } from '../rules/upgrades';
 import { WEAPONS } from '../rules/weapons';
 import { BONE, INK, TEAL, VIOLET } from './colours';
 import { amountText, upgradeName } from './gateText';
@@ -67,13 +68,16 @@ function drawOffer(
     case 'weapon': {
       drawWeaponIcon(context, gate.weapon, {
         x: middle,
-        y: foot - unit * 0.6,
+        y: foot - unit * 0.66,
         width: width * 0.8,
-        height: unit * 0.3,
+        height: unit * 0.2,
       });
       context.fillStyle = INK;
-      write(context, panel, WEAPONS[gate.weapon].name, 0.27, 0.22);
-      write(context, panel, `${amountText('damage', amount)} damage`, 0.12, 0.13);
+      const fireRate = amountAtLevel(gate.weapon, 'fireRate', gate.level, false);
+
+      write(context, panel, WEAPONS[gate.weapon].name, 0.385, 0.19);
+      write(context, panel, `${amountText('damage', amount)} damage`, 0.25, 0.13);
+      write(context, panel, `${amountText('fireRate', fireRate)} fire rate`, 0.12, 0.13);
       break;
     }
     case 'special': {

@@ -7,7 +7,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
-import { alwaysSwap, bestSide, botTarget, mean, median, play, SEEDS, type Choice, type Run } from './bot';
+import {
+  alwaysSwap,
+  bestSide,
+  botTarget,
+  mean,
+  median,
+  play,
+  SEEDS,
+  type Choice,
+  type Run,
+} from './bot';
 
 const ALL_WEAPONS = Object.keys(WEAPONS) as WeaponKind[];
 const OTHER_WEAPONS = ALL_WEAPONS.filter((kind) => kind !== 'crossbow');

@@ -1,7 +1,7 @@
 /**
  * The simple bot that the balance checks play with, through the same input the
- * player has. Shared by balance.test.ts (weapons) and loadoutBalance.test.ts,
- * which are separate files so that they run side by side.
+ * player has. Shared by balance.test.ts (weapons), swapBalance.test.ts and
+ * loadoutBalance.test.ts, which are separate files so that they run side by side.
  */
 import { gateAmount, type Gate, type GateKind, type GatePair } from '../../src/rules/gates';
 import type { Loadout } from '../../src/rules/loadouts';
@@ -44,6 +44,14 @@ export type Choice = (pair: GatePair, state: GameState) => number;
 
 export const bestSide: Choice = (pair, { hero }) =>
   worth(pair.left, hero.health, pair.weapon) >= worth(pair.right, hero.health, pair.weapon) ? -1 : 1;
+
+/** Keeps the first weapon: takes the other side of every weapon gate. */
+export const neverSwap: Choice = (pair, state) => {
+  if (pair.left.kind === 'weapon') {
+    return 1;
+  }
+  return pair.right.kind === 'weapon' ? -1 : bestSide(pair, state);
+};
 
 /** Takes every weapon offered, and otherwise the better side. */
 export const alwaysSwap: Choice = (pair, state) => {

@@ -73,8 +73,8 @@ export interface UpgradeGate extends GateProgress {
 }
 
 /**
- * A gate offering another weapon, which comes with a damage upgrade as big as a
- * damage gate of the same level.
+ * A gate offering another weapon, which comes with a damage and a fire rate
+ * upgrade, each as big as a gate of that kind and the same level.
  */
 export interface WeaponGate extends GateProgress {
   kind: 'weapon';
@@ -142,7 +142,8 @@ export function maxLevelOf(gate: Readonly<Gate>, weapon: WeaponKind): number {
 
 /**
  * The number a gate of a pair sized for `weapon` offers right now; negative
- * while it is under a curse. For a weapon gate it is the bonus damage.
+ * while it is under a curse. For a weapon gate it is the bonus damage;
+ * its fire rate bonus is shown apart (see drawing/gates.ts).
  */
 export function gateAmount(gate: Readonly<Gate>, weapon: WeaponKind): number {
   switch (gate.kind) {

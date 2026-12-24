@@ -1,4 +1,4 @@
-/** The crossbow: steady single bolts, the weapon a run starts with. */
+/** The crossbow: steady single bolts, the Vigil's weapon. */
 import { FAR_DISTANCE } from '../world';
 import { createRow, flyToEnd, hasReachedEnd, PLAIN_BOLT, type Shot, type Weapon } from './shared';
 
@@ -46,15 +46,15 @@ export const CROSSBOW: Weapon = {
     // The amount is a percentage of the present rate.
     fireRate: {
       baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
-      lowest: 2, highest: 16, one: 'fire rate', many: 'fire rate',
+      lowest: 2, highest: 12, one: 'fire rate', many: 'fire rate',
     },
     shots: {
       baseAmount: 1, amountPerLevel: 1, maxLevel: 1,
-      lowest: 1, highest: 9, one: 'shot', many: 'shots',
+      lowest: 1, highest: 5, one: 'shot', many: 'shots',
     },
     pierce: {
       baseAmount: 1, amountPerLevel: 1, maxLevel: 1,
-      lowest: 0, highest: 6, one: 'pierce', many: 'pierce',
+      lowest: 0, highest: 2, one: 'pierce', many: 'pierce',
     },
   },
   shotsLabel: 'Shots',

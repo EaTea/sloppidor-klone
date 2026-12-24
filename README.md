@@ -51,9 +51,10 @@ upgrade that is never a penalty. Taking one swaps your weapon:
 - Your progress comes with you. Every weapon upgrade gate you have taken is
   applied again to the new weapon, in its own sizes and limits. An upgrade it
   cannot use (pierce, for the lance) waits for a weapon that can.
-- The new weapon also brings one damage upgrade, which counts like a damage gate
-  you took and stays with you. Shoot the gate to make it bigger, twice at most.
-- Because of this, swapping away and back gives what staying and taking damage
+- The new weapon also brings a damage and a fire rate upgrade, which count like
+  gates you took and stay with you. Shoot the gate to make them bigger, twice at
+  most.
+- Because of this, swapping away and back gives what staying and taking those
   would have: nothing is lost and nothing multiplies.
 - Shots already in the air stay as they were fired.
 
@@ -128,7 +129,9 @@ starting with each weapon, taking weapon and special gates as they come. It chec
 that a typical crossbow run lasts 3.5 to 6 minutes, that runs starting with other
 weapons, or taking every weapon offered, are 75% to 130% as long, and that a player
 who does nothing is soon overrun. `loadoutBalance.test.ts` does the same for the
-three loadouts, holding each within 80% to 125% of their mean. They share a bot
+three loadouts, holding each within 80% to 125% of their mean, and
+`swapBalance.test.ts` checks that refusing every new weapon is not the best way to
+play, and that no weapon stands out when kept for a whole run. They share a bot
 (`bot.ts`) and take about half a minute, side by side.
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.

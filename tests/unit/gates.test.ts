@@ -240,11 +240,11 @@ describe('taking a gate', () => {
   it.each([
     ['damage', { isCursed: true }, 'damage', 10, 7],
     ['damage', { isCursed: true }, 'damage', 6, 5],
-    ['fireRate', {}, 'shotsPerSecond', 10, 11.2],
-    ['fireRate', {}, 'shotsPerSecond', 15, 16],
+    ['fireRate', {}, 'shotsPerSecond', 8, 8.96],
+    ['fireRate', {}, 'shotsPerSecond', 11, 12],
     ['fireRate', { isCursed: true }, 'shotsPerSecond', 2.1, 2],
-    ['shots', { level: 1 }, 'shotsPerVolley', 8, 9],
-    ['pierce', { level: 1 }, 'pierce', 5, 6],
+    ['shots', { level: 1 }, 'shotsPerVolley', 4, 5],
+    ['pierce', { level: 1 }, 'pierce', 1, 2],
   ] as const)('%s %o turns %s %f into %f', (kind, changes, stat, before, after) => {
     const state = emptyRun();
     state.weapon.stats[stat] = before;

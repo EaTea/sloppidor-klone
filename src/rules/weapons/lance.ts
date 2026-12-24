@@ -24,16 +24,16 @@ export const LANCE: Weapon = {
   },
   upgrades: {
     damage: {
-      baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
+      baseAmount: 9, amountPerLevel: 2, maxLevel: 4,
       lowest: 20, highest: Infinity, one: 'damage', many: 'damage',
     },
     fireRate: {
       baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
-      lowest: 0.6, highest: 4, one: 'fire rate', many: 'fire rate',
+      lowest: 0.6, highest: 3.5, one: 'fire rate', many: 'fire rate',
     },
     shots: {
       baseAmount: 1, amountPerLevel: 1, maxLevel: 1,
-      lowest: 1, highest: 5, one: 'lance', many: 'lances',
+      lowest: 1, highest: 3, one: 'lance', many: 'lances',
     },
   },
   shotsLabel: 'Lances',

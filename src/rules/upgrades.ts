@@ -11,8 +11,10 @@
  *     weapon's base stats + every gate taken, in order
  *
  * The stats held are always exactly that sum, so swapping away and back loses
- * nothing and multiplies nothing. A weapon gate counts as one damage gate in that
- * list (up to level 2 if shot): what staying and taking a damage gate would give.
+ * nothing and multiplies nothing. A weapon gate adds two gates to that list, one of
+ * damage and one of fire rate (each up to level 2 if shot). One alone was too
+ * little: a new weapon has to make up for the upgrades that were picked to suit
+ * the old one, and for its special, so refusing every swap was the best play.
  */
 import type { RunModifiers } from './loadouts';
 import { WEAPONS, type UpgradeSizes, type WeaponKind, type WeaponStats } from './weapons';
@@ -177,8 +179,8 @@ export function takeUpgrade(
 
 /**
  * Puts another weapon in the hero's hands, with the run's progress worked out in
- * its sizes and limits, then gives it the weapon gate's own damage upgrade at the
- * level the gate reached. Called by gates.ts.
+ * its sizes and limits, then gives it the weapon gate's own damage and fire rate
+ * upgrades at the level the gate reached. Called by gates.ts.
  */
 export function swapWeapon(run: UpgradableRun, weapon: WeaponKind, level: number): void {
   const arsenal = run.weapon;
@@ -191,4 +193,5 @@ export function swapWeapon(run: UpgradableRun, weapon: WeaponKind, level: number
   arsenal.kind = weapon;
   arsenal.stats = stats;
   takeUpgrade(run, 'damage', level, false);
+  takeUpgrade(run, 'fireRate', level, false);
 }
