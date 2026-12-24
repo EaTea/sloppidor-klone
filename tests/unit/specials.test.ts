@@ -77,6 +77,15 @@ function fireOnce(state: GameState): GameEvent[] {
   return events;
 }
 
+/** Fires one flask and plays on until the ground is burning where it burst. */
+function burnGround(state: GameState): void {
+  advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+  state.fireCooldownSeconds = Infinity;
+  while (!state.shots.some((shot) => shot.form === 'patch')) {
+    advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+  }
+}
+
 /** The ids of the demons hit, in order. */
 function hitIds(events: readonly GameEvent[]): number[] {
   return events.flatMap((event) =>
@@ -217,11 +226,7 @@ describe('burning ground', () => {
   it('burns newcomers once, not those the burst already caught', () => {
     const state = upgradedRun('fireFlask');
     const caught = addDemon(state, 6);
-    advanceGame(state, { targetX: 0 }, TICK_SECONDS);
-    state.fireCooldownSeconds = Infinity;
-    while (!state.shots.some((shot) => shot.form === 'patch')) {
-      advanceGame(state, { targetX: 0 }, TICK_SECONDS);
-    }
+    burnGround(state);
     const newcomer = addDemon(state, state.shots[0]!.distance + 2);
     const events: GameEvent[] = [];
     while (state.shots.length > 0) {
@@ -232,24 +237,46 @@ describe('burning ground', () => {
     expect([caught.health, newcomer.health]).toEqual([980, 980]);
   });
 
-  it('neither strengthens a gate passing over it nor reaches behind one', () => {
+  it('spares demons behind an unfinished gate that has passed over it, and leaves the gate alone', () => {
     const state = upgradedRun('fireFlask');
-    advanceGame(state, { targetX: 0 }, TICK_SECONDS);
-    state.fireCooldownSeconds = Infinity;
-    while (!state.shots.some((shot) => shot.form === 'patch')) {
-      advanceGame(state, { targetX: 0 }, TICK_SECONDS);
-    }
+    burnGround(state);
     const patch = state.shots[0]!;
     const pair = addGates(state, patch.distance - 0.2);
     const behind = addDemon(state, patch.distance + 1);
+    const inFront = addDemon(state, pair.distance - 1);
     advanceGame(state, { targetX: 0 }, TICK_SECONDS);
 
     expect(pair.left.hits + pair.right.hits).toBe(0);
-    // The demon is on the patch's side of the gate, so it does burn.
-    expect(behind.health).toBe(980);
-    const shielded = addDemon(state, pair.distance - 1);
-    advanceGame(state, { targetX: 0 }, TICK_SECONDS);
-    expect(shielded.health).toBe(1000);
+    expect(behind.health).toBe(1000);
+    expect(inFront.health).toBe(980);
+  });
+
+  it('spares demons behind the unfinished gate that stopped the flask', () => {
+    const state = upgradedRun('fireFlask');
+    const pair = addGates(state, 9);
+    burnGround(state);
+    const behind = addDemon(state, pair.distance + 1.5);
+
+    while (state.shots.length > 0) {
+      advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+      // Kept close behind the gate, over the fire, for as long as it burns.
+      behind.distance = pair.distance + 1.5;
+    }
+
+    expect(behind.health).toBe(1000);
+  });
+
+  it('burns for one second', () => {
+    const state = upgradedRun('fireFlask');
+    burnGround(state);
+    let steps = 0;
+
+    while (state.shots.length > 0) {
+      advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+      steps += 1;
+    }
+
+    expect(steps * TICK_SECONDS).toBeCloseTo(1, 1);
   });
 });
 

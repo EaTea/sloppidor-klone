@@ -237,7 +237,10 @@ export function advanceShot(
   behaviour.move(shot, secondsPassed);
 
   if (behaviour.scorches) {
-    const targets = targetsFrom(shot, shot.distance, demons, gates);
+    // Judged from the hero's side, not from where it lies: gates come nearer, so
+    // one that stopped the flask, or came later, soon stands in front of the fire
+    // and must still shield what walks behind it.
+    const targets = targetsFrom(shot, 0, demons, gates);
     for (const demon of behaviour.scorches(shot, targets)) {
       damageDemon(shot, demon, events);
     }
