@@ -13,6 +13,8 @@ body {
   /* Dragging to steer must not select text or show a callout. */
   user-select: none;
   -webkit-user-select: none;
+  /* Pulling down must not reload the page and lose the run. */
+  overscroll-behavior: none;
 }
 
 /* The game canvas always covers the whole window. */
@@ -82,8 +84,8 @@ button {
   color: #1c0509;
   font: bold 1rem var(--font);
   cursor: pointer;
-  /* No double-tap zoom, so taps act at once. */
-  touch-action: manipulation;
+  /* As for .overlay: no zooming in, since a run cannot be zoomed back out. */
+  touch-action: pan-y;
 }
 
 button:focus-visible,
@@ -132,6 +134,12 @@ body:not([data-screen='playing']) #pause {
   /* `safe` keeps the top reachable if a very short window cannot fit it all. */
   justify-content: safe center;
   overflow: auto;
+  overscroll-behavior: none;
+  /*
+   * Scrolling only. Someone who zoomed in here would be stuck like that in the
+   * run, where the canvas takes every touch. The words are kept large instead.
+   */
+  touch-action: pan-y;
   padding: 1.25rem;
   box-sizing: border-box;
   background: #1c0509c7;

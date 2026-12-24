@@ -18,13 +18,6 @@ export interface HeroLineOnScreen {
   halfWidth: number;
 }
 
-/** A finger (or pen) that is currently down, and where things were when it landed. */
-export interface Drag {
-  pointerId: number;
-  startPointerX: number;
-  startHeroX: number;
-}
-
 /**
  * The name a key is remembered by. Letters are lower-cased, so that pressing or
  * releasing Shift while holding A or D cannot leave a key stuck down.
@@ -63,15 +56,17 @@ export function targetFromMouse(pointerX: number, line: HeroLineOnScreen): numbe
 }
 
 /**
- * The target for a drag. It is relative: the finger may be anywhere, and only
- * how far it has moved since it landed counts.
+ * The target after a steering finger has slid by `movedPixels`. Only movement
+ * counts, never where the finger is, so a drag works anywhere on the screen.
+ * Because each small move starts from the clamped target, sliding on past a
+ * wall is not "saved up": the hero turns as soon as the finger does.
  */
-export function targetFromDrag(
-  drag: Drag,
-  pointerX: number,
+export function targetAfterDrag(
+  targetX: number,
+  movedPixels: number,
   line: HeroLineOnScreen,
 ): number {
-  const moved = ((pointerX - drag.startPointerX) / line.halfWidth) * DRAG_GAIN;
+  const moved = (movedPixels / line.halfWidth) * DRAG_GAIN;
 
-  return clamp(drag.startHeroX + moved, -HERO_MAX_X, HERO_MAX_X);
+  return clamp(targetX + moved, -HERO_MAX_X, HERO_MAX_X);
 }

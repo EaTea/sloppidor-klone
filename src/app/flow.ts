@@ -17,8 +17,8 @@
 export type Screen = 'title' | 'playing' | 'paused' | 'over';
 
 /**
- * `pressButton` is the panel's one button; `togglePause` is the Pause button,
- * Escape or P; `pause` is losing focus or hiding the tab, which never resumes.
+ * `pressButton` is the panel's one button; `togglePause` is Escape or P;
+ * `pause` is the Pause button, losing focus or hiding the tab, and never resumes.
  */
 export type FlowAction = 'pressButton' | 'togglePause' | 'pause' | 'runEnded';
 

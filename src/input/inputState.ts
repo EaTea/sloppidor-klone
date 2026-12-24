@@ -12,23 +12,26 @@ import type { HeroInput } from '../rules/game';
 import {
   directionOfKey,
   normaliseKey,
-  targetFromDrag,
+  targetAfterDrag,
   targetFromKeys,
   targetFromMouse,
-  type Drag,
   type HeroLineOnScreen,
 } from './conversions';
 
 /** Changed in place by the functions below. */
 export interface InputState {
   heldKeys: Set<string>;
-  drag: Drag | null;
+  /**
+   * Every finger (or pen) now down: its pointer id, and the screen x it was last
+   * seen at. A Map keeps the order they landed in; the newest one steers.
+   */
+  fingers: Map<number, number>;
   targetX: number;
 }
 
 /** Nothing held, heading for the middle (where a new hero stands). */
 export function createInputState(): InputState {
-  return { heldKeys: new Set(), drag: null, targetX: 0 };
+  return { heldKeys: new Set(), fingers: new Map(), targetX: 0 };
 }
 
 /** Notes a key going down. Returns true if it steers the hero. */
@@ -53,7 +56,7 @@ export function releaseKey(state: InputState, key: string): void {
  */
 export function releaseEverything(state: InputState): void {
   state.heldKeys.clear();
-  state.drag = null;
+  state.fingers.clear();
 }
 
 /**
@@ -70,33 +73,53 @@ export function moveMouse(state: InputState, pointerX: number, line: HeroLineOnS
   state.targetX = targetFromMouse(pointerX, line);
 }
 
-/** A finger landed. A second finger takes over from the first. */
+/** The finger that steers: the newest still down. Undefined if there is none. */
+function steeringFinger(state: InputState): number | undefined {
+  return [...state.fingers.keys()].at(-1);
+}
+
+/**
+ * A finger landed, and takes over the steering. The hero is held where it is
+ * until the finger moves.
+ */
 export function startDrag(
   state: InputState,
   pointerId: number,
   pointerX: number,
   heroX: number,
 ): void {
-  state.drag = { pointerId, startPointerX: pointerX, startHeroX: heroX };
+  state.fingers.set(pointerId, pointerX);
+  state.targetX = heroX;
 }
 
-/** A finger moved. Ignored unless it is the one doing the steering. */
+/**
+ * A finger moved. Only the steering one moves the target, but the others are
+ * still followed, so that one can take over later without a jump.
+ */
 export function moveDrag(
   state: InputState,
   pointerId: number,
   pointerX: number,
   line: HeroLineOnScreen,
 ): void {
-  if (state.drag?.pointerId === pointerId) {
-    state.targetX = targetFromDrag(state.drag, pointerX, line);
+  const previousX = state.fingers.get(pointerId);
+  if (previousX === undefined) {
+    return;
+  }
+
+  state.fingers.set(pointerId, pointerX);
+  if (pointerId === steeringFinger(state)) {
+    state.targetX = targetAfterDrag(state.targetX, pointerX - previousX, line);
   }
 }
 
-/** A finger lifted. The hero still finishes moving to where it was sent. */
+/**
+ * A finger lifted. If it was steering, the one that landed before it takes over
+ * again, so a stray touch cannot cut the player off. With none left, the hero
+ * still finishes moving to where it was sent.
+ */
 export function endDrag(state: InputState, pointerId: number): void {
-  if (state.drag?.pointerId === pointerId) {
-    state.drag = null;
-  }
+  state.fingers.delete(pointerId);
 }
 
 /**

@@ -7,13 +7,34 @@ import { normaliseKey } from '../input/conversions';
 import type { FlowAction } from './flow';
 import type { PanelElements } from './panel';
 
+/**
+ * Calls `onPress` when a button is pressed by mouse, keyboard or finger.
+ *
+ * A finger is also acted on as it lifts, because browsers send no click for a
+ * second finger while the first is still down, and players keep a thumb down to
+ * steer. A lone tap then sends a click as well, so pressing twice must be
+ * harmless: `listenForFlow` only uses actions that do nothing the second time.
+ */
+function listenForPress(button: HTMLElement, onPress: () => void): void {
+  button.addEventListener('click', onPress);
+  button.addEventListener('pointerup', (event) => {
+    // Sliding off a button before lifting means "never mind".
+    const elementUnderFinger = document.elementFromPoint(event.clientX, event.clientY);
+
+    if (event.pointerType === 'touch' && elementUnderFinger === button) {
+      onPress();
+    }
+  });
+}
+
 /** Starts listening. Called once by src/main.ts. */
 export function listenForFlow(
   elements: PanelElements,
   dispatch: (action: FlowAction) => void,
 ): void {
-  elements.button.addEventListener('click', () => dispatch('pressButton'));
-  elements.pauseButton.addEventListener('click', () => dispatch('togglePause'));
+  listenForPress(elements.button, () => dispatch('pressButton'));
+  // Not `togglePause`, which a tap's extra click would undo.
+  listenForPress(elements.pauseButton, () => dispatch('pause'));
 
   window.addEventListener('keydown', (event) => {
     // A held key must not flick between screens. This also stops a held Enter
