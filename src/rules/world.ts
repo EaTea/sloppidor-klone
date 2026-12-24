@@ -25,6 +25,9 @@ export const HERO_MAX_X = 0.9;
 /** The fastest the hero slides sideways, in world units a second. */
 export const HERO_MAX_SPEED = 3.6;
 
+/** The health a run starts with, and the most the hero can have. */
+export const HERO_MAX_HEALTH = 100;
+
 /** Distance at which new shots appear: just in front of the hero. */
 export const SHOT_START_DISTANCE = 0.5;
 

@@ -7,12 +7,11 @@
  */
 import { createEffects, updateEffects } from './drawing/effects';
 import { createRenderer, viewOfCanvas } from './drawing/renderer';
-import { toHudText, writeHud } from './hud';
+import { findHudElements, toHudText, writeHud } from './hud';
 import { createInputState, readInput } from './input/inputState';
 import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
-import { createSeededRandom } from './rules/random';
 import { TICK_SECONDS } from './rules/world';
 import { parseSeed } from './seed';
 import { toTestViewAttributes, writeTestView } from './testView';
@@ -22,17 +21,12 @@ if (!canvas) {
   throw new Error('index.html is missing the #game-canvas element.');
 }
 
-const killsElement = document.querySelector<HTMLElement>('#kills');
-const waveElement = document.querySelector<HTMLElement>('#wave');
-if (!killsElement || !waveElement) {
-  throw new Error('index.html is missing the #kills or #wave element.');
-}
-const hud = { kills: killsElement, wave: waveElement };
+const hud = findHudElements(document);
 
-// A seed in the address repeats a run's waves; otherwise every visit differs.
+// A seed in the address repeats a run's waves and gates; otherwise every visit differs.
 const seed = parseSeed(window.location.search) ?? Math.floor(Math.random() * 2 ** 32);
 
-const game = createGame(createSeededRandom(seed));
+const game = createGame(seed);
 const input = createInputState();
 // Particles and shake are decoration, so their chance needs no seed.
 const effects = createEffects(Math.random);

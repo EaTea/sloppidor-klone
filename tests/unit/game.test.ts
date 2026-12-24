@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
-import { createSeededRandom } from '../../src/rules/random';
 import { WEAPONS } from '../../src/rules/weapons';
 import { FAR_DISTANCE, SHOT_START_DISTANCE, TICK_SECONDS } from '../../src/rules/world';
 
 /** A run with a fixed seed, so every test sees the same waves. */
 function newGame(): GameState {
-  return createGame(createSeededRandom(1));
+  return createGame(1);
 }
 
 /** Runs the game for a length of time in equal steps and collects the events. */
@@ -78,7 +77,9 @@ describe('automatic fire', () => {
   });
 
   it('does not drift over ten minutes', () => {
-    const events = run(newGame(), 0, 600).filter((event) => event.type === 'shotFired');
+    const state = newGame();
+    state.nextGateSeconds = Infinity; // gates would change the rate
+    const events = run(state, 0, 600).filter((event) => event.type === 'shotFired');
 
     expect(Math.abs(events.length - 600 * 4.5)).toBeLessThanOrEqual(1);
   });

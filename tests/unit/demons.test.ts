@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DEMONS, type Demon, type DemonKind } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
-import { createSeededRandom } from '../../src/rules/random';
 import type { Shot } from '../../src/rules/weapons';
 import { TICK_SECONDS } from '../../src/rules/world';
 
-/** A run with no waves and no new shots, so a test controls everything in it. */
+/** A run with no waves, gates or new shots, so a test controls everything in it. */
 function emptyRun(): GameState {
-  const state = createGame(createSeededRandom(1));
+  const state = createGame(1);
   state.nextWaveSeconds = Infinity;
+  state.nextGateSeconds = Infinity;
   state.fireCooldownSeconds = Infinity;
   return state;
 }

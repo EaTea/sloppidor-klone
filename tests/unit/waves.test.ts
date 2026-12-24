@@ -70,7 +70,7 @@ describe('createWave', () => {
 
 describe('waves in a run', () => {
   it('starts the first at 1 s and the next 11 s later', () => {
-    const state = createGame(createSeededRandom(1));
+    const state = createGame(1);
 
     run(state, 1 - TICK_SECONDS);
     expect(state.waveNumber).toBe(0);
@@ -86,7 +86,7 @@ describe('waves in a run', () => {
   });
 
   it('spawns each demon at the far end when it is due', () => {
-    const state = createGame(createSeededRandom(1));
+    const state = createGame(1);
     state.fireCooldownSeconds = Infinity;
     const [schedule] = waves(1, 1);
     const first = Math.min(...schedule!.map((spawn) => spawn.atSeconds));
@@ -102,7 +102,7 @@ describe('waves in a run', () => {
   it('has the same waves however the player plays and whatever the step length', () => {
     /** Every demon that has appeared or is due, as seen at 40 s. */
     const seen = (targetX: number, step: number): number[] => {
-      const state = createGame(createSeededRandom(9));
+      const state = createGame(9);
       run(state, 40, targetX, step);
       const next = state.waveRandom();
       return [state.waveNumber, state.nextDemonId + state.pendingSpawns.length, next];

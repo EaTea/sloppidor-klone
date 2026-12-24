@@ -2,9 +2,12 @@
 import type { GameState } from '../rules/game';
 import { computeCanvasSize } from './canvasSize';
 import { drawCorridor, SCROLL_SPEED } from './corridor';
-import { drawDemons } from './demons';
+import { drawDemon } from './demons';
+import { farToNear } from './depthOrder';
 import { shakeOffset, type Effects } from './effects';
+import { drawGatePair } from './gates';
 import { drawHero } from './hero';
+import { drawNotes } from './notes';
 import { drawParticles } from './particles';
 import { computeView, type View } from './projection';
 import { drawShots } from './shots';
@@ -47,8 +50,8 @@ export function createRenderer(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /**
-   * Draws back to front: corridor, demons, shots, the hero nearest the eye, and
-   * particles over everything.
+   * Draws back to front: corridor, demons and gates by distance, shots, the hero
+   * nearest the eye, particles, and notes over everything, which do not shake.
    */
   return (state, effects) => {
     fitCanvas(canvas, context);
@@ -59,10 +62,14 @@ export function createRenderer(
 
     context.translate(shake.x, shake.y);
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED);
-    drawDemons(context, view, state.demons, {
-      walkSeconds: calm ? 0 : state.elapsedSeconds,
-      flashes: effects.flashes,
-    });
+    const motion = { walkSeconds: calm ? 0 : state.elapsedSeconds, flashes: effects.flashes };
+    for (const thing of farToNear(state.demons, state.gates)) {
+      if (thing.type === 'demon') {
+        drawDemon(context, view, thing.demon, motion);
+      } else {
+        drawGatePair(context, view, thing.pair);
+      }
+    }
     drawShots(context, view, state.shots);
     drawHero(context, view, {
       x: state.hero.x,
@@ -71,5 +78,7 @@ export function createRenderer(
       runSeconds: calm ? 0 : state.elapsedSeconds,
     });
     drawParticles(context, view, effects.particles);
+    context.translate(-shake.x, -shake.y);
+    drawNotes(context, view, effects.notes, calm);
   };
 }

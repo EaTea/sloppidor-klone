@@ -47,7 +47,7 @@ is a behaviour change.
 - [x] Publish to GitHub Pages on merge
 - [x] Hero movement and automatic fire
 - [x] Three demon types and waves that get harder
-- [ ] Upgrade gates, including shooting a gate to strengthen it
+- [x] Upgrade gates, including shooting a gate to strengthen it
 - [ ] Health, game over, restart and pause
 - **Open PR: a complete, endless game with simple shapes**
 

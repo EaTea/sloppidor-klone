@@ -30,9 +30,9 @@ export interface DemonMotion {
 
 /**
  * Draws one demon. The body is drawn in units of its radius, with (0, 0)
- * between the feet and negative y upwards.
+ * between the feet and negative y upwards. Called by renderer.ts in depth order.
  */
-function drawDemon(
+export function drawDemon(
   context: CanvasRenderingContext2D,
   view: View,
   demon: Readonly<Demon>,
@@ -101,19 +101,5 @@ function drawDemon(
     context.fillRect(left, top, radius * 2, height);
     context.fillStyle = BONE;
     context.fillRect(left, top, radius * 2 * (demon.health / demon.fullHealth), height);
-  }
-}
-
-/** Draws every demon, the farthest first so that nearer ones cover them. */
-export function drawDemons(
-  context: CanvasRenderingContext2D,
-  view: View,
-  demons: readonly Demon[],
-  motion: DemonMotion,
-): void {
-  const farToNear = [...demons].sort((first, second) => second.distance - first.distance);
-
-  for (const demon of farToNear) {
-    drawDemon(context, view, demon, motion);
   }
 }

@@ -1,6 +1,6 @@
 /**
  * The seed of a run, which may be given in the page address (`?seed=123`) so
- * that the same waves can be played again, as the end-to-end tests do.
+ * that the same waves and gates can be played again, as the end-to-end tests do.
  */
 
 /**

@@ -12,11 +12,19 @@
  */
 import { moveDemons, removeFinishedDemons, type Demon } from './demons';
 import type { GameEvent } from './events';
+import {
+  createGatePair,
+  FIRST_GATE_SECONDS,
+  moveGates,
+  SECONDS_BETWEEN_GATES,
+  takeArrivedGates,
+  type GatePair,
+} from './gates';
 import { resolveShotHits } from './hits';
-import type { RandomSource } from './random';
+import { createSeededRandom, type RandomSource } from './random';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { WEAPONS, type Shot, type WeaponKind, type WeaponStats } from './weapons';
-import { FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
+import { FAR_DISTANCE, HERO_MAX_HEALTH, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
 
 export type { GameEvent };
 
@@ -25,6 +33,13 @@ export type { GameEvent };
  * crumbs, which must not delay a shot by a whole tick.
  */
 const TIME_TOLERANCE_SECONDS = 1e-9;
+
+/**
+ * The gates' random source is seeded with the run's seed XOR this arbitrary
+ * number: repeatable from the same seed, yet a different sequence from the
+ * waves'.
+ */
+const GATE_SEED_SALT = 0x9a7e5eed;
 
 /** What the player is asking for during one step. */
 export interface HeroInput {
@@ -40,6 +55,7 @@ export interface GameState {
     x: number;
     /** Where the hero is heading; drawing leans the hero towards it. */
     targetX: number;
+    health: number;
   };
   weapon: {
     kind: WeaponKind;
@@ -58,24 +74,29 @@ export interface GameState {
   /** Demons of waves already made that have not appeared yet. */
   pendingSpawns: Spawn[];
   kills: number;
+  /** Pairs of gates now in the corridor. */
+  gates: GatePair[];
+  /** The number of the latest pair of gates; 0 before the first. */
+  gatePairNumber: number;
+  nextGateSeconds: number;
   /**
    * The random source waves are made from. Nothing else may draw from it, or
    * the same seed would no longer give the same waves.
    */
   waveRandom: RandomSource;
+  /** The random source gates are made from, kept apart from the waves'. */
+  gateRandom: RandomSource;
 }
 
 /**
  * Starts a new run: hero in the middle, weapon ready to fire at once, no demons
- * yet. Called by the entry point, and later by restart.
+ * or gates yet. The same seed gives the same waves and gates. Called by the
+ * entry point, and later by restart.
  */
-export function createGame(
-  waveRandom: RandomSource,
-  weaponKind: WeaponKind = 'crossbow',
-): GameState {
+export function createGame(seed: number, weaponKind: WeaponKind = 'crossbow'): GameState {
   return {
     elapsedSeconds: 0,
-    hero: { x: 0, targetX: 0 },
+    hero: { x: 0, targetX: 0, health: HERO_MAX_HEALTH },
     weapon: { kind: weaponKind, stats: { ...WEAPONS[weaponKind].baseStats } },
     fireCooldownSeconds: 0,
     shots: [],
@@ -85,7 +106,11 @@ export function createGame(
     nextWaveSeconds: FIRST_WAVE_SECONDS,
     pendingSpawns: [],
     kills: 0,
-    waveRandom,
+    gates: [],
+    gatePairNumber: 0,
+    nextGateSeconds: FIRST_GATE_SECONDS,
+    waveRandom: createSeededRandom(seed),
+    gateRandom: createSeededRandom(seed ^ GATE_SEED_SALT),
   };
 }
 
@@ -110,6 +135,17 @@ function startDueWave(state: GameState): void {
     ...createWave(state.waveNumber, state.nextWaveSeconds, state.waveRandom),
   );
   state.nextWaveSeconds += SECONDS_BETWEEN_WAVES;
+}
+
+/** Sends the next pair of gates once its time has come. */
+function startDueGates(state: GameState): void {
+  if (state.elapsedSeconds + TIME_TOLERANCE_SECONDS < state.nextGateSeconds) {
+    return;
+  }
+
+  state.gatePairNumber += 1;
+  state.gates.push(createGatePair(state.gatePairNumber, state, state.gateRandom));
+  state.nextGateSeconds += SECONDS_BETWEEN_GATES;
 }
 
 /** Puts the demons whose time has come at the far end of the corridor. */
@@ -148,7 +184,7 @@ function moveShots(state: GameState, secondsPassed: number, events: GameEvent[])
     const fromDistance = shot.distance;
     shot.distance += shot.speed * secondsPassed;
 
-    const isSpent = resolveShotHits(shot, fromDistance, state.demons, events);
+    const isSpent = resolveShotHits(shot, fromDistance, state.demons, state.gates, events);
     return !isSpent && shot.distance < FAR_DISTANCE;
   });
 }
@@ -173,13 +209,14 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
 
 /**
  * Moves the run forward by one step (normally TICK_SECONDS) and returns what
- * happened. Changes `state` in place. Later steps add gates and damage here,
- * each as its own function beside those above.
+ * happened. Changes `state` in place. Later steps add damage here, as its own
+ * function beside those above.
  *
  * Order matters: the hero moves first so new shots leave from where the hero
- * now is; demons walk before shots are tested against them; shots move before
- * demons are removed, so one killed on arrival does no harm; and old shots move
- * before firing so new ones start at the hero.
+ * now is; demons and gates move before shots are tested against them; shots move
+ * before demons are removed and gates taken, so a demon killed on arrival does
+ * no harm and a last hit still counts; old shots move before firing so new ones
+ * start at the hero; and a gate is taken before firing so it counts at once.
  */
 export function advanceGame(
   state: GameState,
@@ -192,10 +229,13 @@ export function advanceGame(
   moveHero(state, input, secondsPassed);
   startDueWave(state);
   spawnDueDemons(state);
+  startDueGates(state);
   moveDemons(state.demons, state.elapsedSeconds, secondsPassed);
+  moveGates(state.gates, secondsPassed);
   moveShots(state, secondsPassed, events);
   state.kills += events.filter((event) => event.type === 'demonKilled').length;
   state.demons = removeFinishedDemons(state.demons, events);
+  state.gates = takeArrivedGates(state.gates, state, state.hero.x, events);
   fireWeapon(state, secondsPassed, events);
 
   return events;

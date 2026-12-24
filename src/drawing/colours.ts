@@ -7,7 +7,7 @@ export type Colour = readonly [number, number, number];
 export const BONE = '#f6e7cf';
 /** Near-black used for outlines and dark shapes. */
 export const INK = '#1c0509';
-/** The teal of the crossbow's limbs (and later of upgrade gates). */
+/** The teal of the crossbow's limbs and of upgrade gates. */
 export const TEAL = '#3fd0b4';
 
 /** The light at the far end, which distant stone fades into. */

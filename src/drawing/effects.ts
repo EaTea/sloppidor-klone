@@ -3,10 +3,10 @@
  * the game state: they never change how a run plays. Pure, so unit tested.
  * Their randomness comes from their own source, never the one waves are made of.
  */
-import type { DemonLocation } from '../rules/events';
 import type { GameEvent } from '../rules/game';
 import type { RandomSource } from '../rules/random';
-import { BONE, INK } from './colours';
+import { BONE, INK, TEAL } from './colours';
+import { amountText, upgradeName } from './gateText';
 
 /** How fast the recoil dies away: fully gone in a ninth of a second. */
 const RECOIL_FADE_PER_SECOND = 9;
@@ -18,6 +18,9 @@ const FLASH_SECONDS = 0.07;
 const BRUTE_KILL_SHAKE = 7;
 const BREAKTHROUGH_SHAKE = 10;
 const SHAKE_FADE_PER_SECOND = 30;
+
+/** How long the words naming a taken upgrade stay up. */
+export const NOTE_SECONDS = 1.2;
 
 /** No more particles than this at once, to bound the cost of a busy frame. */
 export const MAX_PARTICLES = 240;
@@ -39,6 +42,14 @@ export interface Particle {
   colour: string;
 }
 
+/** Words floating up from where the hero took a gate. */
+export interface Note {
+  text: string;
+  /** The hero's x at the time, in world units. */
+  x: number;
+  secondsLeft: number;
+}
+
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
@@ -48,12 +59,13 @@ export interface Effects {
   /** Seconds of hit flash left, by demon id. */
   flashes: Map<number, number>;
   particles: Particle[];
+  notes: Note[];
   random: RandomSource;
 }
 
 /** No effects showing. */
 export function createEffects(random: RandomSource): Effects {
-  return { recoil: 0, shake: 0, flashes: new Map(), particles: [], random };
+  return { recoil: 0, shake: 0, flashes: new Map(), particles: [], notes: [], random };
 }
 
 /** A number somewhere from `lowest` to `highest`. */
@@ -61,8 +73,13 @@ function between(random: RandomSource, lowest: number, highest: number): number 
   return lowest + random() * (highest - lowest);
 }
 
-/** Throws out `count` particles from where a demon is, up to the cap. */
-function burst(effects: Effects, at: DemonLocation, count: number, colour: string): void {
+/** Throws out `count` particles from a spot in the corridor, up to the cap. */
+function burst(
+  effects: Effects,
+  at: { x: number; distance: number },
+  count: number,
+  colour: string,
+): void {
   const { random } = effects;
 
   for (let made = 0; made < count && effects.particles.length < MAX_PARTICLES; made += 1) {
@@ -79,7 +96,7 @@ function burst(effects: Effects, at: DemonLocation, count: number, colour: strin
   }
 }
 
-/** Fades the flashes, shake and recoil, and moves the particles on. */
+/** Fades the flashes, shake, recoil and notes, and moves the particles on. */
 function ageEffects(effects: Effects, secondsPassed: number): void {
   effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
   effects.shake = Math.max(0, effects.shake - secondsPassed * SHAKE_FADE_PER_SECOND);
@@ -99,6 +116,11 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
     particle.up += particle.velocityUp * secondsPassed;
   }
   effects.particles = effects.particles.filter((particle) => particle.secondsLeft > 0);
+
+  for (const note of effects.notes) {
+    note.secondsLeft -= secondsPassed;
+  }
+  effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
 }
 
 /**
@@ -130,6 +152,16 @@ export function updateEffects(
         break;
       case 'demonReachedHero':
         effects.shake = BREAKTHROUGH_SHAKE;
+        break;
+      case 'gateLevelledUp':
+        burst(effects, event, 8, TEAL);
+        break;
+      case 'gateTaken':
+        effects.notes.push({
+          text: `${amountText(event.kind, event.amount)} ${upgradeName(event.kind, event.amount)}`,
+          x: event.x,
+          secondsLeft: NOTE_SECONDS,
+        });
         break;
     }
   }

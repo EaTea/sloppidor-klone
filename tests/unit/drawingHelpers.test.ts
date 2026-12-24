@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { mixColours } from '../../src/drawing/colours';
 import { createEffects, updateEffects } from '../../src/drawing/effects';
 import { createGame } from '../../src/rules/game';
-import { createSeededRandom } from '../../src/rules/random';
 import { toTestViewAttributes } from '../../src/testView';
 
 describe('mixColours', () => {
@@ -29,7 +28,7 @@ describe('recoil', () => {
 
 describe('toTestViewAttributes', () => {
   it('writes x to two decimals, never as minus zero', () => {
-    const state = createGame(createSeededRandom(1));
+    const state = createGame(1);
     state.hero.x = -0.001;
     expect(toTestViewAttributes(state, 3)).toEqual({ heroX: '0.00', shotsFired: '3' });
 
