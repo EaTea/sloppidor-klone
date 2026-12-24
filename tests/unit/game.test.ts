@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
+import { createSeededRandom } from '../../src/rules/random';
 import { WEAPONS } from '../../src/rules/weapons';
 import { FAR_DISTANCE, SHOT_START_DISTANCE, TICK_SECONDS } from '../../src/rules/world';
+
+/** A run with a fixed seed, so every test sees the same waves. */
+function newGame(): GameState {
+  return createGame(createSeededRandom(1));
+}
 
 /** Runs the game for a length of time in equal steps and collects the events. */
 function run(
@@ -21,12 +27,12 @@ function run(
 
 describe('hero movement', () => {
   it('starts in the middle', () => {
-    expect(createGame().hero.x).toBe(0);
+    expect(newGame().hero.x).toBe(0);
   });
 
   it('moves no faster than 3.6 units a second, either way', () => {
     for (const side of [1, -1]) {
-      const state = createGame();
+      const state = newGame();
       advanceGame(state, { targetX: side }, TICK_SECONDS);
 
       expect(state.hero.x).toBeCloseTo(side * 3.6 * TICK_SECONDS, 10);
@@ -34,14 +40,14 @@ describe('hero movement', () => {
   });
 
   it('arrives at a near target without overshooting', () => {
-    const state = createGame();
+    const state = newGame();
     run(state, 0.01, 1);
 
     expect(state.hero.x).toBeCloseTo(0.01, 10);
   });
 
   it('stops at 0.9 from the middle on both sides', () => {
-    const state = createGame();
+    const state = newGame();
 
     run(state, 5, 2);
     expect(state.hero.x).toBeCloseTo(0.9, 10);
@@ -54,31 +60,31 @@ describe('hero movement', () => {
 
 describe('automatic fire', () => {
   it('fires on the very first step, from the hero, and reports it', () => {
-    const state = createGame();
+    const state = newGame();
     const events = advanceGame(state, { targetX: 0 }, TICK_SECONDS);
 
     expect(events).toEqual([{ type: 'shotFired', x: 0 }]);
     expect(state.shots).toEqual([
-      { x: 0, distance: SHOT_START_DISTANCE, speed: 42, damage: 10, piercesLeft: 0 },
+      { x: 0, distance: SHOT_START_DISTANCE, speed: 42, damage: 10, piercesLeft: 0, hitDemonIds: [] },
     ]);
   });
 
   // The same rate whatever the step length, so it cannot depend on frame rate.
   it.each([1 / 30, 1 / 60, 1 / 144])('fires 45 shots in 10 s with steps of %f s', (step) => {
-    const events = run(createGame(), 0, 10, step);
+    const events = run(newGame(), 0, 10, step).filter((event) => event.type === 'shotFired');
 
     expect(events.length).toBeGreaterThanOrEqual(44);
     expect(events.length).toBeLessThanOrEqual(46);
   });
 
   it('does not drift over ten minutes', () => {
-    const events = run(createGame(), 0, 600);
+    const events = run(newGame(), 0, 600).filter((event) => event.type === 'shotFired');
 
     expect(Math.abs(events.length - 600 * 4.5)).toBeLessThanOrEqual(1);
   });
 
   it('places the shots of a volley 0.085 apart, centred on the hero', () => {
-    const state = createGame();
+    const state = newGame();
     state.weapon.stats.shotsPerVolley = 3;
     state.hero.x = 0.5;
     advanceGame(state, { targetX: 0.5 }, TICK_SECONDS);
@@ -91,16 +97,16 @@ describe('automatic fire', () => {
   });
 
   it('gives each run its own copy of the weapon stats', () => {
-    createGame().weapon.stats.damage = 99;
+    newGame().weapon.stats.damage = 99;
 
     expect(WEAPONS.crossbow.baseStats.damage).toBe(10);
-    expect(createGame().weapon.stats.damage).toBe(10);
+    expect(newGame().weapon.stats.damage).toBe(10);
   });
 });
 
 describe('shots in flight', () => {
   it('move ahead at the shot speed without following the hero', () => {
-    const state = createGame();
+    const state = newGame();
     advanceGame(state, { targetX: 0 }, TICK_SECONDS);
     advanceGame(state, { targetX: 0.9 }, TICK_SECONDS);
 
@@ -109,7 +115,7 @@ describe('shots in flight', () => {
   });
 
   it('are removed at the far end', () => {
-    const state = createGame();
+    const state = newGame();
     state.weapon.stats.shotsPerSecond = 0.001; // one shot only
     advanceGame(state, { targetX: 0 }, TICK_SECONDS);
 

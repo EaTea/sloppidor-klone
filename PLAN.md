@@ -46,7 +46,7 @@ is a behaviour change.
 - [x] Skeleton that builds and runs, with README, unit and end-to-end test set-up
 - [x] Publish to GitHub Pages on merge
 - [x] Hero movement and automatic fire
-- [ ] Three demon types and waves that get harder
+- [x] Three demon types and waves that get harder
 - [ ] Upgrade gates, including shooting a gate to strengthen it
 - [ ] Health, game over, restart and pause
 - **Open PR: a complete, endless game with simple shapes**

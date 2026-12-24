@@ -24,6 +24,8 @@ export interface Shot {
   speed: number;
   damage: number;
   piercesLeft: number;
+  /** Demons already hit, so that a piercing shot hits each only once. */
+  hitDemonIds: number[];
 }
 
 /** Everything that makes one kind of weapon what it is. */
@@ -47,6 +49,7 @@ function createStraightVolley(stats: Readonly<WeaponStats>, heroX: number): Shot
     speed: stats.shotSpeed,
     damage: stats.damage,
     piercesLeft: stats.pierce,
+    hitDemonIds: [],
   }));
 }
 

@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { createEffects, MAX_PARTICLES, shakeOffset, updateEffects } from '../../src/drawing/effects';
+import type { DemonKind } from '../../src/rules/demons';
+import type { GameEvent } from '../../src/rules/game';
+import { createSeededRandom } from '../../src/rules/random';
+
+/** An event about a demon of a kind, somewhere down the corridor. */
+function about(type: 'demonHit' | 'demonKilled', kind: DemonKind = 'grunt'): GameEvent {
+  return { type, demonId: 1, kind, x: 0, distance: 5 };
+}
+
+/** The event of a demon getting through. */
+const BREAKTHROUGH: GameEvent = {
+  type: 'demonReachedHero',
+  hurt: 8,
+  demonId: 1,
+  kind: 'grunt',
+  x: 0,
+  distance: 0,
+};
+
+describe('demon effects', () => {
+  it('flashes a hit demon briefly', () => {
+    const effects = createEffects(createSeededRandom(1));
+    updateEffects(effects, [about('demonHit')], 1 / 60);
+    expect(effects.flashes.has(1)).toBe(true);
+    expect(effects.particles).toHaveLength(2);
+
+    updateEffects(effects, [], 0.1);
+    expect(effects.flashes.size).toBe(0);
+  });
+
+  it('bursts on a kill and lets the particles die', () => {
+    const effects = createEffects(createSeededRandom(1));
+    updateEffects(effects, [about('demonKilled')], 1 / 60);
+    expect(effects.particles).toHaveLength(15);
+    expect(effects.shake).toBe(0);
+
+    updateEffects(effects, [], 0.6);
+    expect(effects.particles).toEqual([]);
+  });
+
+  it('never holds more particles than the cap', () => {
+    const effects = createEffects(createSeededRandom(1));
+    const kills = Array.from({ length: 30 }, () => about('demonKilled', 'brute'));
+    updateEffects(effects, kills, 1 / 60);
+
+    expect(effects.particles).toHaveLength(MAX_PARTICLES);
+  });
+
+  it.each([
+    ['a brute kill', about('demonKilled', 'brute'), 7],
+    ['a demon getting through', BREAKTHROUGH, 10],
+  ])('shakes on %s, then settles', (_name, event, strength) => {
+    const effects = createEffects(() => 1);
+    updateEffects(effects, [event], 1 / 60);
+
+    expect(shakeOffset(effects, false)).toEqual({ x: strength, y: strength });
+    updateEffects(effects, [], 1);
+    expect(shakeOffset(effects, false)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('does not shake under reduced motion', () => {
+    const effects = createEffects(() => 1);
+    updateEffects(effects, [BREAKTHROUGH], 1 / 60);
+
+    expect(shakeOffset(effects, true)).toEqual({ x: 0, y: 0 });
+  });
+});

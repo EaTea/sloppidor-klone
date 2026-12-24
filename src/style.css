@@ -33,3 +33,23 @@ h1 {
   /* Clicks and fingers go through to the canvas underneath. */
   pointer-events: none;
 }
+
+/* Kills in the top left corner and wave in the top right, either side of the title. */
+.hud {
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  color: #f3e6d0;
+  font-family: Georgia, serif;
+  font-size: 1rem;
+  font-weight: bold;
+  /* A dark edge keeps the words readable over the glow and pale effects. */
+  text-shadow: 0 0 4px #1c0509, 0 1px 2px #1c0509;
+  pointer-events: none;
+}
+
+.hud p {
+  margin: 0;
+}

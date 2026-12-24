@@ -2,8 +2,10 @@
 import type { GameState } from '../rules/game';
 import { computeCanvasSize } from './canvasSize';
 import { drawCorridor, SCROLL_SPEED } from './corridor';
-import type { Effects } from './effects';
+import { drawDemons } from './demons';
+import { shakeOffset, type Effects } from './effects';
 import { drawHero } from './hero';
+import { drawParticles } from './particles';
 import { computeView, type View } from './projection';
 import { drawShots } from './shots';
 
@@ -40,17 +42,27 @@ export function createRenderer(
   if (!context) {
     throw new Error('This browser cannot draw on a 2D canvas.');
   }
-  // People who ask for less motion get no recoil kick or running bounce. The
-  // corridor still scrolls, because that is the game moving, not decoration.
+  // People who ask for less motion get no shake, recoil kick or running bounce.
+  // The corridor still scrolls, because that is the game moving, not decoration.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  /** Draws back to front: corridor, shots, then the hero nearest the eye. */
+  /**
+   * Draws back to front: corridor, demons, shots, the hero nearest the eye, and
+   * particles over everything.
+   */
   return (state, effects) => {
     fitCanvas(canvas, context);
     const view = viewOfCanvas(canvas);
     const calm = reducedMotion.matches;
 
+    const shake = shakeOffset(effects, calm);
+
+    context.translate(shake.x, shake.y);
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED);
+    drawDemons(context, view, state.demons, {
+      walkSeconds: calm ? 0 : state.elapsedSeconds,
+      flashes: effects.flashes,
+    });
     drawShots(context, view, state.shots);
     drawHero(context, view, {
       x: state.hero.x,
@@ -58,5 +70,6 @@ export function createRenderer(
       recoil: calm ? 0 : effects.recoil,
       runSeconds: calm ? 0 : state.elapsedSeconds,
     });
+    drawParticles(context, view, effects.particles);
   };
 }

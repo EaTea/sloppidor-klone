@@ -1,9 +1,10 @@
 # sloppidor-klone: Ossuary Run
 
 A small corridor shooter for the browser, played on desktop or phone. See
-[PLAN.md](PLAN.md) for what is being built. So far the hero can move along a
-scrolling corridor and fires a crossbow automatically. There are no demons,
-gates or health yet.
+[PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
+scrolling corridor, firing a crossbow automatically at waves of grunts, runners
+and brutes that get harder. There are no gates or health yet: a demon that gets
+past only shakes the screen.
 
 ## Controls
 
@@ -29,6 +30,9 @@ npm run dev
 ```
 
 Then open the address it prints.
+
+Each visit plays different waves. Add `?seed=` and a whole number to the
+address (for example `?seed=123`) to get the same waves every time.
 
 ## Build
 
@@ -88,10 +92,12 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 ```
 index.html        the page
 src/main.ts       entry point: connects input, rules and drawing
-src/rules/        game rules and weapons: no DOM access, so they run in unit tests
+src/rules/        game rules (weapons, demons, waves, hits): no DOM access
 src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
-src/drawing/      perspective view and canvas drawing
+src/drawing/      perspective view, canvas drawing and effects
+src/hud.ts        the kill and wave counters, as HTML over the canvas
+src/seed.ts       reads the seed from the page address
 src/testView.ts   data attributes on the canvas, for the end-to-end tests
 tests/unit/       Vitest
 tests/e2e/        Playwright, against the built site

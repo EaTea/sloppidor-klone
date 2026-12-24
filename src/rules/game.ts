@@ -10,8 +10,15 @@
  *                      |
  *                      +--> state --> drawing
  */
+import { moveDemons, removeFinishedDemons, type Demon } from './demons';
+import type { GameEvent } from './events';
+import { resolveShotHits } from './hits';
+import type { RandomSource } from './random';
+import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { WEAPONS, type Shot, type WeaponKind, type WeaponStats } from './weapons';
 import { FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
+
+export type { GameEvent };
 
 /**
  * Slack for comparing times. Adding up sixtieths of a second leaves rounding
@@ -24,9 +31,6 @@ export interface HeroInput {
   /** Where the hero should head. Values beyond the walls are pulled in. */
   targetX: number;
 }
-
-/** Something that happened during a step, for drawing and (later) sound. */
-export type GameEvent = { type: 'shotFired'; x: number };
 
 /** Everything about a run in progress. */
 export interface GameState {
@@ -45,19 +49,43 @@ export interface GameState {
   /** Time left until the weapon fires again. Zero or less means now. */
   fireCooldownSeconds: number;
   shots: Shot[];
+  demons: Demon[];
+  /** The id the next demon to appear will get. */
+  nextDemonId: number;
+  /** The number of the latest wave; 0 before the first. */
+  waveNumber: number;
+  nextWaveSeconds: number;
+  /** Demons of waves already made that have not appeared yet. */
+  pendingSpawns: Spawn[];
+  kills: number;
+  /**
+   * The random source waves are made from. Nothing else may draw from it, or
+   * the same seed would no longer give the same waves.
+   */
+  waveRandom: RandomSource;
 }
 
 /**
- * Starts a new run: hero in the middle, weapon ready to fire at once. Called by
- * the entry point, and later by restart.
+ * Starts a new run: hero in the middle, weapon ready to fire at once, no demons
+ * yet. Called by the entry point, and later by restart.
  */
-export function createGame(weaponKind: WeaponKind = 'crossbow'): GameState {
+export function createGame(
+  waveRandom: RandomSource,
+  weaponKind: WeaponKind = 'crossbow',
+): GameState {
   return {
     elapsedSeconds: 0,
     hero: { x: 0, targetX: 0 },
     weapon: { kind: weaponKind, stats: { ...WEAPONS[weaponKind].baseStats } },
     fireCooldownSeconds: 0,
     shots: [],
+    demons: [],
+    nextDemonId: 1,
+    waveNumber: 0,
+    nextWaveSeconds: FIRST_WAVE_SECONDS,
+    pendingSpawns: [],
+    kills: 0,
+    waveRandom,
   };
 }
 
@@ -70,13 +98,59 @@ function moveHero(state: GameState, input: HeroInput, secondsPassed: number): vo
   hero.x += clamp(hero.targetX - hero.x, -longestStep, longestStep);
 }
 
-/** Moves every shot ahead and drops those that have reached the far end. */
-function moveShots(state: GameState, secondsPassed: number): void {
-  for (const shot of state.shots) {
-    shot.distance += shot.speed * secondsPassed;
+/** Schedules the next wave once its time has come. */
+function startDueWave(state: GameState): void {
+  if (state.elapsedSeconds + TIME_TOLERANCE_SECONDS < state.nextWaveSeconds) {
+    return;
   }
 
-  state.shots = state.shots.filter((shot) => shot.distance < FAR_DISTANCE);
+  state.waveNumber += 1;
+  // Timed from when the wave was due, not from now, so step length cannot matter.
+  state.pendingSpawns.push(
+    ...createWave(state.waveNumber, state.nextWaveSeconds, state.waveRandom),
+  );
+  state.nextWaveSeconds += SECONDS_BETWEEN_WAVES;
+}
+
+/** Puts the demons whose time has come at the far end of the corridor. */
+function spawnDueDemons(state: GameState): void {
+  const stillPending: Spawn[] = [];
+
+  for (const spawn of state.pendingSpawns) {
+    if (spawn.atSeconds > state.elapsedSeconds + TIME_TOLERANCE_SECONDS) {
+      stillPending.push(spawn);
+      continue;
+    }
+
+    state.demons.push({
+      id: state.nextDemonId,
+      kind: spawn.kind,
+      x: spawn.x,
+      laneX: spawn.x,
+      distance: FAR_DISTANCE,
+      health: spawn.health,
+      fullHealth: spawn.health,
+      phase: spawn.phase,
+    });
+    state.nextDemonId += 1;
+  }
+
+  state.pendingSpawns = stillPending;
+}
+
+/**
+ * Moves every shot ahead and lets it hit what it passed, then drops the shots
+ * that are used up or past the far end. Hits come before the far-end check, so
+ * a demon that has only just appeared can still be hit.
+ */
+function moveShots(state: GameState, secondsPassed: number, events: GameEvent[]): void {
+  state.shots = state.shots.filter((shot) => {
+    const fromDistance = shot.distance;
+    shot.distance += shot.speed * secondsPassed;
+
+    const isSpent = resolveShotHits(shot, fromDistance, state.demons, events);
+    return !isSpent && shot.distance < FAR_DISTANCE;
+  });
 }
 
 /**
@@ -99,11 +173,13 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
 
 /**
  * Moves the run forward by one step (normally TICK_SECONDS) and returns what
- * happened. Changes `state` in place. Later steps add demons, gates and damage
- * here, each as its own function beside those above.
+ * happened. Changes `state` in place. Later steps add gates and damage here,
+ * each as its own function beside those above.
  *
  * Order matters: the hero moves first so new shots leave from where the hero
- * now is, and old shots move before firing so new ones start at the hero.
+ * now is; demons walk before shots are tested against them; shots move before
+ * demons are removed, so one killed on arrival does no harm; and old shots move
+ * before firing so new ones start at the hero.
  */
 export function advanceGame(
   state: GameState,
@@ -114,7 +190,12 @@ export function advanceGame(
 
   state.elapsedSeconds += secondsPassed;
   moveHero(state, input, secondsPassed);
-  moveShots(state, secondsPassed);
+  startDueWave(state);
+  spawnDueDemons(state);
+  moveDemons(state.demons, state.elapsedSeconds, secondsPassed);
+  moveShots(state, secondsPassed, events);
+  state.kills += events.filter((event) => event.type === 'demonKilled').length;
+  state.demons = removeFinishedDemons(state.demons, events);
   fireWeapon(state, secondsPassed, events);
 
   return events;

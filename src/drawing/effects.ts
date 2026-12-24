@@ -1,21 +1,104 @@
 /**
  * Short-lived visual reactions to game events. They belong to drawing, not to
  * the game state: they never change how a run plays. Pure, so unit tested.
+ * Their randomness comes from their own source, never the one waves are made of.
  */
+import type { DemonLocation } from '../rules/events';
 import type { GameEvent } from '../rules/game';
+import type { RandomSource } from '../rules/random';
+import { BONE, INK } from './colours';
 
 /** How fast the recoil dies away: fully gone in a ninth of a second. */
 const RECOIL_FADE_PER_SECOND = 9;
+
+/** How long a demon shows pale after being hit. */
+const FLASH_SECONDS = 0.07;
+
+/** Shake strengths in CSS pixels, and how much of it goes each second. */
+const BRUTE_KILL_SHAKE = 7;
+const BREAKTHROUGH_SHAKE = 10;
+const SHAKE_FADE_PER_SECOND = 30;
+
+/** No more particles than this at once, to bound the cost of a busy frame. */
+export const MAX_PARTICLES = 240;
+
+/** Height above the floor that bursts start from, and their downward pull. */
+const BURST_HEIGHT = 0.15;
+const GRAVITY = 3.5;
+
+/** A small square thrown out by a hit or a kill. All lengths are world units. */
+export interface Particle {
+  x: number;
+  distance: number;
+  /** Height above the floor. */
+  up: number;
+  velocityX: number;
+  velocityUp: number;
+  size: number;
+  secondsLeft: number;
+  colour: string;
+}
 
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
   recoil: number;
+  /** How hard the picture shakes, in CSS pixels. */
+  shake: number;
+  /** Seconds of hit flash left, by demon id. */
+  flashes: Map<number, number>;
+  particles: Particle[];
+  random: RandomSource;
 }
 
 /** No effects showing. */
-export function createEffects(): Effects {
-  return { recoil: 0 };
+export function createEffects(random: RandomSource): Effects {
+  return { recoil: 0, shake: 0, flashes: new Map(), particles: [], random };
+}
+
+/** A number somewhere from `lowest` to `highest`. */
+function between(random: RandomSource, lowest: number, highest: number): number {
+  return lowest + random() * (highest - lowest);
+}
+
+/** Throws out `count` particles from where a demon is, up to the cap. */
+function burst(effects: Effects, at: DemonLocation, count: number, colour: string): void {
+  const { random } = effects;
+
+  for (let made = 0; made < count && effects.particles.length < MAX_PARTICLES; made += 1) {
+    effects.particles.push({
+      x: at.x,
+      distance: at.distance,
+      up: BURST_HEIGHT,
+      velocityX: between(random, -1.1, 1.1),
+      velocityUp: between(random, 0.25, 1.7),
+      size: between(random, 0.014, 0.038),
+      secondsLeft: between(random, 0.25, 0.55),
+      colour,
+    });
+  }
+}
+
+/** Fades the flashes, shake and recoil, and moves the particles on. */
+function ageEffects(effects: Effects, secondsPassed: number): void {
+  effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
+  effects.shake = Math.max(0, effects.shake - secondsPassed * SHAKE_FADE_PER_SECOND);
+
+  for (const [demonId, secondsLeft] of effects.flashes) {
+    if (secondsLeft <= secondsPassed) {
+      effects.flashes.delete(demonId);
+    } else {
+      effects.flashes.set(demonId, secondsLeft - secondsPassed);
+    }
+  }
+
+  for (const particle of effects.particles) {
+    particle.secondsLeft -= secondsPassed;
+    particle.velocityUp -= GRAVITY * secondsPassed;
+    particle.x += particle.velocityX * secondsPassed;
+    particle.up += particle.velocityUp * secondsPassed;
+  }
+  effects.particles = effects.particles.filter((particle) => particle.secondsLeft > 0);
 }
 
 /**
@@ -27,13 +110,42 @@ export function updateEffects(
   events: readonly GameEvent[],
   secondsPassed: number,
 ): void {
-  effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
+  ageEffects(effects, secondsPassed);
 
   for (const event of events) {
     switch (event.type) {
       case 'shotFired':
         effects.recoil = 1;
         break;
+      case 'demonHit':
+        effects.flashes.set(event.demonId, FLASH_SECONDS);
+        burst(effects, event, 2, BONE);
+        break;
+      case 'demonKilled':
+        burst(effects, event, event.kind === 'brute' ? 34 : 11, INK);
+        burst(effects, event, 4, BONE);
+        if (event.kind === 'brute') {
+          effects.shake = Math.max(effects.shake, BRUTE_KILL_SHAKE);
+        }
+        break;
+      case 'demonReachedHero':
+        effects.shake = BREAKTHROUGH_SHAKE;
+        break;
     }
   }
+}
+
+/**
+ * How far to move the picture this frame. Always still for people who ask for
+ * less motion (`calm`). Called by renderer.ts.
+ */
+export function shakeOffset(effects: Effects, calm: boolean): { x: number; y: number } {
+  if (calm || effects.shake === 0) {
+    return { x: 0, y: 0 };
+  }
+
+  return {
+    x: between(effects.random, -effects.shake, effects.shake),
+    y: between(effects.random, -effects.shake, effects.shake),
+  };
 }
