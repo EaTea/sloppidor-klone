@@ -1,7 +1,7 @@
 /**
  * The numbers shown over the game: health, kills and wave at the top, the
- * weapon's name and stats at the bottom. Plain HTML rather than canvas, so it stays sharp, can be
- * read by assistive technology and tested.
+ * weapon's name and stats at the bottom. Plain HTML rather than canvas, so it stays
+ * sharp, can be read by assistive technology and tested.
  */
 import type { GameState } from './rules/game';
 import { WEAPONS } from './rules/weapons';

@@ -1,6 +1,6 @@
 /**
  * The weapon of a run, which may be given in the page address
- * (`?weapon=lance`) to try weapons out before there is a way to pick one.
+ * (`?weapon=lance`) to try a weapon by itself, with no loadout's perk or drawback.
  */
 import { WEAPONS, type WeaponKind } from './rules/weapons';
 

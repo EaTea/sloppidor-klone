@@ -15,7 +15,7 @@ import { createSeededRandom } from '../../src/rules/random';
 import { swapWeapon } from '../../src/rules/upgrades';
 import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
 import { KNOCK_BACK } from '../../src/rules/weapons/scattergun';
-import { TICK_SECONDS } from '../../src/rules/world';
+import { FAR_DISTANCE, TICK_SECONDS } from '../../src/rules/world';
 
 const KINDS = Object.keys(WEAPONS) as WeaponKind[];
 
@@ -211,6 +211,27 @@ describe('knockback', () => {
   });
 });
 
+describe('a pushed demon', () => {
+  it('never goes past the far end of the corridor', () => {
+    const state = upgradedRun('scattergun');
+    const demon = addDemon(state, FAR_DISTANCE - 0.1);
+    // Pellets do not fly this far by themselves, so one is put there.
+    advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+    state.fireCooldownSeconds = Infinity;
+    const pellet = state.shots[0]!;
+    state.shots = [{ ...pellet, x: 0, drift: 0, distance: FAR_DISTANCE - 1, endDistance: FAR_DISTANCE + 1 }];
+    let farthest = 0;
+
+    while (state.shots.length > 0) {
+      advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+      farthest = Math.max(farthest, demon.distance);
+    }
+
+    expect(demon.health).toBeLessThan(1000);
+    expect(farthest).toBeLessThanOrEqual(FAR_DISTANCE);
+  });
+});
+
 describe('echo lance', () => {
   it('follows with a slower, weaker lance that hits the column again', () => {
     const state = upgradedRun('lance');
@@ -219,6 +240,14 @@ describe('echo lance', () => {
 
     expect(hitIds(events)).toHaveLength(6);
     expect(column.map((demon) => demon.health)).toEqual([940, 940, 940]);
+  });
+
+  it('counts half as much as a lance against a gate', () => {
+    const state = upgradedRun('lance');
+    const pair = addGates(state, 9);
+    fireOnce(state);
+
+    expect(pair.right.hits).toBe(4 + 2);
   });
 });
 

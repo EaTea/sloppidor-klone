@@ -377,3 +377,41 @@ describe('parseWeapon', () => {
     },
   );
 });
+
+describe('one volley against an unfinished gate', () => {
+  // Pellets fan out over both sides of a pair, so the sides are added up.
+  it.each([
+    ['crossbow', 1],
+    ['scattergun', 6 * 2],
+    ['lance', 4],
+    ['fireFlask', 3.5],
+    ['chainBolt', 1.8],
+  ] as const)('from the %s counts as %f hits', (weapon, hits) => {
+    const state = emptyRun(weapon);
+    const pair = addGates(state, 9);
+    fireOnce(state);
+
+    expect(pair.left.hits + pair.right.hits).toBeCloseTo(hits, 8);
+  });
+});
+
+describe('the upgrade beside a weapon or a special', () => {
+  it('is never health for a healthy hero, even with every other stat at its limit', () => {
+    const state = emptyRun('crossbow');
+    const { fireRate, shots, pierce } = WEAPONS.crossbow.upgrades;
+    state.weapon.stats.shotsPerSecond = fireRate!.highest;
+    state.weapon.stats.shotsPerVolley = shots!.highest;
+    state.weapon.stats.pierce = pierce!.highest;
+    let pairsSeen = 0;
+
+    for (let seed = 0; seed < 300; seed += 1) {
+      const pair = createGatePair(20, state, createSeededRandom(seed));
+      const kinds = [pair.left.kind, pair.right.kind];
+      if (kinds.includes('weapon') || kinds.includes('special')) {
+        pairsSeen += 1;
+        expect(kinds).toContain('damage');
+      }
+    }
+    expect(pairsSeen).toBeGreaterThan(50);
+  });
+});

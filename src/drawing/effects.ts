@@ -97,7 +97,17 @@ export interface Effects {
 
 /** No effects showing. */
 export function createEffects(random: RandomSource): Effects {
-  return { recoil: 0, shake: 0, hurt: 0, flashes: new Map(), particles: [], notes: [], blasts: [], arcs: [], random };
+  return {
+    recoil: 0,
+    shake: 0,
+    hurt: 0,
+    flashes: new Map(),
+    particles: [],
+    notes: [],
+    blasts: [],
+    arcs: [],
+    random,
+  };
 }
 
 /** A number somewhere from `lowest` to `highest`. */

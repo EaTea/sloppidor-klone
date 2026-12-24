@@ -198,6 +198,17 @@ function weaponGate(run: Readonly<GatedRun>, random: RandomSource): WeaponGate {
   return { kind: 'weapon', weapon, level: 0, hits: 0, isCursed: false };
 }
 
+/**
+ * The one upgrade beside a weapon or a special. Only one is needed, so there is
+ * no call for the health that `offerableKinds` may add to make up two.
+ */
+function usefulKind(run: Readonly<GatedRun>, random: RandomSource): UpgradeKind {
+  return pick(
+    UPGRADE_KINDS.filter((kind) => isUseful(run, kind)),
+    random,
+  );
+}
+
 /** True if this pair may offer another weapon, before chance has its say. */
 function mayOfferWeapon(pairNumber: number, run: Readonly<GatedRun>): boolean {
   const { latestWeaponPair } = run.offered;
@@ -231,11 +242,11 @@ function chooseOffers(
     );
 
   if (mayOfferWeapon(pairNumber, run) && random() < WEAPON_CHANCE) {
-    return [weaponGate(run, random), upgradeGate(pick(kinds, random))];
+    return [weaponGate(run, random), upgradeGate(usefulKind(run, random))];
   }
   if (mayOfferSpecial(pairNumber, run) && random() < SPECIAL_CHANCE) {
     const special: SpecialGate = { kind: 'special', level: 0, hits: 0, isCursed: false };
-    return [special, maybeCursed(pick(kinds, random))];
+    return [special, maybeCursed(usefulKind(run, random))];
   }
 
   const oneKind = pick(kinds, random);

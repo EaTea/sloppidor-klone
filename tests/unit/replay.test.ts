@@ -79,10 +79,10 @@ const UPGRADED = { shotsPerVolley: 5, pierce: 3, shotsPerSecond: 9 };
 describe('replayed runs started with the crossbow', () => {
   it.each([
     ['sweeping', 1, sweep, {}, { kills: 566, events: 4430, digest: 'b1b85fc1' }],
-    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 565, events: 5121, digest: '48839dd9' }],
+    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 557, events: 4535, digest: '7eeadd63' }],
     ['aiming', 3, aim, {}, { kills: 557, events: 4902, digest: '3fbbec29' }],
     ['aiming', 4, aim, {}, { kills: 554, events: 4793, digest: 'ec51a6f2' }],
-    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 533, events: 4479, digest: '99a24b6e' }],
+    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 533, events: 4479, digest: '68e2d7bb' }],
     ['aiming, upgraded', 6, aim, UPGRADED, { kills: 540, events: 3060, digest: 'f5677f06' }],
   ] as const)('%s, seed %i, plays as recorded', (_name, seed, steer, upgrades, recorded) => {
     expect(replay(seed, steer, upgrades)).toEqual(recorded);

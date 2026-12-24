@@ -2,8 +2,8 @@
 
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
-scrolling corridor, firing a weapon (that of the loadout you pick) automatically at waves of grunts, runners and brutes that get harder,
-and takes gates on the way. A demon that reaches the hero costs health; at none
+scrolling corridor, firing a weapon (that of the loadout you pick) automatically at
+waves of grunts, runners and brutes that get harder, and takes gates on the way. A demon that reaches the hero costs health; at none
 left the run is over. Runs have no end otherwise yet.
 
 ## Loadouts
