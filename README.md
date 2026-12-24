@@ -12,8 +12,8 @@ otherwise yet.
 A pair of gates comes down the corridor every so often; you take the one on your
 half when it reaches you. Shooting a gate strengthens its offer, level by level,
 until it is full and lets shots through. It also shields the demons behind it.
-Some later gates start as a penalty (dark, with a minus sign) and turn good once
-strengthened twice.
+Some later gates start as a penalty (dark, with a minus sign), which shrinks and
+then turns good once strengthened twice.
 
 ## Controls
 
@@ -22,7 +22,6 @@ Space continues.
 
 - **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
   window or tab pauses too.
-
 - **Keyboard:** left and right arrows, or A and D.
 - **Mouse:** the hero heads for the pointer.
 - **Touch:** drag left or right anywhere on the screen.
@@ -47,8 +46,9 @@ npm run dev
 Then open the address it prints.
 
 Each visit plays different waves and gates. Add `?seed=` and a whole number to the
-address (for example `?seed=123`) to get the same ones every time, including
-after **Run again**.
+address (for example `?seed=123`) to get the same waves every time, including
+after **Run again**. The gates are the same too if you play the same way: what
+they offer depends on your health and weapon.
 
 ## Build
 

@@ -39,8 +39,9 @@ test and review), and a game engine such as Phaser (more than this needs).
 
 ## Milestones
 
-Each milestone is one or more small commits and ends in a pull request. Each
-is a behaviour change.
+Each milestone is one or more small commits and ends in a pull request. All are
+behaviour changes, except the two marked as internal refactors, which come first
+in their milestone and get a pull request of their own.
 
 ### 1. Playable core
 - [x] Skeleton that builds and runs, with README, unit and end-to-end test set-up
@@ -52,6 +53,11 @@ is a behaviour change.
 - **Open PR: a complete, endless game with simple shapes**
 
 ### 2. Weapons and loadouts
+- [ ] Internal refactor: let each weapon decide how its shots fly and what happens
+      when they hit, so range, bursts and jumps have somewhere to live
+- **Open PR: no change to how the game plays**
+- [ ] Upgrade sizes and limits that belong to the weapon. One set for all would,
+      for example, make a slow lance faster when it is given a penalty
 - [ ] Weapons that behave differently, not just with bigger numbers. First set:
   - Crossbow: steady single shots, the prototype's weapon
   - Scattergun: a wide, short-range blast
@@ -65,6 +71,9 @@ is a behaviour change.
 - **Open PR: runs that play differently depending on what you pick**
 
 ### 3. Enemies and bosses
+- [ ] Internal refactor: let each demon decide how it walks, takes a hit and dies,
+      and let the corridor hold enemy shots
+- **Open PR: no change to how the game plays**
 - [ ] Four more demon types, each asking for a different response:
   - Shield bearer: blocks shots from the front until its shield breaks
   - Splitter: breaks into smaller demons when killed
@@ -72,12 +81,15 @@ is a behaviour change.
   - Summoner: calls in more demons until you kill it
 - [ ] Two mid-run bosses, one picked at random at about two and a half minutes
 - [ ] A final boss that ends the run at about five minutes
+- [ ] Retune how fast waves toughen. Simulated runs now end at about four and a
+      half minutes on average, so most would never meet a boss at five
 - [ ] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 
 ### 4. Look and feel
 - [ ] Finished original art and effects
 - [ ] Sound and music, with a mute button
+- [ ] Smooth movement on 90 Hz and 144 Hz screens
 - [ ] Final tuning of touch controls and difficulty
 - **Open PR: version 1**
 
@@ -96,5 +108,6 @@ before it is opened. The owner approves every PR.
 
 - Loadouts are all open from the start. Unlocking them over time could come
   later, and would need saved progress.
-- Weapons and demons are described as data plus small behaviour functions from
-  milestone 1, so milestones 2 and 3 add to the code instead of reworking it.
+- Weapons and demons are described as data plus small behaviour functions. The
+  review of milestone 1 showed that this is not enough by itself for the planned
+  weapons and demons, hence the refactors that open milestones 2 and 3.

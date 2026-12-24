@@ -1,7 +1,8 @@
 /**
  * Weapons are data (their numbers) plus a small behaviour function (what one
- * volley looks like). A new weapon that behaves differently is a new entry in
- * `WEAPONS`; the game step in game.ts does not change for it.
+ * volley looks like). A weapon whose shots fly straight and hit what they meet
+ * is just a new entry in `WEAPONS`. Shots that behave differently in flight or
+ * on hitting need more than this; PLAN.md makes room for them in milestone 2.
  */
 import { SHOT_SPACING, SHOT_START_DISTANCE } from './world';
 

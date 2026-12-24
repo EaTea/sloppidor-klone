@@ -93,8 +93,9 @@ export interface GameState {
 
 /**
  * Starts a new run: hero in the middle, weapon ready to fire at once, no demons
- * or gates yet. The same seed gives the same waves and gates. Called by the
- * entry point, once for each run.
+ * or gates yet. The same seed gives the same waves whatever the player does. Gates
+ * also depend on the run, since they only offer what it can use, so they repeat
+ * only if it is played the same way. Called by the entry point, once per run.
  */
 export function createGame(seed: number, weaponKind: WeaponKind = 'crossbow'): GameState {
   return {
