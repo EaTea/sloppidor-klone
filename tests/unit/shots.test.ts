@@ -9,7 +9,6 @@ import type { GatePair } from '../../src/rules/gates';
 import { advanceShot } from '../../src/rules/hits';
 import {
   behaviourOf,
-  canBeHit,
   PLAIN_BOLT,
   WEAPONS,
   type Shot,
@@ -33,13 +32,14 @@ function shot(changes: Partial<Shot> = {}): Shot {
     damage: 10,
     piercesLeft: 0,
     hitDemonIds: [],
+    weapon: 'crossbow',
     ...changes,
   };
 }
 
-/** An unshot pair of gates. */
-function gatesAt(distance: number): GatePair {
-  const gate = { kind: 'damage', level: 0, hits: 0, isCursed: false } as const;
+/** A pair of gates nobody has shot at, or full ones at level 4. */
+function gatesAt(distance: number, level = 0): GatePair {
+  const gate = { kind: 'damage', level, hits: 0, isCursed: false } as const;
   return { distance, hitsPerLevel: 7, left: { ...gate }, right: { ...gate } };
 }
 
@@ -116,8 +116,7 @@ describe('flying over demons', () => {
 describe('striking further demons', () => {
   /** Jumps to every other demon the shot can still hit. */
   const jumping = behaviour({
-    alsoStruck: (flying, struck, demons) =>
-      demons.filter((demon) => demon !== struck && canBeHit(demon, flying)),
+    alsoStruck: (_flying, _struck, targets) => targets,
   });
 
   it('hits them too, wherever they are', () => {
@@ -126,7 +125,39 @@ describe('striking further demons', () => {
     const { events } = step(shot(), jumping, [near, away]);
 
     expect([near.health, away.health]).toEqual([80, 80]);
-    expect(events.map((event) => event.type)).toEqual(['demonHit', 'demonHit']);
+    expect(events.map((event) => event.type)).toEqual(['demonHit', 'shotJumped', 'demonHit']);
+    expect(events[1]).toEqual({
+      type: 'shotJumped',
+      from: { x: 0.3, distance: 0.9 },
+      to: { x: -0.5, distance: 20 },
+    });
+  });
+
+  it('is offered only demons it can still hit', () => {
+    const dead = { ...brute(2, 2), health: 0 };
+    const alreadyHit = brute(3, 2);
+    const fresh = brute(4, 2);
+    let offered: readonly Demon[] = [];
+    const recording = behaviour({
+      alsoStruck: (_flying, _struck, targets) => {
+        offered = targets;
+        return [];
+      },
+    });
+
+    step(shot({ hitDemonIds: [3] }), recording, [brute(1, 0.9), dead, alreadyHit, fresh]);
+
+    expect(offered).toEqual([fresh]);
+  });
+
+  it('cannot reach past an unfinished gate, but can past a full one', () => {
+    const behindUnfinished = brute(2, 3);
+    step(shot(), jumping, [brute(1, 0.8), behindUnfinished], [gatesAt(2)]);
+    expect(behindUnfinished.health).toBe(90);
+
+    const behindFull = brute(2, 3);
+    step(shot(), jumping, [brute(1, 0.8), behindFull], [gatesAt(2, 4)]);
+    expect(behindFull.health).toBe(80);
   });
 
   it('spends no pierce on a demon in the path that was already jumped to', () => {
@@ -143,7 +174,8 @@ describe('striking further demons', () => {
     const demon = brute(1, 0.9);
     const { events } = step(shot({ damage: 100 }), repeating, [demon]);
 
-    expect(events.map((event) => event.type)).toEqual(['demonKilled']);
+    expect(events.filter((event) => event.type === 'demonKilled')).toHaveLength(1);
+    expect(events.filter((event) => event.type === 'demonHit')).toHaveLength(0);
     expect(demon.health).toBe(-10);
   });
 });
@@ -171,11 +203,18 @@ describe('striking at the end', () => {
     expect(demon.health).toBe(80);
   });
 
-  it('happens at the gate that stops the shot, not where its step would have ended', () => {
-    const behind = brute(1, 2.9);
-    const tooFar = brute(2, 3.1);
-    step(shot(), bursting, [behind, tooFar], [gatesAt(1)]);
+  it('happens at the gate that stops the shot, and only in front of it', () => {
+    const inFront = brute(1, 0.6);
+    const behind = brute(2, 1.5);
+    const { events } = step(shot(), bursting, [inFront, behind], [gatesAt(1)]);
 
-    expect([behind.health, tooFar.health]).toEqual([80, 90]);
+    expect([inFront.health, behind.health]).toEqual([80, 90]);
+    expect(events).toContainEqual({ type: 'shotBurst', x: 0.3, distance: 1 });
+  });
+
+  it('is reported even if it catches nobody', () => {
+    const { events } = step(shot({ distance: 9.5 }), bursting);
+
+    expect(events.map((event) => event.type)).toEqual(['shotBurst']);
   });
 });

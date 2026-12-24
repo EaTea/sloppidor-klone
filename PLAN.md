@@ -62,7 +62,7 @@ in their milestone and get a pull request of their own.
   - Crossbow: steady single shots, the prototype's weapon
   - Scattergun: a wide, short-range blast
   - Lance: slow, heavy, and goes through a whole column
-  - Fire flask: lobbed, and bursts over an area
+  - Fire flask: lobbed at the nearest demon ahead, and bursts over an area
   - Chain bolt: jumps between nearby demons
 - [ ] Weapon gates that swap your weapon mid-run, and upgrades that change how a
       weapon behaves
@@ -106,6 +106,9 @@ before it is opened. The owner approves every PR.
 
 ## Assumptions
 
+- Unfinished gates shield demons from every weapon, bursts and jumps included.
+- All hits of one shot do the same damage, so jumps and bursts do not fade. This
+  keeps weapons simple, and can change if one of them needs it.
 - Loadouts are all open from the start. Unlocking them over time could come
   later, and would need saved progress.
 - Weapons and demons are described as data plus small behaviour functions. The

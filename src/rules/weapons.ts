@@ -11,11 +11,15 @@
  *
  * The hooks only CHOOSE which demons a shot hits. hits.ts does the hitting, so
  * that the shared rules hold for every weapon: nearest obstacle first, a demon
- * hit at most once by one shot, unfinished gates absorb shots and are
- * strengthened by them, and each kill is reported once.
+ * hit at most once by one shot, unfinished gates absorb shots and shield what is
+ * behind them, and each kill is reported once. All of a shot's hits do the same
+ * damage: a hook cannot make a jump or the edge of a burst weaker.
  */
 import type { Demon } from './demons';
 import { FAR_DISTANCE, SHOT_SPACING, SHOT_START_DISTANCE } from './world';
+
+/** The name of a weapon in `WEAPONS`. */
+export type WeaponKind = 'crossbow';
 
 /** The numbers of a weapon. Upgrades change a run's own copy of these. */
 export interface WeaponStats {
@@ -39,11 +43,10 @@ export interface Shot {
   /** Demons already hit, so that a shot hits each only once. */
   hitDemonIds: number[];
   /**
-   * The weapon whose behaviour this shot follows, kept on the shot so that it
-   * does not change in flight. Left out for a plain bolt (`PLAIN_BOLT`), so a
-   * weapon with its own behaviour must set it in `createVolley`.
+   * The weapon that fired it, whose behaviour it follows. Kept on the shot so
+   * that swapping weapons does not change shots already in flight.
    */
-  weapon?: WeaponKind;
+  weapon: WeaponKind;
 }
 
 /**
@@ -54,24 +57,31 @@ export interface Shot {
 export interface ShotBehaviour {
   /**
    * Moves a shot on by one step, changing it in place. Everything between the
-   * old and the new distance is then in its way, at its new x.
+   * old and the new distance is then in its way, at its new x. A shot that must
+   * end at an exact distance has to stop itself there, or it will overshoot by
+   * part of a step before `hasExpired` is asked.
    */
   move: (shot: Shot, secondsPassed: number) => void;
   /** Asked after what was in the way: true if the shot has run its course. */
   hasExpired: (shot: Readonly<Shot>) => boolean;
   /** True for a shot that no demon gets in the way of. Gates still do. */
   fliesOverDemons?: boolean;
-  /** Further demons hit at once when the shot strikes `struck` in its path. */
+  /**
+   * Further demons hit at once when the shot strikes `struck` in its path, which
+   * has taken its damage by then and may be dead. `targets` are the demons it may
+   * choose from: alive, not yet hit by this shot, and not shielded by a gate.
+   */
   alsoStruck?: (
     shot: Readonly<Shot>,
     struck: Readonly<Demon>,
-    demons: readonly Demon[],
+    targets: readonly Demon[],
   ) => readonly Demon[];
   /**
-   * Demons hit when the shot ends, whether used up or expired. `shot.distance`
-   * is then where it ended: at the obstacle that stopped it, if one did.
+   * Demons hit when the shot ends, whether used up or expired, chosen from
+   * `targets` as above. `shot.distance` is then where it ended: at the obstacle
+   * that stopped it, if one did.
    */
-  struckOnEnd?: (shot: Readonly<Shot>, demons: readonly Demon[]) => readonly Demon[];
+  struckOnEnd?: (shot: Readonly<Shot>, targets: readonly Demon[]) => readonly Demon[];
 }
 
 /** Everything that makes one kind of weapon what it is. */
@@ -116,11 +126,16 @@ function createStraightVolley(stats: Readonly<WeaponStats>, heroX: number): Shot
     damage: stats.damage,
     piercesLeft: stats.pierce,
     hitDemonIds: [],
+    weapon: 'crossbow',
   }));
 }
 
-/** Every weapon in the game, by name. */
-export const WEAPONS = {
+/**
+ * Every weapon in the game, by name. The names are listed separately, in
+ * `WeaponKind`: shots carry one, so working it out from this table would make
+ * the types go round in a circle.
+ */
+export const WEAPONS: Record<WeaponKind, Weapon> = {
   crossbow: {
     baseStats: {
       damage: 10,
@@ -132,12 +147,9 @@ export const WEAPONS = {
     createVolley: createStraightVolley,
     shotBehaviour: PLAIN_BOLT,
   },
-} satisfies Record<string, Weapon>;
-
-/** The name of a weapon in `WEAPONS`. */
-export type WeaponKind = keyof typeof WEAPONS;
+};
 
 /** The behaviour a shot follows. Called by game.ts for every shot every step. */
 export function behaviourOf(shot: Readonly<Shot>): ShotBehaviour {
-  return shot.weapon ? WEAPONS[shot.weapon].shotBehaviour : PLAIN_BOLT;
+  return WEAPONS[shot.weapon].shotBehaviour;
 }

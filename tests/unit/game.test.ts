@@ -64,7 +64,7 @@ describe('automatic fire', () => {
 
     expect(events).toEqual([{ type: 'shotFired', x: 0 }]);
     expect(state.shots).toEqual([
-      { x: 0, distance: SHOT_START_DISTANCE, speed: 42, damage: 10, piercesLeft: 0, hitDemonIds: [] },
+      { x: 0, distance: SHOT_START_DISTANCE, speed: 42, damage: 10, piercesLeft: 0, hitDemonIds: [], weapon: 'crossbow' },
     ]);
   });
 

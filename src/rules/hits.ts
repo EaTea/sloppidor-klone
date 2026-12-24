@@ -16,7 +16,7 @@
  */
 import { DEMONS, locationOf, type Demon } from './demons';
 import type { GameEvent } from './events';
-import { strengthenGate, type GatePair } from './gates';
+import { gateAt, isGateFull, strengthenGate, type GatePair } from './gates';
 import { canBeHit, type Shot, type ShotBehaviour } from './weapons';
 
 /**
@@ -50,6 +50,31 @@ function isInPath(demon: Demon, shot: Shot, fromDistance: number): boolean {
 }
 
 /**
+ * True if an unfinished gate stands between a distance and a demon, so that a
+ * jump or burst from there cannot reach it. Something exactly at the gate, such
+ * as a shot it stopped, counts as in front of it.
+ */
+function isShielded(demon: Demon, fromDistance: number, gates: readonly GatePair[]): boolean {
+  return gates.some((pair) => {
+    const isBetween = fromDistance <= pair.distance !== demon.distance <= pair.distance;
+
+    return isBetween && !isGateFull(gateAt(pair, demon.x));
+  });
+}
+
+/** The demons a hook may choose from when something happens at `fromDistance`. */
+function targetsFrom(
+  shot: Shot,
+  fromDistance: number,
+  demons: readonly Demon[],
+  gates: readonly GatePair[],
+): Demon[] {
+  return demons.filter(
+    (demon) => canBeHit(demon, shot) && !isShielded(demon, fromDistance, gates),
+  );
+}
+
+/**
  * Damages a demon with a shot and reports it, unless it is already dead or this
  * shot has hit it before. Every hit on a demon goes through here.
  */
@@ -75,6 +100,7 @@ function strikeDemon(
   behaviour: ShotBehaviour,
   demon: Demon,
   demons: readonly Demon[],
+  gates: readonly GatePair[],
   events: GameEvent[],
 ): boolean {
   // It may have been hit since the obstacles were listed, by an earlier jump.
@@ -84,8 +110,17 @@ function strikeDemon(
   }
 
   damageDemon(shot, demon, events);
-  for (const other of behaviour.alsoStruck?.(shot, demon, demons) ?? []) {
-    damageDemon(shot, other, events);
+  if (behaviour.alsoStruck) {
+    const targets = targetsFrom(shot, demon.distance, demons, gates);
+
+    for (const other of behaviour.alsoStruck(shot, demon, targets)) {
+      events.push({
+        type: 'shotJumped',
+        from: { x: demon.x, distance: demon.distance },
+        to: { x: other.x, distance: other.distance },
+      });
+      damageDemon(shot, other, events);
+    }
   }
 
   if (shot.piercesLeft <= 0) {
@@ -114,7 +149,7 @@ function resolveShotHits(
     : demons.filter((demon) => isInPath(demon, shot, fromDistance));
   const demonObstacles: Obstacle[] = inPath.map((demon) => ({
     distance: demon.distance,
-    strike: () => strikeDemon(shot, behaviour, demon, demons, events),
+    strike: () => strikeDemon(shot, behaviour, demon, demons, gates, events),
   }));
   // A pair spans the corridor, so every shot reaching it meets one side or other.
   const gateObstacles: Obstacle[] = gates
@@ -159,8 +194,14 @@ export function advanceShot(
     return true;
   }
 
-  for (const demon of behaviour.struckOnEnd?.(shot, demons) ?? []) {
-    damageDemon(shot, demon, events);
+  if (behaviour.struckOnEnd) {
+    // Reported even if it catches nobody, since the player should still see it.
+    events.push({ type: 'shotBurst', x: shot.x, distance: shot.distance });
+
+    const targets = targetsFrom(shot, shot.distance, demons, gates);
+    for (const demon of behaviour.struckOnEnd(shot, targets)) {
+      damageDemon(shot, demon, events);
+    }
   }
   return false;
 }
