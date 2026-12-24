@@ -7,6 +7,9 @@ import { createRow, PLAIN_BOLT, type Weapon } from './shared';
 
 /** Extra lances fly side by side, far enough apart to widen what they cover. */
 const LANCE_SPACING = 0.16;
+/** The echo's speed and damage, as parts of the lance's (the special upgrade). */
+export const ECHO_SPEED = 0.5;
+export const ECHO_DAMAGE = 0.5;
 /** A lance fires rarely, so each one counts for several hits on a gate. */
 const LANCE_GATE_STRENGTH = 4;
 
@@ -43,4 +46,20 @@ export const LANCE: Weapon = {
       gateStrength: LANCE_GATE_STRENGTH,
     })),
   shotBehaviour: PLAIN_BOLT,
+  special: {
+    name: 'Echo lance',
+    // The echo is a shot of its own, so it hits again what the lance hit.
+    arm: (lance) => [
+      lance,
+      {
+        ...lance,
+        form: 'echo',
+        speed: lance.speed * ECHO_SPEED,
+        damage: lance.damage * ECHO_DAMAGE,
+        gateStrength: LANCE_GATE_STRENGTH * ECHO_DAMAGE,
+        hitDemonIds: [],
+      },
+    ],
+    behaviours: {},
+  },
 };

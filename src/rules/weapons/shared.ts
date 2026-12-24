@@ -4,7 +4,7 @@
  * one, and `../weapons.ts` lists them. Weapon files import from here only, never
  * from the list, so that the files do not import each other in a circle.
  */
-import type { Demon } from '../demons';
+import { DEMONS, type Demon } from '../demons';
 import { FAR_DISTANCE, SHOT_SPACING, SHOT_START_DISTANCE } from '../world';
 
 /** The name of a weapon in `WEAPONS`. */
@@ -26,6 +26,19 @@ export interface WeaponStats {
   shotSpeed: number;
 }
 
+/**
+ * How a shot of a weapon with its special upgrade differs from a plain one.
+ * Behaviour (`Weapon.special`) and drawing (drawing/shots.ts) both go by it.
+ */
+export type ShotForm =
+  | 'splitting'
+  | 'splinter'
+  | 'knocking'
+  | 'echo'
+  | 'kindling'
+  | 'patch'
+  | 'bursting';
+
 /** One shot in flight. The optional fields are only set by weapons that need them. */
 export interface Shot {
   x: number;
@@ -40,6 +53,13 @@ export interface Shot {
    * that swapping weapons does not change shots already in flight.
    */
   weapon: WeaponKind;
+  /**
+   * Set on shots changed by a weapon's special upgrade. Like `weapon`, it is
+   * kept on the shot, so shots in flight stay as they were fired.
+   */
+  form?: ShotForm;
+  /** Seconds left, for something that stays where it is, like burning ground. */
+  secondsLeft?: number;
   /** Sideways movement for each unit of distance travelled. */
   drift?: number;
   /** Where the flight ends, for shots with a short or chosen range. */
@@ -86,6 +106,41 @@ export interface ShotBehaviour {
    * that stopped it, if one did.
    */
   struckOnEnd?: (shot: Readonly<Shot>, targets: readonly Demon[]) => readonly Demon[];
+  /**
+   * New shots made when the shot strikes `struck` in its path. Being new, they
+   * have their own list of demons hit, which should start as a copy of this
+   * shot's so that they do not hit `struck` again.
+   */
+  shotsOnStrike?: (shot: Readonly<Shot>, struck: Readonly<Demon>) => Shot[];
+  /** New shots made when the shot ends, after `struckOnEnd`. */
+  shotsOnEnd?: (shot: Readonly<Shot>) => Shot[];
+  /** How far a demon struck in the path, and not killed, is pushed back. */
+  pushBack?: number;
+  /**
+   * Demons hit by a burst where the last of the demons struck (or jumped to)
+   * stands, chosen from `targets` as above. `shot.burstRadius` must be set.
+   */
+  burstAfterStrike?: (
+    shot: Readonly<Shot>,
+    last: Readonly<Demon>,
+    targets: readonly Demon[],
+  ) => readonly Demon[];
+  /**
+   * For something that lies where it is and hurts whatever comes to it. Asked
+   * every step for the demons to hit. Nothing is in such a shot's way: it
+   * neither hits demons in its path nor strengthens gates.
+   */
+  scorches?: (shot: Readonly<Shot>, targets: readonly Demon[]) => readonly Demon[];
+}
+
+/** A weapon's one special upgrade, which changes how it behaves. */
+export interface WeaponSpecial {
+  /** Short enough to fit on a gate on a phone. */
+  name: string;
+  /** Turns one shot of a volley into what the upgraded weapon fires. */
+  arm: (shot: Shot) => Shot[];
+  /** How shots of each form behave. A form not listed behaves as usual. */
+  behaviours: Partial<Record<ShotForm, ShotBehaviour>>;
 }
 
 /** The weapon numbers that gates can upgrade (health is not a weapon's). */
@@ -141,6 +196,28 @@ export interface Weapon {
   ) => Shot[];
   /** How those shots behave in flight and on hitting. */
   shotBehaviour: ShotBehaviour;
+  special: WeaponSpecial;
+}
+
+/** How many times longer along the corridor a burst is than it is wide. */
+export const BURST_STRETCH = 6;
+
+/**
+ * The demons inside a burst's ellipse on the floor, counting their size. The
+ * ellipse is centred on `at` and `radius` across. Used by the fire flask's
+ * burst and burning ground, and the chain bolt's last burst.
+ */
+export function caughtInEllipse(
+  at: Readonly<{ x: number; distance: number }>,
+  radius: number,
+  targets: readonly Demon[],
+): Demon[] {
+  return targets.filter((demon) => {
+    const across = (demon.x - at.x) / (radius + DEMONS[demon.kind].radius);
+    const along = (demon.distance - at.distance) / (radius * BURST_STRETCH);
+
+    return across * across + along * along <= 1;
+  });
 }
 
 /** True if a demon is alive and this shot has not hit it before. */

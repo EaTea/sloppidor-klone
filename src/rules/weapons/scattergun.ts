@@ -18,6 +18,8 @@ export const SCATTER_RANGE = 13;
 const FAN_HALF_WIDTH = 0.55;
 /** Sideways gap between pellets as they leave the barrel. */
 const MUZZLE_SPACING = 0.02;
+/** How far each pellet pushes a demon back (the special upgrade). */
+export const KNOCK_BACK = 0.15;
 /** One pellet's worth against a gate: small, but there are many, and late. */
 const PELLET_GATE_STRENGTH = 2;
 
@@ -71,4 +73,11 @@ export const SCATTERGUN: Weapon = {
   specialText: (stats) => String(stats.pierce),
   createVolley: createPellets,
   shotBehaviour: { move: flyToEnd, hasExpired: hasReachedEnd },
+  special: {
+    name: 'Knockback',
+    arm: (shot) => [{ ...shot, form: 'knocking' }],
+    behaviours: {
+      knocking: { move: flyToEnd, hasExpired: hasReachedEnd, pushBack: KNOCK_BACK },
+    },
+  },
 };

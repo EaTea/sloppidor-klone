@@ -42,3 +42,21 @@ for (const [kind, name] of WEAPONS) {
     expect(problems).toEqual([]);
   });
 }
+
+/**
+ * With seed 14 the fourth pair of gates, sent at 40 s of game time, offers the
+ * lance on the right, and a hero who stays in the middle lives to take it.
+ */
+test('taking a weapon gate changes the weapon shown', async ({ page }) => {
+  // The page's clock is run by hand, so as not to wait three quarters of a minute.
+  test.setTimeout(90_000);
+  await page.clock.install();
+  await startRun(page, '?seed=14');
+  await expect(page.locator('#weapon-name')).toHaveText('Crossbow');
+
+  await page.clock.runFor(43_000);
+  await expect(page.locator('#weapon-name')).toHaveText('Crossbow');
+  await page.clock.runFor(3_000);
+
+  await expect(page.locator('#weapon-name')).toHaveText('Lance');
+});

@@ -5,8 +5,8 @@ import {
   createGatePair,
   gateAmount,
   offerableKinds,
-  type Gate,
   type GatePair,
+  type UpgradeGate,
 } from '../../src/rules/gates';
 import { createSeededRandom } from '../../src/rules/random';
 import { upgradeSizes, type UpgradeKind } from '../../src/rules/upgrades';
@@ -24,7 +24,7 @@ function emptyRun(): GameState {
 }
 
 /** A gate nobody has shot yet. */
-function gate(kind: UpgradeKind, changes: Partial<Gate> = {}): Gate {
+function gate(kind: UpgradeKind, changes: Partial<Omit<UpgradeGate, 'kind'>> = {}): UpgradeGate {
   return { kind, level: 0, hits: 0, isCursed: false, ...changes };
 }
 
@@ -35,6 +35,7 @@ function addPair(state: GameState, distance: number, changes: Partial<GatePair> 
     hitsPerLevel: 7,
     left: gate('damage'),
     right: gate('shots'),
+    weapon: 'crossbow',
     ...changes,
   };
   state.gates.push(pair);
@@ -123,7 +124,7 @@ describe('gate schedule', () => {
 
       expect([pair.left.kind, pair.right.kind].sort()).toEqual(['damage', 'shots']);
       expect(pair.left.isCursed || pair.right.isCursed).toBe(false);
-      lefts.add(pair.left.kind);
+      lefts.add(pair.left.kind as UpgradeKind);
     }
     expect(lefts.size).toBe(2);
   });
@@ -205,8 +206,8 @@ describe('gate values', () => {
     ['pierce', 1, 2, 1],
     ['health', 15, 35, 4],
   ] as const)('%s goes from %i to %i over %i levels', (kind, base, top, levels) => {
-    expect(gateAmount(gate(kind))).toBe(base);
-    expect(gateAmount(gate(kind, { level: levels }))).toBe(top);
+    expect(gateAmount(gate(kind), 'crossbow')).toBe(base);
+    expect(gateAmount(gate(kind, { level: levels }), 'crossbow')).toBe(top);
     expect(upgradeSizes('crossbow', kind).maxLevel).toBe(levels);
   });
 
@@ -214,7 +215,7 @@ describe('gate values', () => {
     ['damage', [-3, -2, 5]],
     ['fireRate', [-12, -8, 20]],
   ] as const)('a cursed %s gate improves with every level', (kind, expectedAmounts) => {
-    const amounts = [0, 1, 2].map((level) => gateAmount(gate(kind, { level, isCursed: true })));
+    const amounts = [0, 1, 2].map((level) => gateAmount(gate(kind, { level, isCursed: true }), 'crossbow'));
 
     expect(amounts).toEqual(expectedAmounts);
   });
@@ -230,7 +231,7 @@ describe('taking a gate', () => {
     addPair(state, 0.1);
     const events = arrive(state, heroX);
 
-    expect(events).toEqual([{ type: 'gateTaken', kind, amount, x: heroX }]);
+    expect(events).toEqual([{ type: 'gateTaken', kind, weapon: 'crossbow', amount, x: heroX }]);
     expect(state.gates).toEqual([]);
     expect(state.weapon.stats.damage).toBe(kind === 'damage' ? 13 : 10);
     expect(state.weapon.stats.shotsPerVolley).toBe(kind === 'shots' ? 2 : 1);
@@ -287,6 +288,7 @@ describe('shooting a gate', () => {
       {
         type: 'gateLevelledUp',
         kind: 'damage',
+        weapon: 'crossbow',
         amount: 4,
         x: -0.3,
         distance: expect.any(Number),

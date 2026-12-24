@@ -6,9 +6,8 @@
 import type { GameEvent } from '../rules/game';
 import type { RandomSource } from '../rules/random';
 import type { FloorPoint } from '../rules/events';
-import type { WeaponKind } from '../rules/weapons';
 import { BONE, FIRE, INK, TEAL } from './colours';
-import { amountText, upgradeName } from './gateText';
+import { offerText } from './gateText';
 
 /** How fast the recoil dies away: fully gone in a ninth of a second. */
 const RECOIL_FADE_PER_SECOND = 9;
@@ -165,14 +164,12 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
 
 /**
  * Moves effects on by one step: fades the old ones, then starts new ones for
- * that step's events. `weapon` words the note for a taken gate. Called by
- * src/main.ts after each `advanceGame`.
+ * that step's events. Called by src/main.ts after each `advanceGame`.
  */
 export function updateEffects(
   effects: Effects,
   events: readonly GameEvent[],
   secondsPassed: number,
-  weapon: WeaponKind = 'crossbow',
 ): void {
   ageEffects(effects, secondsPassed);
 
@@ -214,7 +211,7 @@ export function updateEffects(
         break;
       case 'gateTaken':
         effects.notes.push({
-          text: `${amountText(event.kind, event.amount)} ${upgradeName(event.kind, event.amount, weapon)}`,
+          text: offerText(event),
           x: event.x,
           secondsLeft: NOTE_SECONDS,
         });

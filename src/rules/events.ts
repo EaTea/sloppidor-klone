@@ -3,7 +3,8 @@
  * sound) decide what to do about it.
  */
 import type { DemonKind } from './demons';
-import type { UpgradeKind } from './upgrades';
+import type { GateKind } from './gates';
+import type { WeaponKind } from './weapons';
 
 /** A place in the corridor. */
 export interface FloorPoint {
@@ -19,6 +20,13 @@ export interface DemonLocation {
   distance: number;
 }
 
+/** What a gate offered, as events carry it. */
+export interface GateOfferReport {
+  kind: GateKind;
+  weapon: WeaponKind;
+  amount: number;
+}
+
 /**
  * One thing that happened. `shotJumped` and `shotBurst` come just before the hits
  * they cause; `radius` is how far across a burst reaches. `demonHit` is a hit the
@@ -26,7 +34,9 @@ export interface DemonLocation {
  * is the damage done by a demon that got through, which game.ts takes off the
  * hero's health. `runEnded` comes once, in the step the health reaches 0. For
  * gates, `amount` is what the gate offers (negative for a penalty): after the
- * level was gained, or as taken.
+ * level was gained, or as taken; for a weapon gate it is the bonus damage.
+ * `weapon` is the one the offer is about: the weapon offered, or the one the
+ * upgrade or special is for.
  */
 export type GameEvent =
   | { type: 'shotFired'; x: number }
@@ -35,6 +45,6 @@ export type GameEvent =
   | ({ type: 'demonHit' } & DemonLocation)
   | ({ type: 'demonKilled' } & DemonLocation)
   | ({ type: 'demonReachedHero'; hurt: number } & DemonLocation)
-  | { type: 'gateLevelledUp'; kind: UpgradeKind; amount: number; x: number; distance: number }
-  | { type: 'gateTaken'; kind: UpgradeKind; amount: number; x: number }
+  | ({ type: 'gateLevelledUp'; x: number; distance: number } & GateOfferReport)
+  | ({ type: 'gateTaken'; x: number } & GateOfferReport)
   | { type: 'runEnded' };

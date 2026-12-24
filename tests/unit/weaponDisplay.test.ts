@@ -55,8 +55,14 @@ describe('burst and jump marks', () => {
 
   it('words a taken gate for the weapon', () => {
     const effects = createEffects(() => 0.5);
-    const taken: GameEvent = { type: 'gateTaken', kind: 'pierce', amount: 1, x: 0 };
-    updateEffects(effects, [taken], 1 / 60, 'chainBolt');
+    const taken: GameEvent = {
+      type: 'gateTaken',
+      kind: 'pierce',
+      weapon: 'chainBolt',
+      amount: 1,
+      x: 0,
+    };
+    updateEffects(effects, [taken], 1 / 60);
 
     expect(effects.notes[0]?.text).toBe('+1 jump');
   });

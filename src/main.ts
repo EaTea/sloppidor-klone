@@ -92,7 +92,7 @@ startFrameLoop(
   () => {
     if (screen === 'playing') {
       const events = advanceGame(run.game, readInput(input, run.game.hero.x), TICK_SECONDS);
-      updateEffects(run.effects, events, TICK_SECONDS, run.game.weapon.kind);
+      updateEffects(run.effects, events, TICK_SECONDS);
       shotsFired += events.filter((event) => event.type === 'shotFired').length;
       if (events.some((event) => event.type === 'runEnded')) {
         dispatch('runEnded');

@@ -2,24 +2,25 @@
 
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
-scrolling corridor, firing a weapon (a crossbow, unless you ask for another)
-automatically at waves of grunts, runners and brutes that get harder, and takes upgrade gates on the way. A demon that
-reaches the hero costs health; at none left the run is over. Runs have no end
-otherwise yet.
+scrolling corridor, firing a weapon (a crossbow to start with, unless you ask for
+another) automatically at waves of grunts, runners and brutes that get harder,
+and takes gates on the way. A demon that reaches the hero costs health; at none
+left the run is over. Runs have no end otherwise yet.
 
 ## Weapons
 
-A run starts with the crossbow. To try another, add `?weapon=` and its name to
+A run starts with the crossbow. Gates can swap it (see below). To start with
+another, add `?weapon=` and its name to
 the address, for example `?weapon=lance` or `?seed=123&weapon=chainBolt`. Names
 are written exactly as below; anything else is ignored.
 
-| Name          | What it does                                                        |
-| ------------- | ------------------------------------------------------------------- |
-| `crossbow`    | Steady single bolts.                                                |
-| `scattergun`  | A fan of pellets that reaches a third of the way. Deadly close up.  |
-| `lance`       | Slow and heavy. Goes through a whole column of demons.              |
-| `fireFlask`   | Lobbed over demons at the nearest ahead of you. Bursts over an area.|
-| `chainBolt`   | Hits a demon, then jumps to others nearby.                          |
+| Name          | What it does                                                        | Its special upgrade |
+| ------------- | ------------------------------------------------------------------- | ------------------- |
+| `crossbow`    | Steady single bolts.                                                | **Split bolts:** on the first demon hit, a bolt throws off two halves at an angle, each doing half damage. |
+| `scattergun`  | A fan of pellets that reaches a third of the way. Deadly close up.  | **Knockback:** each pellet pushes a demon back a little. |
+| `lance`       | Slow and heavy. Goes through a whole column of demons.              | **Echo lance:** a second, slower lance follows, doing half damage. |
+| `fireFlask`   | Lobbed over demons at the nearest ahead of you. Bursts over an area.| **Burning ground:** the burst burns for a second, hurting demons that walk in. |
+| `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
@@ -31,6 +32,24 @@ half when it reaches you. Shooting a gate strengthens its offer, level by level,
 until it is full and lets shots through. It also shields the demons behind it.
 Some later gates start as a penalty (dark, with a minus sign), which shrinks and
 then turns good once strengthened twice.
+
+**Weapon gates** (pale, with the weapon's picture) appear from the fourth pair, on
+one side of about one pair in four, never two pairs in a row. The other side is an
+upgrade that is never a penalty. Taking one swaps your weapon:
+
+- Your progress comes with you. Every weapon upgrade gate you have taken is
+  applied again to the new weapon, in its own sizes and limits. An upgrade it
+  cannot use (pierce, for the lance) waits for a weapon that can.
+- The new weapon also brings one damage upgrade, which counts like a damage gate
+  you took and stays with you. Shoot the gate to make it bigger, twice at most.
+- Because of this, swapping away and back gives what staying and taking damage
+  would have: nothing is lost and nothing multiplies.
+- Shots already in the air stay as they were fired.
+
+**Special gates** (violet, with a star) appear from the fifth pair, now and then,
+and change how the weapon you hold behaves (see the table above). Each weapon's
+special is offered once in a run. It stays with its weapon: swap away and back and
+it is still there. A special gate cannot be strengthened, so shots go through it.
 
 ## Controls
 
@@ -93,9 +112,10 @@ npm test
 ```
 
 One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
-with each weapon. It checks that a typical crossbow run lasts 3 to 8 minutes,
-that the other weapons' typical runs are 75% to 130% as long, and that a player
-who does nothing is soon overrun. It takes about 15 seconds.
+starting with each weapon, taking weapon and special gates as they come. It checks
+that a typical crossbow run lasts 3.5 to 6 minutes, that runs starting with other
+weapons, or taking every weapon offered, are 75% to 130% as long, and that a player
+who does nothing is soon overrun. It takes about 20 seconds.
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.
 

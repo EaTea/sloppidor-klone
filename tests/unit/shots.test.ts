@@ -1,6 +1,6 @@
 /**
- * The hooks a weapon uses to shape its shots. No weapon replaces them yet, so
- * these tests make up behaviours of their own and step single shots with them.
+ * The hooks a weapon uses to shape its shots. These tests make up behaviours of
+ * their own and step single shots with them.
  */
 import { describe, expect, it } from 'vitest';
 import { DEMONS, type Demon } from '../../src/rules/demons';
@@ -40,7 +40,7 @@ function shot(changes: Partial<Shot> = {}): Shot {
 /** A pair of gates nobody has shot at, or full ones at level 4. */
 function gatesAt(distance: number, level = 0): GatePair {
   const gate = { kind: 'damage', level, hits: 0, isCursed: false } as const;
-  return { distance, hitsPerLevel: 7, left: { ...gate }, right: { ...gate } };
+  return { distance, hitsPerLevel: 7, left: { ...gate }, right: { ...gate }, weapon: 'crossbow' };
 }
 
 /** Plain flight with some hooks replaced. */

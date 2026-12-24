@@ -308,6 +308,10 @@ describe('upgrades of each weapon', () => {
 
         const pair = createGatePair(pairNumber, run, random);
         const gate = random() < 0.5 ? pair.left : pair.right;
+        // Weapons and specials have tests of their own (arsenal.test.ts).
+        if (gate.kind === 'weapon' || gate.kind === 'special') {
+          continue;
+        }
         const before = JSON.stringify(run.weapon.stats);
         applyUpgrade(run, gate.kind, upgradeSizes(weapon, gate.kind).baseAmount);
         if (gate.kind !== 'health') {

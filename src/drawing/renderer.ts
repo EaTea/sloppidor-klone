@@ -12,7 +12,7 @@ import { drawHero } from './hero';
 import { drawNotes } from './notes';
 import { drawParticles } from './particles';
 import { computeView, type View } from './projection';
-import { drawShots } from './shots';
+import { drawBurningGround, drawShots } from './shots';
 
 /** The view for the canvas's present on-screen size. Also used by input. */
 export function viewOfCanvas(canvas: HTMLCanvasElement): View {
@@ -52,7 +52,7 @@ export function createRenderer(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /**
-   * Draws back to front: corridor, bursts, demons and gates by distance, shots, the hero
+   * Draws back to front: corridor, burning ground, bursts, demons and gates by distance, shots, the hero
    * nearest the eye, particles, then notes and the hurt flash over everything,
    * which do not shake. A frozen (paused) picture does not shake either, or it
    * would jitter on the spot.
@@ -66,6 +66,7 @@ export function createRenderer(
 
     context.translate(shake.x, shake.y);
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED);
+    drawBurningGround(context, view, state.shots, calm);
     drawBlasts(context, view, effects.blasts, calm);
     const motion = { walkSeconds: calm ? 0 : state.elapsedSeconds, flashes: effects.flashes };
     for (const thing of farToNear(state.demons, state.gates)) {

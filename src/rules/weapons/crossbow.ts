@@ -1,5 +1,33 @@
 /** The crossbow: steady single bolts, the weapon a run starts with. */
-import { createRow, PLAIN_BOLT, type Weapon } from './shared';
+import { FAR_DISTANCE } from '../world';
+import { createRow, flyToEnd, hasReachedEnd, PLAIN_BOLT, type Shot, type Weapon } from './shared';
+
+/** Each half's damage, as a part of the bolt's. */
+export const SPLINTER_DAMAGE = 0.5;
+/** Sideways movement of each half of a split bolt, per unit of distance. */
+export const SPLIT_DRIFT = 0.07;
+
+/**
+ * The two halves a bolt breaks into on the first demon it hits, angling out to
+ * either side from there. They neither pierce nor split again.
+ */
+function splitInTwo(...[bolt, struck]: Parameters<NonNullable<typeof PLAIN_BOLT.shotsOnStrike>>): Shot[] {
+  // A piercing bolt goes on, but only its first demon splits it.
+  if (bolt.hitDemonIds.length > 1) {
+    return [];
+  }
+
+  return [-SPLIT_DRIFT, SPLIT_DRIFT].map((drift) => ({
+    ...bolt,
+    form: 'splinter',
+    damage: bolt.damage * SPLINTER_DAMAGE,
+    distance: struck.distance,
+    drift,
+    endDistance: FAR_DISTANCE,
+    piercesLeft: 0,
+    hitDemonIds: [...bolt.hitDemonIds],
+  }));
+}
 
 export const CROSSBOW: Weapon = {
   name: 'Crossbow',
@@ -34,4 +62,12 @@ export const CROSSBOW: Weapon = {
   specialText: (stats) => String(stats.pierce),
   createVolley: (stats, heroX) => createRow('crossbow', stats, heroX),
   shotBehaviour: PLAIN_BOLT,
+  special: {
+    name: 'Split bolts',
+    arm: (shot) => [{ ...shot, form: 'splitting' }],
+    behaviours: {
+      splitting: { ...PLAIN_BOLT, shotsOnStrike: splitInTwo },
+      splinter: { move: flyToEnd, hasExpired: hasReachedEnd },
+    },
+  },
 };

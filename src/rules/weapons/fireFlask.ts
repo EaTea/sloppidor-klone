@@ -10,7 +10,15 @@
  */
 import { DEMONS, type Demon } from '../demons';
 import { HERO_MAX_X, SHOT_START_DISTANCE, clamp } from '../world';
-import { createRow, flyToEnd, hasReachedEnd, type Shot, type Weapon } from './shared';
+import {
+  caughtInEllipse,
+  createRow,
+  flyToEnd,
+  hasReachedEnd,
+  type Shot,
+  type ShotBehaviour,
+  type Weapon,
+} from './shared';
 
 /** A demon this far to either side of the hero is aimed at. */
 export const FLASK_SIDE_REACH = 0.2;
@@ -25,8 +33,8 @@ const LANDING_SPACING = 0.45;
 /** Burst radius at first, and what each upgrade adds. */
 const BASE_BURST_RADIUS = 0.28;
 const BURST_RADIUS_PER_UPGRADE = 0.07;
-/** How many times longer along the corridor the burst is than it is wide. */
-export const BURST_STRETCH = 6;
+/** How long burning ground lasts (the special upgrade). */
+export const BURNING_SECONDS = 1;
 const FLASK_GATE_STRENGTH = 3.5;
 
 /** The nearest living demon within sideways reach of the hero, if any. */
@@ -86,17 +94,43 @@ function createFlasks(...[stats, heroX, demons]: Parameters<Weapon['createVolley
   });
 }
 
-/** The demons inside the burst's ellipse on the floor, counting their size. */
+/** The demons inside the burst. */
 function caughtInBurst(shot: Readonly<Shot>, targets: readonly Demon[]): Demon[] {
-  const radius = shot.burstRadius!;
-
-  return targets.filter((demon) => {
-    const across = (demon.x - shot.x) / (radius + DEMONS[demon.kind].radius);
-    const along = (demon.distance - shot.distance) / (radius * BURST_STRETCH);
-
-    return across * across + along * along <= 1;
-  });
+  return caughtInEllipse(shot, shot.burstRadius!, targets);
 }
+
+/** A flask in flight: over every demon, to burst where it ends. */
+const FLASK_FLIGHT: ShotBehaviour = {
+  move: flyToEnd,
+  hasExpired: hasReachedEnd,
+  fliesOverDemons: true,
+  struckOnEnd: caughtInBurst,
+};
+
+/**
+ * The ground left burning where a flask burst: a shot that stays put. It takes
+ * over the flask's list of demons hit, so only newcomers are burnt.
+ */
+function burningGround(flask: Readonly<Shot>): Shot[] {
+  return [
+    {
+      ...flask,
+      form: 'patch',
+      speed: 0,
+      drift: 0,
+      secondsLeft: BURNING_SECONDS,
+      hitDemonIds: [...flask.hitDemonIds],
+    },
+  ];
+}
+
+const BURNING: ShotBehaviour = {
+  move: (patch, secondsPassed) => {
+    patch.secondsLeft! -= secondsPassed;
+  },
+  hasExpired: (patch) => patch.secondsLeft! <= 0,
+  scorches: caughtInBurst,
+};
 
 export const FIRE_FLASK: Weapon = {
   name: 'Fire flask',
@@ -129,10 +163,13 @@ export const FIRE_FLASK: Weapon = {
   specialLabel: 'Burst',
   specialText: (stats) => String(1 + stats.pierce),
   createVolley: createFlasks,
-  shotBehaviour: {
-    move: flyToEnd,
-    hasExpired: hasReachedEnd,
-    fliesOverDemons: true,
-    struckOnEnd: caughtInBurst,
+  shotBehaviour: FLASK_FLIGHT,
+  special: {
+    name: 'Burning ground',
+    arm: (shot) => [{ ...shot, form: 'kindling' }],
+    behaviours: {
+      kindling: { ...FLASK_FLIGHT, shotsOnEnd: burningGround },
+      patch: BURNING,
+    },
   },
 };

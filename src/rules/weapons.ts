@@ -10,6 +10,10 @@
  *                    alsoStruck (e.g. a jump)
  *                    unfinished gate: absorb
  *
+ * A weapon's special upgrade turns its shots into other FORMS of shot, with
+ * hooks of their own, which may make new shots (split bolts, burning ground),
+ * push a demon back or burst after the last hit.
+ *
  * The hooks only CHOOSE which demons a shot hits. hits.ts does the hitting, so
  * that the shared rules hold for every weapon: nearest obstacle first, a demon
  * hit at most once by one shot, unfinished gates absorb shots and shield what is
@@ -21,15 +25,18 @@ import { CROSSBOW } from './weapons/crossbow';
 import { FIRE_FLASK } from './weapons/fireFlask';
 import { LANCE } from './weapons/lance';
 import { SCATTERGUN } from './weapons/scattergun';
-import type { Shot, ShotBehaviour, Weapon, WeaponKind } from './weapons/shared';
+import type { Demon } from './demons';
+import type { Shot, ShotBehaviour, Weapon, WeaponKind, WeaponStats } from './weapons/shared';
 
-export { canBeHit, PLAIN_BOLT } from './weapons/shared';
+export { BURST_STRETCH, canBeHit, PLAIN_BOLT } from './weapons/shared';
 export type {
   Shot,
   ShotBehaviour,
+  ShotForm,
   UpgradeSizes,
   Weapon,
   WeaponKind,
+  WeaponSpecial,
   WeaponStatKind,
   WeaponStats,
   WeaponUpgrade,
@@ -44,7 +51,25 @@ export const WEAPONS: Record<WeaponKind, Weapon> = {
   chainBolt: CHAIN_BOLT,
 };
 
+/**
+ * The shots of one volley of a weapon, changed by its special upgrade if the run
+ * has it. Called by game.ts when the weapon fires.
+ */
+export function createVolley(
+  kind: WeaponKind,
+  hasSpecial: boolean,
+  stats: Readonly<WeaponStats>,
+  heroX: number,
+  demons: readonly Demon[],
+): Shot[] {
+  const shots = WEAPONS[kind].createVolley(stats, heroX, demons);
+
+  return hasSpecial ? shots.flatMap(WEAPONS[kind].special.arm) : shots;
+}
+
 /** The behaviour a shot follows. Called by game.ts for every shot every step. */
 export function behaviourOf(shot: Readonly<Shot>): ShotBehaviour {
-  return WEAPONS[shot.weapon].shotBehaviour;
+  const { shotBehaviour, special } = WEAPONS[shot.weapon];
+
+  return (shot.form && special.behaviours[shot.form]) || shotBehaviour;
 }

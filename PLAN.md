@@ -68,8 +68,10 @@ in their milestone and get a pull request of their own.
   Until the loadout screen, `?weapon=` in the address picks one. Shots carry how
   much they count against a gate, so that slow, many-pelleted and short-range
   weapons can all strengthen gates.
-- [ ] Weapon gates that swap your weapon mid-run, and upgrades that change how a
-      weapon behaves
+- [x] Weapon gates that swap your weapon mid-run, and upgrades that change how a
+      weapon behaves. Progress carries over by applying the gates taken to the new
+      weapon, and wave health now climbs a little differently to keep runs about
+      as long as before
 - [ ] Loadout screen before a run. Each loadout is a weapon plus one perk and one
       drawback. Three to start with, all available from the first run
 - **Open PR: runs that play differently depending on what you pick**
@@ -85,8 +87,8 @@ in their milestone and get a pull request of their own.
   - Summoner: calls in more demons until you kill it
 - [ ] Two mid-run bosses, one picked at random at about two and a half minutes
 - [ ] A final boss that ends the run at about five minutes
-- [ ] Retune how fast waves toughen. Simulated runs now end at about four and a
-      half minutes on average, so most would never meet a boss at five
+- [ ] Retune how fast waves toughen. Simulated runs now end at about four and
+      a half minutes on average, so most would never meet a boss at five
 - [ ] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 

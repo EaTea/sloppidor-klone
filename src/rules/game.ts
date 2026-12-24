@@ -16,14 +16,17 @@ import {
   createGatePair,
   FIRST_GATE_SECONDS,
   moveGates,
+  rememberOffers,
   SECONDS_BETWEEN_GATES,
   takeArrivedGates,
   type GatePair,
+  type OfferHistory,
 } from './gates';
 import { advanceShot } from './hits';
 import { createSeededRandom, type RandomSource } from './random';
+import type { Arsenal } from './upgrades';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
-import { behaviourOf, WEAPONS, type Shot, type WeaponKind, type WeaponStats } from './weapons';
+import { behaviourOf, createVolley, WEAPONS, type Shot, type WeaponKind } from './weapons';
 import { FAR_DISTANCE, HERO_MAX_HEALTH, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
 
 export type { GameEvent };
@@ -60,11 +63,10 @@ export interface GameState {
   };
   /** True once the health has reached 0; nothing moves from then on. */
   isOver: boolean;
-  weapon: {
-    kind: WeaponKind;
-    /** This run's own stats, which upgrades may change. */
-    stats: WeaponStats;
-  };
+  /** The weapon held, with this run's own stats and upgrades. */
+  weapon: Arsenal;
+  /** What gates have offered so far. */
+  offered: OfferHistory;
   /** Time left until the weapon fires again. Zero or less means now. */
   fireCooldownSeconds: number;
   shots: Shot[];
@@ -102,7 +104,13 @@ export function createGame(seed: number, weaponKind: WeaponKind = 'crossbow'): G
     elapsedSeconds: 0,
     hero: { x: 0, targetX: 0, health: HERO_MAX_HEALTH },
     isOver: false,
-    weapon: { kind: weaponKind, stats: { ...WEAPONS[weaponKind].baseStats } },
+    weapon: {
+      kind: weaponKind,
+      stats: { ...WEAPONS[weaponKind].baseStats },
+      taken: [],
+      specials: [],
+    },
+    offered: { latestWeaponPair: 0, specials: [] },
     fireCooldownSeconds: 0,
     shots: [],
     demons: [],
@@ -149,7 +157,9 @@ function startDueGates(state: GameState): void {
   }
 
   state.gatePairNumber += 1;
-  state.gates.push(createGatePair(state.gatePairNumber, state, state.gateRandom));
+  const pair = createGatePair(state.gatePairNumber, state, state.gateRandom);
+  rememberOffers(state, state.gatePairNumber, pair);
+  state.gates.push(pair);
   state.nextGateSeconds += SECONDS_BETWEEN_GATES;
 }
 
@@ -179,11 +189,14 @@ function spawnDueDemons(state: GameState): void {
   state.pendingSpawns = stillPending;
 }
 
-/** Moves every shot on and drops those that are finished. */
+/** Moves every shot on, drops those that are finished and adds any new ones. */
 function moveShots(state: GameState, secondsPassed: number, events: GameEvent[]): void {
-  state.shots = state.shots.filter((shot) =>
-    advanceShot(shot, behaviourOf(shot), state.demons, state.gates, secondsPassed, events),
+  const spawned: Shot[] = [];
+  const stillFlying = state.shots.filter((shot) =>
+    advanceShot(shot, behaviourOf(shot), state.demons, state.gates, secondsPassed, events, spawned),
   );
+
+  state.shots = [...stillFlying, ...spawned];
 }
 
 /**
@@ -192,10 +205,11 @@ function moveShots(state: GameState, secondsPassed: number, events: GameEvent[])
  * which a shot was late comes off the next wait and the rate never drifts.
  */
 function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]): void {
-  const { kind, stats } = state.weapon;
+  const { kind, stats, specials } = state.weapon;
+  const hasSpecial = specials.includes(kind);
 
   while (state.fireCooldownSeconds <= TIME_TOLERANCE_SECONDS) {
-    state.shots.push(...WEAPONS[kind].createVolley(stats, state.hero.x, state.demons));
+    state.shots.push(...createVolley(kind, hasSpecial, stats, state.hero.x, state.demons));
     events.push({ type: 'shotFired', x: state.hero.x });
 
     state.fireCooldownSeconds += 1 / stats.shotsPerSecond;

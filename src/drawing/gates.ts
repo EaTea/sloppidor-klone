@@ -1,11 +1,14 @@
 /**
  * Gates: two see-through panels standing across the corridor, each showing its
- * offer, with a bar along the foot filling towards its next level. Teal when
- * the offer is good, dark when it is a penalty.
+ * offer, with a bar along the foot filling towards its next level. Teal for a
+ * good upgrade, dark for a penalty, pale parchment with the weapon's silhouette
+ * for another weapon, and violet for a special upgrade.
  */
 import { gateAmount, isGateFull, type Gate, type GatePair } from '../rules/gates';
-import { BONE, INK, TEAL } from './colours';
+import { WEAPONS } from '../rules/weapons';
+import { BONE, INK, TEAL, VIOLET } from './colours';
 import { amountText, upgradeName } from './gateText';
+import { drawWeaponIcon } from './heldWeapons';
 import { project, type View } from './projection';
 import { fillPolygon } from './shapes';
 
@@ -14,6 +17,86 @@ const LEFT_EDGES = [-1.08, -0.03] as const;
 const RIGHT_EDGES = [0.03, 1.08] as const;
 
 const GATE_HEIGHT = 0.8;
+
+/** The colours that tell the sorts of gate apart. */
+interface PanelColours {
+  fill: string;
+  edge: string;
+  bar: string;
+  text: string;
+}
+
+const COLOURS = {
+  upgrade: { fill: '#12705f', edge: TEAL, bar: TEAL, text: BONE },
+  penalty: { fill: INK, edge: '#b98d7c', bar: BONE, text: BONE },
+  weapon: { fill: BONE, edge: '#ffb52e', bar: '#c2641a', text: INK },
+  special: { fill: VIOLET, edge: '#d7a8ff', bar: '#d7a8ff', text: BONE },
+} satisfies Record<string, PanelColours>;
+
+/** Where on a panel its words go. */
+interface Panel {
+  middle: number;
+  foot: number;
+  width: number;
+  unit: number;
+}
+
+/** A line of words `height` above the foot, squeezed if need be to stay on. */
+function write(
+  context: CanvasRenderingContext2D,
+  panel: Panel,
+  words: string,
+  height: number,
+  size: number,
+): void {
+  context.font = `bold ${panel.unit * size}px Georgia, serif`;
+  context.fillText(words, panel.middle, panel.foot - panel.unit * height, panel.width * 0.94);
+}
+
+/** The words (and, for a weapon, the picture) on a gate. */
+function drawOffer(
+  context: CanvasRenderingContext2D,
+  panel: Panel,
+  gate: Readonly<Gate>,
+  pair: Readonly<GatePair>,
+): void {
+  const { middle, foot, width, unit } = panel;
+  const amount = gateAmount(gate, pair.weapon);
+
+  switch (gate.kind) {
+    case 'weapon': {
+      drawWeaponIcon(context, gate.weapon, {
+        x: middle,
+        y: foot - unit * 0.6,
+        width: width * 0.8,
+        height: unit * 0.3,
+      });
+      context.fillStyle = INK;
+      write(context, panel, WEAPONS[gate.weapon].name, 0.27, 0.22);
+      write(context, panel, `${amountText('damage', amount)} damage`, 0.12, 0.13);
+      break;
+    }
+    case 'special': {
+      // Two words to a line each, to be as big as they can.
+      const [first = '', second = ''] = WEAPONS[pair.weapon].special.name.split(' ');
+      write(context, panel, '★', 0.57, 0.2);
+      write(context, panel, first, 0.35, 0.23);
+      write(context, panel, second, 0.13, 0.23);
+      break;
+    }
+    default:
+      write(context, panel, amountText(gate.kind, amount), 0.42, 0.36);
+      write(context, panel, upgradeName(gate.kind, amount, pair.weapon), 0.17, 0.19);
+  }
+}
+
+/** The colours of a gate as it stands. */
+function coloursOf(gate: Readonly<Gate>, pair: Readonly<GatePair>): PanelColours {
+  if (gate.kind === 'weapon' || gate.kind === 'special') {
+    return COLOURS[gate.kind];
+  }
+  return gateAmount(gate, pair.weapon) < 0 ? COLOURS.penalty : COLOURS.upgrade;
+}
 
 /** Draws one half of a pair. Sizes are in units of the corridor's half width there. */
 function drawPanel(
@@ -30,30 +113,24 @@ function drawPanel(
   const unit = view.halfWidth * footLeft.scale;
   const width = footRight.x - footLeft.x;
   const middle = footLeft.x + width / 2;
-  const amount = gateAmount(gate, pair.weapon);
-  const isPenalty = amount < 0;
+  const colours = coloursOf(gate, pair);
 
-  context.globalAlpha = 0.82;
-  fillPolygon(context, isPenalty ? INK : '#12705f', [footLeft, footRight, topRight, topLeft]);
+  context.globalAlpha = gate.kind === 'weapon' ? 0.92 : 0.82;
+  fillPolygon(context, colours.fill, [footLeft, footRight, topRight, topLeft]);
   context.globalAlpha = 1;
 
   const progress = isGateFull(gate, pair.weapon) ? 1 : gate.hits / pair.hitsPerLevel;
-  context.fillStyle = isPenalty ? BONE : TEAL;
+  context.fillStyle = colours.bar;
   context.fillRect(footLeft.x, footLeft.y - unit * 0.07, width * progress, unit * 0.07);
 
-  context.strokeStyle = isPenalty ? '#b98d7c' : TEAL;
+  context.strokeStyle = colours.edge;
   context.lineWidth = Math.max(1.5, unit * 0.03);
   context.strokeRect(topLeft.x, topLeft.y, width, footLeft.y - topLeft.y);
 
-  context.fillStyle = BONE;
+  context.fillStyle = colours.text;
   context.textAlign = 'center';
   context.textBaseline = 'alphabetic';
-  context.font = `bold ${unit * 0.36}px Georgia, serif`;
-  context.fillText(amountText(gate.kind, amount), middle, footLeft.y - unit * 0.42);
-  context.font = `bold ${unit * 0.19}px Georgia, serif`;
-  // Squeezed if need be, so that a long name stays on its panel.
-  const name = upgradeName(gate.kind, amount, pair.weapon);
-  context.fillText(name, middle, footLeft.y - unit * 0.17, width * 0.94);
+  drawOffer(context, { middle, foot: footLeft.y, width, unit }, gate, pair);
 }
 
 /** Draws both halves of a pair. Called by renderer.ts in depth order. */

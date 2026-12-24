@@ -2,16 +2,43 @@
  * What gates hand out. The sizes and limits of the weapon upgrades belong to
  * each weapon (see weapons/); this file says when one is worth offering and what
  * taking it does, and holds health, which is the hero's own. gates.ts decides
- * which to offer and how big.
+ * which to offer.
+ *
+ * A run's progress is kept apart from any one weapon, as the gates it has taken
+ * (kind, level and curse, not amounts), so that another weapon can be given the
+ * same progress in its own sizes:
+ *
+ *     weapon's base stats + every gate taken, in order
+ *
+ * The stats held are always exactly that sum, so swapping away and back loses
+ * nothing and multiplies nothing. A weapon gate counts as one damage gate in that
+ * list (up to level 2 if shot): what staying and taking a damage gate would give.
  */
 import { WEAPONS, type UpgradeSizes, type WeaponKind, type WeaponStats } from './weapons';
 import type { WeaponStatKind } from './weapons';
 import { HERO_MAX_HEALTH, clamp } from './world';
 
+/** One weapon-upgrade gate as it was taken. */
+export interface TakenUpgrade {
+  kind: WeaponStatKind;
+  level: number;
+  isCursed: boolean;
+}
+
+/** The weapon a run holds, and what the run has gathered for its weapons. */
+export interface Arsenal {
+  kind: WeaponKind;
+  stats: WeaponStats;
+  /** Every weapon-upgrade gate taken, in order. */
+  taken: TakenUpgrade[];
+  /** The weapons whose special upgrade the run has; each keeps its own. */
+  specials: WeaponKind[];
+}
+
 /** The parts of a run that upgrades read and change. A `GameState` has them. */
 export interface UpgradableRun {
   hero: { health: number };
-  weapon: { kind: WeaponKind; stats: WeaponStats };
+  weapon: Arsenal;
 }
 
 export type UpgradeKind = WeaponStatKind | 'health';
@@ -36,6 +63,9 @@ const STAT_OF: Record<WeaponStatKind, keyof WeaponStats> = {
   pierce: 'pierce',
 };
 
+/** A cursed gate offers a penalty until it has been strengthened this far. */
+const CURSE_LIFTS_AT_LEVEL = 2;
+
 const HEALTH_SIZES: UpgradeSizes = { baseAmount: 15, amountPerLevel: 5, maxLevel: 4 };
 
 /** Health is not offered to a hero with more than this: it would be wasted. */
@@ -57,6 +87,26 @@ export function upgradeSizes(weapon: WeaponKind, kind: UpgradeKind): UpgradeSize
   return WEAPONS[weapon].upgrades[kind] ?? NO_SIZES;
 }
 
+/**
+ * What a gate of a kind at a level offers a weapon; negative while it is under a
+ * curse. Every level is an improvement: a penalty shrinks until the curse lifts,
+ * then turns into the full offer for that level (damage: -3, -2, +5, +6, +7).
+ */
+export function amountAtLevel(
+  weapon: WeaponKind,
+  kind: UpgradeKind,
+  level: number,
+  isCursed: boolean,
+): number {
+  const { baseAmount, amountPerLevel } = upgradeSizes(weapon, kind);
+  const gainedAmount = amountPerLevel * level;
+
+  if (isCursed && level < CURSE_LIFTS_AT_LEVEL) {
+    return -(baseAmount - gainedAmount);
+  }
+  return baseAmount + gainedAmount;
+}
+
 /** False when the run has no use for a kind: unsuited, or already at the limit. */
 export function isUseful(run: Readonly<UpgradableRun>, kind: UpgradeKind): boolean {
   if (kind === 'health') {
@@ -68,28 +118,72 @@ export function isUseful(run: Readonly<UpgradableRun>, kind: UpgradeKind): boole
 }
 
 /**
- * Changes the run by `amount`, which is negative for a cursed gate and, for fire
- * rate, a percentage of the present rate. A stat stays within its weapon's
- * limits, but a limit never moves it the other way: a penalty cannot raise a
- * stat that is already under the floor.
+ * Changes a weapon's stats by `amount`, which is negative for a cursed gate and,
+ * for fire rate, a percentage of the present rate. A stat stays within its
+ * weapon's limits, but a limit never moves it the other way: a penalty cannot
+ * raise a stat that is already under the floor.
  */
-export function applyUpgrade(run: UpgradableRun, kind: UpgradeKind, amount: number): void {
-  if (kind === 'health') {
-    run.hero.health = Math.min(HERO_MAX_HEALTH, run.hero.health + amount);
-    return;
-  }
-  const upgrade = WEAPONS[run.weapon.kind].upgrades[kind];
+function applyToStats(
+  weapon: WeaponKind,
+  stats: WeaponStats,
+  kind: WeaponStatKind,
+  amount: number,
+): void {
+  const upgrade = WEAPONS[weapon].upgrades[kind];
   if (!upgrade) {
     return;
   }
 
   const stat = STAT_OF[kind];
-  const current = run.weapon.stats[stat];
+  const current = stats[stat];
   const changed = kind === 'fireRate' ? current * (1 + amount / 100) : current + amount;
 
-  run.weapon.stats[stat] = clamp(
+  stats[stat] = clamp(
     changed,
     Math.min(current, upgrade.lowest),
     Math.max(current, upgrade.highest),
   );
+}
+
+/** Changes the run's health or held weapon by `amount` (see `applyToStats`). */
+export function applyUpgrade(run: UpgradableRun, kind: UpgradeKind, amount: number): void {
+  if (kind === 'health') {
+    run.hero.health = Math.min(HERO_MAX_HEALTH, run.hero.health + amount);
+    return;
+  }
+  applyToStats(run.weapon.kind, run.weapon.stats, kind, amount);
+}
+
+/**
+ * Takes an upgrade gate: applies it, and remembers a weapon's upgrade so that a
+ * later weapon gets it too. Called by gates.ts.
+ */
+export function takeUpgrade(
+  run: UpgradableRun,
+  kind: UpgradeKind,
+  level: number,
+  isCursed: boolean,
+): void {
+  applyUpgrade(run, kind, amountAtLevel(run.weapon.kind, kind, level, isCursed));
+  if (kind !== 'health') {
+    run.weapon.taken.push({ kind, level, isCursed });
+  }
+}
+
+/**
+ * Puts another weapon in the hero's hands, with the run's progress worked out in
+ * its sizes and limits, then gives it the weapon gate's own damage upgrade at the
+ * level the gate reached. Called by gates.ts.
+ */
+export function swapWeapon(run: UpgradableRun, weapon: WeaponKind, level: number): void {
+  const arsenal = run.weapon;
+  const stats = { ...WEAPONS[weapon].baseStats };
+
+  for (const taken of arsenal.taken) {
+    const amount = amountAtLevel(weapon, taken.kind, taken.level, taken.isCursed);
+    applyToStats(weapon, stats, taken.kind, amount);
+  }
+  arsenal.kind = weapon;
+  arsenal.stats = stats;
+  takeUpgrade(run, 'damage', level, false);
 }

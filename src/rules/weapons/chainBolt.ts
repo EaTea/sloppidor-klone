@@ -5,7 +5,7 @@
  *     H ----> A ~~> B ~~> C        each leap starts where the last one ended
  */
 import type { Demon } from '../demons';
-import { createRow, PLAIN_BOLT, type Shot, type Weapon } from './shared';
+import { caughtInEllipse, createRow, PLAIN_BOLT, type Shot, type Weapon } from './shared';
 
 /** Leaps after the first strike, before upgrades. */
 export const BASE_JUMPS = 2;
@@ -14,6 +14,8 @@ export const JUMP_REACH = 4;
 /** What one unit across the corridor counts as, in distance units. */
 const ACROSS_SCALE = 7;
 const CHAIN_GATE_STRENGTH = 1.8;
+/** How far across the burst after the last jump reaches (the special upgrade). */
+export const CHAIN_BURST_RADIUS = 0.45;
 
 /** How far apart two demons are, for a leap. */
 function leapLength(from: Readonly<Demon>, to: Readonly<Demon>): number {
@@ -51,7 +53,7 @@ export const CHAIN_BOLT: Weapon = {
   name: 'Chain bolt',
   baseStats: {
     damage: 10,
-    shotsPerSecond: 2.4,
+    shotsPerSecond: 2.6,
     shotsPerVolley: 1,
     pierce: 0,
     shotSpeed: 42,
@@ -85,4 +87,16 @@ export const CHAIN_BOLT: Weapon = {
       gateStrength: CHAIN_GATE_STRENGTH,
     })),
   shotBehaviour: { ...PLAIN_BOLT, alsoStruck: followChain },
+  special: {
+    name: 'Chain burst',
+    arm: (shot) => [{ ...shot, form: 'bursting', burstRadius: CHAIN_BURST_RADIUS }],
+    behaviours: {
+      bursting: {
+        ...PLAIN_BOLT,
+        alsoStruck: followChain,
+        burstAfterStrike: (shot, last, targets) =>
+          caughtInEllipse(last, shot.burstRadius!, targets),
+      },
+    },
+  },
 };

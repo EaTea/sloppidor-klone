@@ -1,7 +1,8 @@
 /**
  * The weapon the hero holds, each a different silhouette above the right
  * shoulder. Drawn by hero.ts in the hero's own units: (0, 0) is between the
- * feet, negative y is up, and the body's top is at about -2.5.
+ * feet, negative y is up, and the body's top is at about -2.5. Weapon gates
+ * show the same drawings, laid on their side.
  */
 import type { WeaponKind } from '../rules/weapons';
 import { BONE, FIRE, INK, TEAL } from './colours';
@@ -21,9 +22,15 @@ function bar(
 }
 
 const DRAWINGS: Record<WeaponKind, Drawing> = {
-  // A stock with a teal nose.
+  // A stock with a teal nose and the bow swept back from it.
   crossbow: (context, kick) => {
     bar(context, INK, [0.42, -2.35 + kick, 0.3, 1.4]);
+    context.strokeStyle = INK;
+    context.lineWidth = 0.18;
+    context.beginPath();
+    context.moveTo(0.07, -1.85 + kick);
+    context.quadraticCurveTo(0.57, -2.75 + kick, 1.07, -1.85 + kick);
+    context.stroke();
     bar(context, TEAL, [0.42, -2.45 + kick, 0.3, 0.18]);
   },
   // Short and wide, flaring into a broad mouth.
@@ -79,4 +86,35 @@ export function drawHeldWeapon(
   kick: number,
 ): void {
   DRAWINGS[weapon](context, kick);
+}
+
+/** The box each drawing fills, in the hero's units: left, top, width, height. */
+const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
+  crossbow: [0, -2.45, 1.14, 1.5],
+  scattergun: [0.1, -2.68, 1.45, 1.78],
+  lance: [0.32, -4.85, 0.7, 3.95],
+  fireFlask: [0.3, -3.1, 1.1, 2.2],
+  chainBolt: [0.25, -3.2, 0.95, 2.3],
+};
+
+/**
+ * Draws a weapon on its side, pointing right, as large as fits in a box centred
+ * on (x, y). Called by gates.ts for a weapon gate.
+ */
+export function drawWeaponIcon(
+  context: CanvasRenderingContext2D,
+  weapon: WeaponKind,
+  box: { x: number; y: number; width: number; height: number },
+): void {
+  const [left, top, width, height] = BOUNDS[weapon];
+  // On its side, the drawing's height runs across the box.
+  const size = Math.min(box.width / height, box.height / width);
+
+  context.save();
+  context.translate(box.x, box.y);
+  context.rotate(Math.PI / 2);
+  context.scale(size, size);
+  context.translate(-(left + width / 2), -(top + height / 2));
+  DRAWINGS[weapon](context, 0);
+  context.restore();
 }

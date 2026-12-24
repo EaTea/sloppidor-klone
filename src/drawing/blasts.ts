@@ -2,7 +2,7 @@
  * The marks left by bursts and jumps (made and aged by effects.ts). Each only
  * fades, never blinks, and under reduced motion a burst does not grow either.
  */
-import { BURST_STRETCH } from '../rules/weapons/fireFlask';
+import { BURST_STRETCH } from '../rules/weapons';
 import { ARC_SECONDS, BLAST_SECONDS, type Arc, type Blast } from './effects';
 import { BONE, FIRE, TEAL } from './colours';
 import { project, type View } from './projection';
