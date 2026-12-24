@@ -59,12 +59,19 @@ export function gateAt(pair: GatePair, x: number): Gate {
   return x < 0 ? pair.left : pair.right;
 }
 
-/** What a gate offers right now; negative while it is under a curse. */
+/**
+ * What a gate offers right now; negative while it is under a curse. Every level
+ * is an improvement: a penalty shrinks until the curse lifts, then turns into
+ * the full offer for that level (damage: -3, -2, +5, +6, +7).
+ */
 export function gateAmount(gate: Readonly<Gate>): number {
   const { baseAmount, amountPerLevel } = UPGRADES[gate.kind];
-  const size = baseAmount + amountPerLevel * gate.level;
+  const gainedAmount = amountPerLevel * gate.level;
 
-  return gate.isCursed && gate.level < CURSE_LIFTS_AT_LEVEL ? -size : size;
+  if (gate.isCursed && gate.level < CURSE_LIFTS_AT_LEVEL) {
+    return -(baseAmount - gainedAmount);
+  }
+  return baseAmount + gainedAmount;
 }
 
 /** True once a gate cannot be strengthened further, so shots go through it. */

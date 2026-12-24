@@ -209,12 +209,13 @@ describe('gate values', () => {
     expect(UPGRADES[kind].maxLevel).toBe(levels);
   });
 
-  it('keeps a cursed gate negative until it has gained two levels', () => {
-    const amounts = [0, 1, 2].map((level) =>
-      gateAmount(gate('damage', { level, isCursed: true })),
-    );
+  it.each([
+    ['damage', [-3, -2, 5]],
+    ['fireRate', [-12, -8, 20]],
+  ] as const)('a cursed %s gate improves with every level', (kind, expectedAmounts) => {
+    const amounts = [0, 1, 2].map((level) => gateAmount(gate(kind, { level, isCursed: true })));
 
-    expect(amounts).toEqual([-3, -4, 5]);
+    expect(amounts).toEqual(expectedAmounts);
   });
 });
 
