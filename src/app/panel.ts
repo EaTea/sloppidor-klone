@@ -1,0 +1,60 @@
+/**
+ * The panel over the game on the title, paused and game over screens. Plain
+ * HTML, so it is read by assistive technology. Styled in style.css, which shows
+ * and hides things by the `data-screen` attribute on the body.
+ */
+import type { Screen } from './flow';
+import type { PanelText } from './panelText';
+
+/** The id in index.html of each element used here or by flowListeners.ts. */
+const ELEMENT_IDS = {
+  panel: 'panel',
+  title: 'panel-title',
+  message: 'panel-message',
+  button: 'panel-button',
+  pauseButton: 'pause',
+} as const;
+
+/** The page elements of the panel, and the Pause button that opens it. */
+export type PanelElements = Record<keyof typeof ELEMENT_IDS, HTMLElement>;
+
+/** Finds the panel's elements. Called once by src/main.ts. */
+export function findPanelElements(page: Document): PanelElements {
+  const found = Object.entries(ELEMENT_IDS).map(([name, id]) => {
+    const element = page.getElementById(id);
+    if (!element) {
+      throw new Error(`index.html is missing the #${id} element.`);
+    }
+    return [name, element] as const;
+  });
+
+  return Object.fromEntries(found) as PanelElements;
+}
+
+/**
+ * Opens the screen's panel with its words and puts the focus on its button, so
+ * Enter or Space continues; or closes it, when `text` is null.
+ */
+export function showScreen(
+  elements: PanelElements,
+  screen: Screen,
+  text: PanelText | null,
+): void {
+  document.body.dataset['screen'] = screen;
+  elements.panel.hidden = text === null;
+  if (!text) {
+    // Leave nothing focused, or Space could press a button by accident.
+    (document.activeElement as HTMLElement | null)?.blur();
+    return;
+  }
+
+  elements.title.textContent = text.title;
+  elements.message.textContent = text.message;
+  elements.button.textContent = text.button;
+  // The dialog is named by the page's heading on the title screen.
+  elements.panel.setAttribute(
+    'aria-labelledby',
+    screen === 'title' ? 'page-title' : ELEMENT_IDS.title,
+  );
+  elements.button.focus({ preventScroll: true });
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
 import { createSeededRandom } from '../../src/rules/random';
 import { createWave, SECONDS_BETWEEN_WAVES, type Spawn } from '../../src/rules/waves';
-import { FAR_DISTANCE, TICK_SECONDS } from '../../src/rules/world';
+import { FAR_DISTANCE, HERO_MAX_HEALTH, TICK_SECONDS } from '../../src/rules/world';
 
 /** The schedules of the first `count` waves of a seed. */
 function waves(seed: number, count: number): Spawn[][] {
@@ -13,9 +13,10 @@ function waves(seed: number, count: number): Spawn[][] {
   );
 }
 
-/** Runs a game for a time, steering to `targetX`. */
+/** Runs a game for a time, steering to `targetX`, with a hero who cannot fall. */
 function run(state: GameState, seconds: number, targetX = 0, step = TICK_SECONDS): void {
   for (let count = 0; count < Math.round(seconds / step); count += 1) {
+    state.hero.health = HERO_MAX_HEALTH;
     advanceGame(state, { targetX }, step);
   }
 }

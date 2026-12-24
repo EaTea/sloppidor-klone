@@ -15,6 +15,8 @@ import {
 export interface InputSurroundings {
   heroX: () => number;
   heroLine: () => HeroLineOnScreen;
+  /** False while a panel is open: nothing then steers. */
+  isSteering: () => boolean;
 }
 
 /**
@@ -28,7 +30,7 @@ export function listenForInput(
 ): void {
   window.addEventListener('keydown', (event) => {
     // Leave browser shortcuts such as Ctrl+D or Alt+Left alone.
-    if (event.ctrlKey || event.metaKey || event.altKey) {
+    if (!surroundings.isSteering() || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
     if (pressKey(state, event.key)) {
@@ -39,7 +41,7 @@ export function listenForInput(
   window.addEventListener('blur', () => releaseEverything(state));
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'mouse') {
+    if (surroundings.isSteering() && event.pointerType !== 'mouse') {
       startDrag(state, event.pointerId, event.clientX, surroundings.heroX());
       // Keep hearing this finger even if it slides off the canvas.
       canvas.setPointerCapture(event.pointerId);
@@ -47,6 +49,9 @@ export function listenForInput(
   });
 
   canvas.addEventListener('pointermove', (event) => {
+    if (!surroundings.isSteering()) {
+      return;
+    }
     if (event.pointerType === 'mouse') {
       moveMouse(state, event.clientX, surroundings.heroLine());
     } else {

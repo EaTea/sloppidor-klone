@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createEffects, MAX_PARTICLES, shakeOffset, updateEffects } from '../../src/drawing/effects';
+import {
+  createEffects,
+  hurtFlashAlpha,
+  MAX_PARTICLES,
+  shakeOffset,
+  updateEffects,
+} from '../../src/drawing/effects';
 import type { DemonKind } from '../../src/rules/demons';
 import type { GameEvent } from '../../src/rules/game';
 import { createSeededRandom } from '../../src/rules/random';
@@ -58,6 +64,17 @@ describe('demon effects', () => {
     expect(shakeOffset(effects, false)).toEqual({ x: strength, y: strength });
     updateEffects(effects, [], 1);
     expect(shakeOffset(effects, false)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('flashes pale when the hero is hurt, gently under reduced motion, then fades', () => {
+    const effects = createEffects(() => 1);
+    updateEffects(effects, [BREAKTHROUGH], 1 / 60);
+
+    expect(hurtFlashAlpha(effects, false)).toBeCloseTo(0.35, 10);
+    expect(hurtFlashAlpha(effects, true)).toBeCloseTo(0.1, 10);
+
+    updateEffects(effects, [], 0.5);
+    expect(hurtFlashAlpha(effects, false)).toBe(0);
   });
 
   it('does not shake under reduced motion', () => {

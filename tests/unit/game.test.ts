@@ -79,6 +79,7 @@ describe('automatic fire', () => {
   it('does not drift over ten minutes', () => {
     const state = newGame();
     state.nextGateSeconds = Infinity; // gates would change the rate
+    state.nextWaveSeconds = Infinity; // demons would end the run
     const events = run(state, 0, 600).filter((event) => event.type === 'shotFired');
 
     expect(Math.abs(events.length - 600 * 4.5)).toBeLessThanOrEqual(1);

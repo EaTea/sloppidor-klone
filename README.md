@@ -3,8 +3,9 @@
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
 scrolling corridor, firing a crossbow automatically at waves of grunts, runners
-and brutes that get harder, and takes upgrade gates on the way. There is no
-losing yet: a demon that gets past only shakes the screen.
+and brutes that get harder, and takes upgrade gates on the way. A demon that
+reaches the hero costs health; at none left the run is over. Runs have no end
+otherwise yet.
 
 ## Gates
 
@@ -15,6 +16,12 @@ Some later gates start as a penalty (dark, with a minus sign) and turn good once
 strengthened twice.
 
 ## Controls
+
+A run starts from the title panel. A panel's button has the focus, so Enter or
+Space continues.
+
+- **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
+  window or tab pauses too.
 
 - **Keyboard:** left and right arrows, or A and D.
 - **Mouse:** the hero heads for the pointer.
@@ -40,7 +47,8 @@ npm run dev
 Then open the address it prints.
 
 Each visit plays different waves and gates. Add `?seed=` and a whole number to the
-address (for example `?seed=123`) to get the same ones every time.
+address (for example `?seed=123`) to get the same ones every time, including
+after **Run again**.
 
 ## Build
 
@@ -66,6 +74,9 @@ npm run typecheck
 ```sh
 npm test
 ```
+
+One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
+and checks that a typical run lasts 3 to 8 minutes. It takes a few seconds.
 
 ## End-to-end tests
 
@@ -100,11 +111,12 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 ```
 index.html        the page
 src/main.ts       entry point: connects input, rules and drawing
+src/app/          title, playing, paused and game over, and their panel
 src/rules/        game rules (weapons, demons, waves, gates, hits): no DOM access
 src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
-src/hud.ts        counters and weapon stats, as HTML over the canvas
+src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/seed.ts       reads the seed from the page address
 src/testView.ts   data attributes on the canvas, for the end-to-end tests
 tests/unit/       Vitest

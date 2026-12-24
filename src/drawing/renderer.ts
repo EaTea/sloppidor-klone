@@ -1,10 +1,11 @@
 /** Puts one frame of the game on the canvas. */
 import type { GameState } from '../rules/game';
 import { computeCanvasSize } from './canvasSize';
+import { BONE } from './colours';
 import { drawCorridor, SCROLL_SPEED } from './corridor';
 import { drawDemon } from './demons';
 import { farToNear } from './depthOrder';
-import { shakeOffset, type Effects } from './effects';
+import { hurtFlashAlpha, shakeOffset, type Effects } from './effects';
 import { drawGatePair } from './gates';
 import { drawHero } from './hero';
 import { drawNotes } from './notes';
@@ -40,7 +41,7 @@ function fitCanvas(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D)
  */
 export function createRenderer(
   canvas: HTMLCanvasElement,
-): (state: GameState, effects: Effects) => void {
+): (state: GameState, effects: Effects, isFrozen: boolean) => void {
   const context = canvas.getContext('2d');
   if (!context) {
     throw new Error('This browser cannot draw on a 2D canvas.');
@@ -51,14 +52,16 @@ export function createRenderer(
 
   /**
    * Draws back to front: corridor, demons and gates by distance, shots, the hero
-   * nearest the eye, particles, and notes over everything, which do not shake.
+   * nearest the eye, particles, then notes and the hurt flash over everything,
+   * which do not shake. A frozen (paused) picture does not shake either, or it
+   * would jitter on the spot.
    */
-  return (state, effects) => {
+  return (state, effects, isFrozen) => {
     fitCanvas(canvas, context);
     const view = viewOfCanvas(canvas);
     const calm = reducedMotion.matches;
 
-    const shake = shakeOffset(effects, calm);
+    const shake = shakeOffset(effects, calm || isFrozen);
 
     context.translate(shake.x, shake.y);
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED);
@@ -80,5 +83,10 @@ export function createRenderer(
     drawParticles(context, view, effects.particles);
     context.translate(-shake.x, -shake.y);
     drawNotes(context, view, effects.notes, calm);
+
+    context.globalAlpha = hurtFlashAlpha(effects, calm);
+    context.fillStyle = BONE;
+    context.fillRect(0, 0, view.width, view.height);
+    context.globalAlpha = 1;
   };
 }

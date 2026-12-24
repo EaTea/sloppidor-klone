@@ -19,6 +19,11 @@ const BRUTE_KILL_SHAKE = 7;
 const BREAKTHROUGH_SHAKE = 10;
 const SHAKE_FADE_PER_SECOND = 30;
 
+/** How much of the hurt flash goes each second, and how pale it gets. */
+const HURT_FADE_PER_SECOND = 2.5;
+const HURT_FLASH_ALPHA = 0.35;
+const CALM_HURT_FLASH_ALPHA = 0.1;
+
 /** How long the words naming a taken upgrade stay up. */
 export const NOTE_SECONDS = 1.2;
 
@@ -56,6 +61,8 @@ export interface Effects {
   recoil: number;
   /** How hard the picture shakes, in CSS pixels. */
   shake: number;
+  /** 1 just after the hero is hurt, fading to 0. */
+  hurt: number;
   /** Seconds of hit flash left, by demon id. */
   flashes: Map<number, number>;
   particles: Particle[];
@@ -65,7 +72,7 @@ export interface Effects {
 
 /** No effects showing. */
 export function createEffects(random: RandomSource): Effects {
-  return { recoil: 0, shake: 0, flashes: new Map(), particles: [], notes: [], random };
+  return { recoil: 0, shake: 0, hurt: 0, flashes: new Map(), particles: [], notes: [], random };
 }
 
 /** A number somewhere from `lowest` to `highest`. */
@@ -96,10 +103,11 @@ function burst(
   }
 }
 
-/** Fades the flashes, shake, recoil and notes, and moves the particles on. */
+/** Fades the flashes, shake, recoil, hurt and notes, and moves the particles on. */
 function ageEffects(effects: Effects, secondsPassed: number): void {
   effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
   effects.shake = Math.max(0, effects.shake - secondsPassed * SHAKE_FADE_PER_SECOND);
+  effects.hurt = Math.max(0, effects.hurt - secondsPassed * HURT_FADE_PER_SECOND);
 
   for (const [demonId, secondsLeft] of effects.flashes) {
     if (secondsLeft <= secondsPassed) {
@@ -152,6 +160,7 @@ export function updateEffects(
         break;
       case 'demonReachedHero':
         effects.shake = BREAKTHROUGH_SHAKE;
+        effects.hurt = 1;
         break;
       case 'gateLevelledUp':
         burst(effects, event, 8, TEAL);
@@ -180,4 +189,13 @@ export function shakeOffset(effects: Effects, calm: boolean): { x: number; y: nu
     x: between(effects.random, -effects.shake, effects.shake),
     y: between(effects.random, -effects.shake, effects.shake),
   };
+}
+
+/**
+ * How opaque to draw the pale wash over the picture after the hero is hurt.
+ * Much gentler for people who ask for less motion (`calm`). Called by
+ * renderer.ts.
+ */
+export function hurtFlashAlpha(effects: Effects, calm: boolean): number {
+  return effects.hurt * (calm ? CALM_HURT_FLASH_ALPHA : HURT_FLASH_ALPHA);
 }

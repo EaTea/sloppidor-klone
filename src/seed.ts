@@ -13,3 +13,11 @@ export function parseSeed(query: string): number | null {
 
   return text !== null && /^\d+$/.test(text) ? Number(text) >>> 0 : null;
 }
+
+/**
+ * The seed for a new run: the one in the address, so that every run of the
+ * visit repeats it, or else a fresh one from `random`. Called by src/main.ts.
+ */
+export function chooseSeed(query: string, random: () => number): number {
+  return parseSeed(query) ?? Math.floor(random() * 2 ** 32);
+}

@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: approved; milestone 1 in progress
+Status: approved; milestone 1 ready for review
 
 ## What we are building
 
@@ -48,7 +48,7 @@ is a behaviour change.
 - [x] Hero movement and automatic fire
 - [x] Three demon types and waves that get harder
 - [x] Upgrade gates, including shooting a gate to strengthen it
-- [ ] Health, game over, restart and pause
+- [x] Health, game over, restart and pause
 - **Open PR: a complete, endless game with simple shapes**
 
 ### 2. Weapons and loadouts

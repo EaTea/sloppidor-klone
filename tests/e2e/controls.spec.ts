@@ -1,33 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { expectHeroAt, startRun } from './helpers';
 
 /**
  * These play the built page through real input and watch the canvas's
  * `data-hero-x` and `data-shots-fired` attributes (see src/testView.ts).
  */
 
-/**
- * Opens the game and waits until it is running with the hero in the middle.
- *
- * Headless Chromium sometimes reports a mouse at the top left corner while the
- * page loads, which sends the hero left. Putting the mouse in the middle first
- * gives every test the same starting point.
- */
-async function openGame(page: Page): Promise<void> {
-  await page.goto('./');
-  await expect(page.locator('canvas')).toHaveAttribute('data-hero-x', /./);
-
-  const { width, height } = page.viewportSize()!;
-  await page.mouse.move(width / 2, height / 2);
-  await expectHeroAt(page, '0.00');
-}
-
-/** Waits for the hero to reach a position. */
-async function expectHeroAt(page: Page, x: string): Promise<void> {
-  await expect(page.locator('canvas')).toHaveAttribute('data-hero-x', x);
-}
-
 test('the hero fires without being asked', async ({ page }) => {
-  await openGame(page);
+  await startRun(page);
 
   await expect
     .poll(async () => Number(await page.locator('canvas').getAttribute('data-shots-fired')))
@@ -38,7 +18,7 @@ test.describe('keyboard and mouse', () => {
   test.skip(({ isMobile }) => isMobile, 'desktop controls');
 
   test('arrow keys and A/D steer the hero to each wall', async ({ page }) => {
-    await openGame(page);
+    await startRun(page);
 
     for (const [key, wall] of [
       ['ArrowRight', '0.90'],
@@ -55,11 +35,13 @@ test.describe('keyboard and mouse', () => {
   });
 
   test('losing focus lets go of held keys', async ({ page }) => {
-    await openGame(page);
+    await startRun(page);
     await page.keyboard.down('ArrowRight');
     await expectHeroAt(page, '0.90');
 
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+
+    await page.getByRole('button', { name: 'Carry on' }).press('Enter');
 
     // Were the right arrow still held, the two would cancel and nothing move.
     await page.keyboard.down('ArrowLeft');
@@ -67,7 +49,7 @@ test.describe('keyboard and mouse', () => {
   });
 
   test('the hero heads for the mouse pointer', async ({ page }) => {
-    await openGame(page);
+    await startRun(page);
     const { width, height } = page.viewportSize()!;
 
     await page.mouse.move(width - 1, height / 2);
@@ -85,7 +67,7 @@ test.describe('touch', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone controls');
 
   test('dragging anywhere moves the hero by the distance dragged', async ({ page }) => {
-    await openGame(page);
+    await startRun(page);
     // Playwright can only tap, so drags are sent through Chromium itself.
     const browser = await page.context().newCDPSession(page);
 

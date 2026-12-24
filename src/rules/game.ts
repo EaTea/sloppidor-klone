@@ -55,8 +55,11 @@ export interface GameState {
     x: number;
     /** Where the hero is heading; drawing leans the hero towards it. */
     targetX: number;
+    /** From HERO_MAX_HEALTH down to 0, never below. */
     health: number;
   };
+  /** True once the health has reached 0; nothing moves from then on. */
+  isOver: boolean;
   weapon: {
     kind: WeaponKind;
     /** This run's own stats, which upgrades may change. */
@@ -91,12 +94,13 @@ export interface GameState {
 /**
  * Starts a new run: hero in the middle, weapon ready to fire at once, no demons
  * or gates yet. The same seed gives the same waves and gates. Called by the
- * entry point, and later by restart.
+ * entry point, once for each run.
  */
 export function createGame(seed: number, weaponKind: WeaponKind = 'crossbow'): GameState {
   return {
     elapsedSeconds: 0,
     hero: { x: 0, targetX: 0, health: HERO_MAX_HEALTH },
+    isOver: false,
     weapon: { kind: weaponKind, stats: { ...WEAPONS[weaponKind].baseStats } },
     fireCooldownSeconds: 0,
     shots: [],
@@ -208,15 +212,34 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
 }
 
 /**
+ * Takes the hurt of every demon that got through this step off the hero's
+ * health, and ends the run, reporting it, if none is left.
+ */
+function hurtHero(state: GameState, events: GameEvent[]): void {
+  for (const event of events) {
+    if (event.type === 'demonReachedHero') {
+      state.hero.health = Math.max(0, state.hero.health - event.hurt);
+    }
+  }
+
+  if (state.hero.health <= 0) {
+    state.isOver = true;
+    events.push({ type: 'runEnded' });
+  }
+}
+
+/**
  * Moves the run forward by one step (normally TICK_SECONDS) and returns what
- * happened. Changes `state` in place. Later steps add damage here, as its own
- * function beside those above.
+ * happened. Changes `state` in place. Once the run is over it does nothing.
  *
  * Order matters: the hero moves first so new shots leave from where the hero
  * now is; demons and gates move before shots are tested against them; shots move
  * before demons are removed and gates taken, so a demon killed on arrival does
  * no harm and a last hit still counts; old shots move before firing so new ones
  * start at the hero; and a gate is taken before firing so it counts at once.
+ *
+ * A fatal hit is final: the hero is hurt before gates are taken, and the run
+ * ends there, so a health gate arriving in the same step cannot undo it.
  */
 export function advanceGame(
   state: GameState,
@@ -224,6 +247,9 @@ export function advanceGame(
   secondsPassed: number,
 ): GameEvent[] {
   const events: GameEvent[] = [];
+  if (state.isOver) {
+    return events;
+  }
 
   state.elapsedSeconds += secondsPassed;
   moveHero(state, input, secondsPassed);
@@ -235,6 +261,10 @@ export function advanceGame(
   moveShots(state, secondsPassed, events);
   state.kills += events.filter((event) => event.type === 'demonKilled').length;
   state.demons = removeFinishedDemons(state.demons, events);
+  hurtHero(state, events);
+  if (state.isOver) {
+    return events;
+  }
   state.gates = takeArrivedGates(state.gates, state, state.hero.x, events);
   fireWeapon(state, secondsPassed, events);
 

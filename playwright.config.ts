@@ -6,6 +6,8 @@ const PREVIEW_URL = `http://localhost:${PREVIEW_PORT}/`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Every test has its own page, so they can all run side by side.
+  fullyParallel: true,
 
   use: {
     baseURL: PREVIEW_URL,

@@ -1,3 +1,8 @@
+:root {
+  /* Fonts every system has; nothing is downloaded. */
+  --font: Georgia, 'Times New Roman', serif;
+}
+
 html,
 body {
   margin: 0;
@@ -21,28 +26,19 @@ canvas {
   touch-action: none;
 }
 
-/* The title is small and at the very top, clear of where the game is played. */
-h1 {
-  position: relative;
-  margin: 0;
-  padding: 0.5rem;
-  color: #f3e6d0;
-  font-family: Georgia, serif;
-  font-size: 1rem;
-  text-align: center;
-  /* Clicks and fingers go through to the canvas underneath. */
-  pointer-events: none;
-}
-
-/* Kills in the top left corner and wave in the top right, either side of the title. */
+/* The top of the screen: health, then kills over wave, then Pause. */
 .hud {
   position: fixed;
   inset: 0 0 auto;
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 42rem;
+  margin: auto;
   padding: 0.5rem 0.75rem;
   color: #f3e6d0;
-  font-family: Georgia, serif;
+  font-family: var(--font);
   font-size: 1rem;
   font-weight: bold;
   /* A dark edge keeps the words readable over the glow and pale effects. */
@@ -54,22 +50,138 @@ h1 {
   margin: 0;
 }
 
-/* The weapon's numbers along the bottom, wrapping onto two lines on a phone. */
+.life {
+  flex: 1;
+  max-width: 15rem;
+}
+
+.life-track {
+  height: 0.75rem;
+  background: #1c0509;
+  border: 2px solid #f6e7cf;
+}
+
+#health-bar {
+  width: 100%;
+  height: 100%;
+  background: #f6e7cf;
+}
+
+.counts {
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.9rem;
+  border: 0;
+  background: #f6e7cf;
+  color: #1c0509;
+  font: bold 1rem var(--font);
+  cursor: pointer;
+  /* No double-tap zoom, so taps act at once. */
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+/* The panel's button is focused by script, which some browsers would not show. */
+#panel button:focus {
+  outline: 3px solid #3fd0b4;
+  outline-offset: 3px;
+}
+
+#pause {
+  pointer-events: auto;
+}
+
+/* Kept in place while unused, so the health bar does not change width. */
+body:not([data-screen='playing']) #pause {
+  visibility: hidden;
+}
+
+/* The weapon's numbers along the bottom, on one line even on a small phone. */
 .stats {
   position: fixed;
   inset: auto 0 0;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 0.1rem 1.25rem;
-  padding: 0.5rem 0.75rem;
+  gap: 1rem;
+  padding: 0.5rem;
   color: #f3e6d0;
-  font-family: Georgia, serif;
+  font-family: var(--font);
   font-size: 1rem;
+  white-space: nowrap;
   text-shadow: 0 0 4px #1c0509, 0 1px 2px #1c0509;
   pointer-events: none;
 }
 
 .stats p {
   margin: 0;
+}
+
+/* Dims the game and holds the panel in the middle. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* `safe` keeps the top reachable if a very short window cannot fit it all. */
+  justify-content: safe center;
+  overflow: auto;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  background: #1c0509c7;
+  color: #f6e7cf;
+  font-family: var(--font);
+  text-align: center;
+}
+
+body[data-screen='playing'] .overlay {
+  background: none;
+  pointer-events: none;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2.5rem, 11vw, 4.5rem);
+  line-height: 1;
+}
+
+/*
+ * Only the title screen shows the heading, but it stays in the page for screen
+ * readers on the others.
+ */
+body:not([data-screen='title']) h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 2.25rem;
+}
+
+#panel h2:empty {
+  display: none;
+}
+
+#panel p {
+  max-width: 24rem;
+  margin: 0 auto 1.5rem;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+#panel button {
+  min-height: 48px;
+  padding: 0.4rem 1.75rem;
+  font-size: 1.25rem;
 }

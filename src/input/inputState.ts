@@ -56,6 +56,15 @@ export function releaseEverything(state: InputState): void {
   state.drag = null;
 }
 
+/**
+ * Back to how a new run starts: nothing held, heading for the middle. Stops a
+ * run from inheriting where the last one was steering.
+ */
+export function resetInput(state: InputState): void {
+  releaseEverything(state);
+  state.targetX = 0;
+}
+
 /** The mouse moved: head for the pointer. */
 export function moveMouse(state: InputState, pointerX: number, line: HeroLineOnScreen): void {
   state.targetX = targetFromMouse(pointerX, line);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startRun } from './helpers';
 
 /**
  * With seed 1 the first pair of gates offers damage on the left and shots on
@@ -9,10 +10,7 @@ for (const { side, pointerAt, heroX, taken, untouched } of [
   { side: 'right', pointerAt: 1, heroX: '0.90', taken: '#shots-at-once', untouched: '#damage' },
 ]) {
   test(`taking the first gate on the ${side} changes the stats shown`, async ({ page }) => {
-    await page.goto('./?seed=1');
-    // Steer only once the game is running, so a stray mouse report made while
-    // loading cannot undo it (see controls.spec.ts).
-    await expect(page.locator('canvas')).toHaveAttribute('data-hero-x', /./);
+    await startRun(page, '?seed=1');
     const stat = page.locator(taken);
     const before = await stat.textContent();
     const untouchedBefore = await page.locator(untouched).textContent();

@@ -14,6 +14,7 @@ import {
   readInput,
   releaseEverything,
   releaseKey,
+  resetInput,
   startDrag,
 } from '../../src/input/inputState';
 
@@ -102,6 +103,18 @@ describe('input state', () => {
     expect(state.targetX).toBeCloseTo(0.5);
 
     endDrag(state, 2);
+    expect(state.drag).toBeNull();
+  });
+
+  it('forgets the target of the last run when reset', () => {
+    const state = createInputState();
+    pressKey(state, 'ArrowRight');
+    startDrag(state, 1, 100, 0);
+    moveMouse(state, 600, line);
+
+    resetInput(state);
+
+    expect(readInput(state, 0).targetX).toBe(0);
     expect(state.drag).toBeNull();
   });
 });

@@ -12,7 +12,7 @@ import { createSeededRandom } from '../../src/rules/random';
 import { UPGRADES, type UpgradeKind } from '../../src/rules/upgrades';
 import type { Spawn } from '../../src/rules/waves';
 import type { Shot } from '../../src/rules/weapons';
-import { FAR_DISTANCE, TICK_SECONDS } from '../../src/rules/world';
+import { FAR_DISTANCE, HERO_MAX_HEALTH, TICK_SECONDS } from '../../src/rules/world';
 
 /** A run with no waves, gates or new shots, so a test controls everything in it. */
 function emptyRun(): GameState {
@@ -379,6 +379,8 @@ describe('gates and waves', () => {
     const seen = new Set<Spawn>();
 
     for (let count = 0; count < 60 * 60; count += 1) {
+      // Kept alive, so that the run does not end before the minute is up.
+      state.hero.health = HERO_MAX_HEALTH;
       advanceGame(state, { targetX: 0 }, TICK_SECONDS);
       state.pendingSpawns.forEach((spawn) => seen.add(spawn));
     }
