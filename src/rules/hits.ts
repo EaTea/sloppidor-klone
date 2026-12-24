@@ -45,10 +45,17 @@ function isInStretch(distance: number, shot: Shot, fromDistance: number): boolea
 }
 
 /** True if a demon the shot can still hit lies in its path. */
-function isInPath(demon: Demon, shot: Shot, fromDistance: number): boolean {
+function isInPath(
+  demon: Demon,
+  shot: Shot,
+  behaviour: ShotBehaviour,
+  fromDistance: number,
+): boolean {
+  const reach = DEMONS[demon.kind].radius + HIT_MARGIN + (behaviour.contactMargin ?? 0);
+
   return (
     canBeHit(demon, shot) &&
-    Math.abs(demon.x - shot.x) <= DEMONS[demon.kind].radius + HIT_MARGIN &&
+    Math.abs(demon.x - shot.x) <= reach &&
     isInStretch(demon.distance, shot, fromDistance)
   );
 }
@@ -189,7 +196,7 @@ function resolveShotHits(
   events: GameEvent[],
   spawned: Shot[],
 ): boolean {
-  const inPath = demons.filter((demon) => isInPath(demon, shot, fromDistance));
+  const inPath = demons.filter((demon) => isInPath(demon, shot, behaviour, fromDistance));
   const demonObstacles: Obstacle[] = inPath.map((demon) => ({
     distance: demon.distance,
     strike: () => strikeDemon(shot, behaviour, demon, demons, gates, events, spawned),

@@ -112,6 +112,8 @@ export interface ShotBehaviour {
   shotsOnStrike?: (shot: Readonly<Shot>, struck: Readonly<Demon>) => Shot[];
   /** New shots made when the shot ends, after `struckOnEnd`. */
   shotsOnEnd?: (shot: Readonly<Shot>) => Shot[];
+  /** Extra sideways reach for a shot wider than a bolt, so that it hits what it touches. */
+  contactMargin?: number;
   /** How far a demon struck in the path, and not killed, is pushed back. */
   pushBack?: number;
   /**

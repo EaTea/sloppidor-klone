@@ -51,8 +51,9 @@ upgrade that is never a penalty. Taking one swaps your weapon:
 - Your progress comes with you. Every weapon upgrade gate you have taken is
   applied again to the new weapon, in its own sizes and limits. An upgrade it
   cannot use (pierce, for the lance) waits for a weapon that can.
-- The new weapon also brings a damage and a fire rate upgrade, which count like
-  gates you took and stay with you. Shoot the gate to make them bigger, twice at
+- The new weapon also brings a damage and a fire rate upgrade (or twice the damage,
+  if it already fires as fast as it can), which count like gates you took and stay
+  with you. Shoot the gate to make them bigger, twice at
   most.
 - Because of this, swapping away and back gives what staying and taking those
   would have: nothing is lost and nothing multiplies.

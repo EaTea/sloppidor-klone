@@ -33,12 +33,19 @@ const BURST_RADIUS_PER_UPGRADE = 0.07;
 /** How long burning ground lasts (the special upgrade). */
 export const BURNING_SECONDS = 1;
 const FLASK_GATE_STRENGTH = 3.5;
+/** Half a flask's width beyond a bolt's: one that brushes a demon goes off. */
+const FLASK_CONTACT_MARGIN = 0.05;
 
-/** One flask for each of the volley's shots, side by side inside the walls. */
+/**
+ * One flask for each of the volley's shots, side by side. Near a wall the whole
+ * row moves inwards, so that the flasks keep apart.
+ */
 function createFlasks(...[stats, heroX]: Parameters<Weapon['createVolley']>): Shot[] {
-  return createRow('fireFlask', stats, heroX, FLASK_SPACING).map((flask) => ({
+  const farthestMiddle = HERO_MAX_X - ((stats.shotsPerVolley - 1) / 2) * FLASK_SPACING;
+  const middleX = clamp(heroX, -farthestMiddle, farthestMiddle);
+
+  return createRow('fireFlask', stats, middleX, FLASK_SPACING).map((flask) => ({
     ...flask,
-    x: clamp(flask.x, -HERO_MAX_X, HERO_MAX_X),
     piercesLeft: 0,
     endDistance: FLASK_RANGE,
     burstRadius: BASE_BURST_RADIUS + BURST_RADIUS_PER_UPGRADE * stats.pierce,
@@ -56,6 +63,7 @@ const FLASK_FLIGHT: ShotBehaviour = {
   move: flyToEnd,
   hasExpired: hasReachedEnd,
   struckOnEnd: caughtInBurst,
+  contactMargin: FLASK_CONTACT_MARGIN,
 };
 
 /**

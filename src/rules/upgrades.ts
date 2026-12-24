@@ -12,7 +12,8 @@
  *
  * The stats held are always exactly that sum, so swapping away and back loses
  * nothing and multiplies nothing. A weapon gate adds two gates to that list, one of
- * damage and one of fire rate (each up to level 2 if shot). One alone was too
+ * damage and one of fire rate, or a second of damage if the new weapon already
+ * fires as fast as it can (each up to level 2 if shot). One alone was too
  * little: a new weapon has to make up for the upgrades that were picked to suit
  * the old one, and for its special, so refusing every swap was the best play.
  */
@@ -177,21 +178,43 @@ export function takeUpgrade(
   }
 }
 
-/**
- * Puts another weapon in the hero's hands, with the run's progress worked out in
- * its sizes and limits, then gives it the weapon gate's own damage and fire rate
- * upgrades at the level the gate reached. Called by gates.ts.
- */
-export function swapWeapon(run: UpgradableRun, weapon: WeaponKind, level: number): void {
-  const arsenal = run.weapon;
+/** What a weapon's stats come to with the given gates taken, in its own sizes. */
+function statsAfter(taken: readonly TakenUpgrade[], weapon: WeaponKind): WeaponStats {
   const stats = { ...WEAPONS[weapon].baseStats };
 
-  for (const taken of arsenal.taken) {
-    const amount = amountAtLevel(weapon, taken.kind, taken.level, taken.isCursed);
-    applyToStats(weapon, stats, taken.kind, amount);
+  for (const { kind, level, isCursed } of taken) {
+    applyToStats(weapon, stats, kind, amountAtLevel(weapon, kind, level, isCursed));
   }
-  arsenal.kind = weapon;
-  arsenal.stats = stats;
+  return stats;
+}
+
+/** The upgrade a weapon gate brings besides damage: see the top of this file. */
+export type SecondBonus = 'fireRate' | 'damage';
+
+/**
+ * Which second upgrade is of use to a weapon that this run would swap to. Called
+ * by gates.ts when it makes a weapon gate, so that the gate can say so.
+ */
+export function chooseSecondBonus(run: Readonly<UpgradableRun>, weapon: WeaponKind): SecondBonus {
+  const { shotsPerSecond } = statsAfter(run.weapon.taken, weapon);
+  const { fireRate } = WEAPONS[weapon].upgrades;
+
+  return fireRate && shotsPerSecond < fireRate.highest ? 'fireRate' : 'damage';
+}
+
+/**
+ * Puts another weapon in the hero's hands, with the run's progress worked out in
+ * its sizes and limits, then gives it the weapon gate's own two upgrades at the
+ * level the gate reached. Called by gates.ts.
+ */
+export function swapWeapon(
+  run: UpgradableRun,
+  weapon: WeaponKind,
+  level: number,
+  secondBonus: SecondBonus = 'fireRate',
+): void {
+  run.weapon.stats = statsAfter(run.weapon.taken, weapon);
+  run.weapon.kind = weapon;
   takeUpgrade(run, 'damage', level, false);
-  takeUpgrade(run, 'fireRate', level, false);
+  takeUpgrade(run, secondBonus, level, false);
 }

@@ -15,7 +15,7 @@ import {
   type WeaponGate,
 } from '../../src/rules/gates';
 import { createSeededRandom, type RandomSource } from '../../src/rules/random';
-import { swapWeapon, takeUpgrade, UPGRADE_KINDS, type UpgradeKind } from '../../src/rules/upgrades';
+import { chooseSecondBonus, swapWeapon, takeUpgrade, UPGRADE_KINDS, type UpgradeKind } from '../../src/rules/upgrades';
 import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
 import { TICK_SECONDS } from '../../src/rules/world';
 
@@ -47,7 +47,7 @@ function weaponPair(run: GameState, weapon: WeaponKind, level = 0): GatePair {
   return {
     distance: 0,
     hitsPerLevel: 2,
-    left: { kind: 'weapon', weapon, level, hits: 0, isCursed: false },
+    left: { kind: 'weapon', weapon, secondBonus: 'fireRate', level, hits: 0, isCursed: false },
     right: { kind: 'damage', level: 0, hits: 0, isCursed: false },
     weapon: run.weapon.kind,
   };
@@ -200,6 +200,22 @@ describe('swapping weapons', () => {
       { type: 'gateTaken', kind: 'weapon', weapon: 'lance', amount: 13, x: -0.5 },
     ]);
     expect(offerText(events[0] as Extract<GameEvent, { type: 'gateTaken' }>)).toBe('Lance +13 damage');
+  });
+
+  it('brings damage twice, and says so, when the weapon cannot fire any faster', () => {
+    const run = createGame(1);
+    expect(chooseSecondBonus(run, 'lance')).toBe('fireRate');
+    for (let taken = 0; taken < 12; taken += 1) {
+      takeUpgrade(run, 'fireRate', 2, false);
+    }
+    expect(chooseSecondBonus(run, 'lance')).toBe('damage');
+
+    const pair = weaponPair(run, 'lance');
+    (pair.left as WeaponGate).secondBonus = 'damage';
+    expect(gateAmount(pair.left, 'crossbow')).toBe(18);
+    takeArrivedGates([pair], run, -0.5, []);
+
+    expect(run.weapon.stats.damage).toBe(40 + 18);
   });
 
   it('leaves shots in flight as the weapon that fired them', () => {

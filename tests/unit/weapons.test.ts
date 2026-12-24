@@ -14,7 +14,6 @@ import {
 import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
 import { BASE_JUMPS } from '../../src/rules/weapons/chainBolt';
 import { FLASK_RANGE } from '../../src/rules/weapons/fireFlask';
-import { SCATTER_RANGE } from '../../src/rules/weapons/scattergun';
 import { TICK_SECONDS } from '../../src/rules/world';
 import { parseWeapon } from '../../src/weaponChoice';
 
@@ -113,12 +112,16 @@ describe('scattergun', () => {
     expect(demon.health).toBe(90 - 6 * 12);
   });
 
-  it('reaches not quite halfway down the corridor and no farther', () => {
-    const state = emptyRun('scattergun');
-    const far = addDemon(state, SCATTER_RANGE + 3);
-    far.x = far.laneX = 0;
+  it('reaches not quite halfway down the corridor', () => {
+    const hitsAt = (distance: number): number => {
+      const state = emptyRun('scattergun');
+      addDemon(state, distance, 0, 'brute', 1000);
+      return hitIds(fireOnce(state)).length;
+    };
 
-    expect(hitIds(fireOnce(state))).toEqual([]);
+    // Numbers, not `SCATTER_RANGE`: a shorter reach felt weak when played.
+    expect(hitsAt(18)).toBeGreaterThan(0);
+    expect(hitsAt(22)).toBe(0);
   });
 
   it('adds pellets, not width, with the shots upgrade', () => {
@@ -208,15 +211,29 @@ describe('fire flask', () => {
     expect(behind.health).toBe(1000);
   });
 
-  it('throws the flasks of one volley side by side, inside the walls', () => {
+  it.each([
+    [0, [-0.28, 0, 0.28]],
+    [0.8, [0.34, 0.62, 0.9]],
+  ])('throws three flasks side by side from %f, all inside the walls', (heroX, lanes) => {
     const state = emptyRun('fireFlask');
     state.weapon.stats.shotsPerVolley = 3;
-    state.hero.x = 0.8;
-    const bursts = fireOnce(state).flatMap((event) => (event.type === 'shotBurst' ? [event.x] : []));
+    state.hero.x = heroX;
+    const bursts = fireOnce(state).flatMap((event) => (event.type === 'shotBurst' ? [event] : []));
 
-    expect(new Set(bursts).size).toBeGreaterThan(1);
-    for (const x of bursts) {
-      expect(Math.abs(x)).toBeLessThanOrEqual(0.9 + 1e-9);
+    expect(bursts).toHaveLength(3);
+    for (const [index, burst] of bursts.entries()) {
+      expect(burst.x).toBeCloseTo(lanes[index]!, 8);
+      expect(burst.distance).toBeCloseTo(30, 8);
+    }
+  });
+
+  it('goes off when it brushes a demon, but not when it passes clear of one', () => {
+    for (const [x, distance] of [[0.2, 10], [0.23, 30]] as const) {
+      const state = emptyRun('fireFlask');
+      addDemon(state, 10, x, 'grunt', 1000);
+      const [burst] = fireOnce(state).filter((event) => event.type === 'shotBurst');
+
+      expect(Math.abs(burst!.distance - distance)).toBeLessThan(2);
     }
   });
 });

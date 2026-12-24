@@ -21,11 +21,13 @@ import type { RandomSource } from './random';
 import {
   amountAtLevel,
   canBeCursed,
+  chooseSecondBonus,
   isUseful,
   swapWeapon,
   takeUpgrade,
   UPGRADE_KINDS,
   upgradeSizes,
+  type SecondBonus,
   type UpgradableRun,
   type UpgradeKind,
 } from './upgrades';
@@ -73,12 +75,13 @@ export interface UpgradeGate extends GateProgress {
 }
 
 /**
- * A gate offering another weapon, which comes with a damage and a fire rate
- * upgrade, each as big as a gate of that kind and the same level.
+ * A gate offering another weapon, which comes with a damage upgrade and a second
+ * one, each as big as a gate of that kind and the same level.
  */
 export interface WeaponGate extends GateProgress {
   kind: 'weapon';
   weapon: WeaponKind;
+  secondBonus: SecondBonus;
 }
 
 /** A gate offering the special upgrade of the pair's weapon. */
@@ -142,13 +145,16 @@ export function maxLevelOf(gate: Readonly<Gate>, weapon: WeaponKind): number {
 
 /**
  * The number a gate of a pair sized for `weapon` offers right now; negative
- * while it is under a curse. For a weapon gate it is the bonus damage;
- * its fire rate bonus is shown apart (see drawing/gates.ts).
+ * while it is under a curse. For a weapon gate it is all the bonus damage;
+ * a fire rate bonus is shown apart (see drawing/gates.ts).
  */
 export function gateAmount(gate: Readonly<Gate>, weapon: WeaponKind): number {
   switch (gate.kind) {
     case 'weapon':
-      return amountAtLevel(gate.weapon, 'damage', gate.level, false);
+      return (
+        amountAtLevel(gate.weapon, 'damage', gate.level, false) *
+        (gate.secondBonus === 'damage' ? 2 : 1)
+      );
     case 'special':
       return 0;
     default:
@@ -195,7 +201,14 @@ function weaponGate(run: Readonly<GatedRun>, random: RandomSource): WeaponGate {
   const others = (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => kind !== run.weapon.kind);
   const weapon = pick(others, random);
 
-  return { kind: 'weapon', weapon, level: 0, hits: 0, isCursed: false };
+  return {
+    kind: 'weapon',
+    weapon,
+    secondBonus: chooseSecondBonus(run, weapon),
+    level: 0,
+    hits: 0,
+    isCursed: false,
+  };
 }
 
 /**
@@ -337,7 +350,7 @@ export function moveGates(pairs: readonly GatePair[], secondsPassed: number): vo
 function takeGate(run: UpgradableRun, gate: Readonly<Gate>, pair: Readonly<GatePair>): void {
   switch (gate.kind) {
     case 'weapon':
-      swapWeapon(run, gate.weapon, gate.level);
+      swapWeapon(run, gate.weapon, gate.level, gate.secondBonus);
       break;
     case 'special':
       run.weapon.specials.push(pair.weapon);

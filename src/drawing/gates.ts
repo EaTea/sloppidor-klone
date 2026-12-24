@@ -73,11 +73,13 @@ function drawOffer(
         height: unit * 0.2,
       });
       context.fillStyle = INK;
-      const fireRate = amountAtLevel(gate.weapon, 'fireRate', gate.level, false);
-
       write(context, panel, WEAPONS[gate.weapon].name, 0.385, 0.19);
       write(context, panel, `${amountText('damage', amount)} damage`, 0.25, 0.13);
-      write(context, panel, `${amountText('fireRate', fireRate)} fire rate`, 0.12, 0.13);
+      if (gate.secondBonus === 'fireRate') {
+        const fireRate = amountAtLevel(gate.weapon, 'fireRate', gate.level, false);
+
+        write(context, panel, `${amountText('fireRate', fireRate)} fire rate`, 0.12, 0.13);
+      }
       break;
     }
     case 'special': {
