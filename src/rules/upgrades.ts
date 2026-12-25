@@ -35,8 +35,8 @@ export interface Arsenal {
   stats: WeaponStats;
   /** Every weapon-upgrade gate taken, in order. */
   taken: TakenUpgrade[];
-  /** The weapons whose special upgrade the run has; each keeps its own. */
-  specials: WeaponKind[];
+  /** True once a special gate is taken: whatever weapon is held then has its special. */
+  hasSpecial: boolean;
 }
 
 /** The parts of a run that upgrades read and change. A `GameState` has them. */
@@ -205,7 +205,8 @@ export function chooseSecondBonus(run: Readonly<UpgradableRun>, weapon: WeaponKi
 /**
  * Puts another weapon in the hero's hands, with the run's progress worked out in
  * its sizes and limits, then gives it the weapon gate's own two upgrades at the
- * level the gate reached. Called by gates.ts.
+ * level the gate reached. A run that has a special keeps it, as the new weapon's
+ * own. Called by gates.ts.
  */
 export function swapWeapon(
   run: UpgradableRun,

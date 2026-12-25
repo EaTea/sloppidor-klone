@@ -111,7 +111,7 @@ export interface GatePair {
 export interface OfferHistory {
   /** The number of the latest pair that offered a weapon; 0 before the first. */
   latestWeaponPair: number;
-  /** The weapons whose special has been offered: each only once in a run. */
+  /** The weapons whose special has been offered: each at most once in a run. */
   specials: WeaponKind[];
 }
 
@@ -229,9 +229,13 @@ function mayOfferWeapon(pairNumber: number, run: Readonly<GatedRun>): boolean {
   return pairNumber >= FIRST_WEAPON_PAIR && latestWeaponPair !== pairNumber - 1;
 }
 
-/** True if this pair may offer the held weapon's special. */
+/** True if this pair may offer the held weapon's special: until the run has one. */
 function mayOfferSpecial(pairNumber: number, run: Readonly<GatedRun>): boolean {
-  return pairNumber >= FIRST_SPECIAL_PAIR && !run.offered.specials.includes(run.weapon.kind);
+  return (
+    pairNumber >= FIRST_SPECIAL_PAIR &&
+    !run.weapon.hasSpecial &&
+    !run.offered.specials.includes(run.weapon.kind)
+  );
 }
 
 /**
@@ -346,14 +350,14 @@ export function moveGates(pairs: readonly GatePair[], secondsPassed: number): vo
   }
 }
 
-/** Gives the run what one gate of an arrived pair offers. */
-function takeGate(run: UpgradableRun, gate: Readonly<Gate>, pair: Readonly<GatePair>): void {
+/** Gives the run what a gate offers. */
+function takeGate(run: UpgradableRun, gate: Readonly<Gate>): void {
   switch (gate.kind) {
     case 'weapon':
       swapWeapon(run, gate.weapon, gate.level, gate.secondBonus);
       break;
     case 'special':
-      run.weapon.specials.push(pair.weapon);
+      run.weapon.hasSpecial = true;
       break;
     default:
       takeUpgrade(run, gate.kind, gate.level, gate.isCursed);
@@ -377,7 +381,7 @@ export function takeArrivedGates(
     }
 
     const gate = gateAt(pair, heroX);
-    takeGate(run, gate, pair);
+    takeGate(run, gate);
     events.push({
       type: 'gateTaken',
       kind: gate.kind,

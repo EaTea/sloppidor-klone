@@ -24,7 +24,7 @@ function upgradedRun(weapon: WeaponKind): GameState {
   const state = createGame(1, weapon);
   state.nextWaveSeconds = Infinity;
   state.nextGateSeconds = Infinity;
-  state.weapon.specials.push(weapon);
+  state.weapon.hasSpecial = true;
   return state;
 }
 
@@ -94,7 +94,7 @@ function hitIds(events: readonly GameEvent[]): number[] {
 }
 
 describe('when a special is offered', () => {
-  it('is from the fifth pair, once a run for each weapon, and never cursed', () => {
+  it('is from the fifth pair, at most once a run for each weapon, and never cursed', () => {
     let offered = 0;
 
     for (let seed = 0; seed < 100; seed += 1) {
@@ -137,17 +137,29 @@ describe('when a special is offered', () => {
       events,
     );
 
-    expect(run.weapon.specials).toEqual([weapon]);
+    expect(run.weapon.hasSpecial).toBe(true);
     const taken = events[0] as Extract<GameEvent, { type: 'gateTaken' }>;
     expect(offerText(taken)).toBe(WEAPONS[weapon].special.name);
     expect(WEAPONS[weapon].special.name.length).toBeLessThanOrEqual(16);
   });
 
-  it('stays with its weapon through a swap away and back', () => {
+  it('is not offered again once the run has one, whatever the weapon', () => {
+    const run = createGame(1);
+    const random = createSeededRandom(1);
+    run.weapon.hasSpecial = true;
+
+    for (let number = 1; number <= 200; number += 1) {
+      swapWeapon(run, KINDS[number % KINDS.length]!, 0);
+      const pair = createGatePair(number, run, random);
+      expect([pair.left.kind, pair.right.kind]).not.toContain('special');
+    }
+  });
+
+  it('comes along through a swap, as the new weapon\'s own', () => {
     const run = upgradedRun('crossbow');
-    swapWeapon(run, 'lance', 0);
+    swapWeapon(run, 'fireFlask', 0);
     advanceGame(run, { targetX: 0 }, TICK_SECONDS);
-    expect(run.shots.map((shot) => shot.form)).toEqual([undefined]);
+    expect(run.shots.map((shot) => shot.form)).toEqual(['kindling']);
 
     swapWeapon(run, 'crossbow', 0);
     run.fireCooldownSeconds = 0;
@@ -197,7 +209,7 @@ describe('knockback', () => {
   it('pushes a demon back for each pellet it survives', () => {
     const run = upgradedRun('scattergun');
     const plain = upgradedRun('scattergun');
-    plain.weapon.specials = [];
+    plain.weapon.hasSpecial = false;
     const pushed = addDemon(run, 2);
     const walked = addDemon(plain, 2);
 

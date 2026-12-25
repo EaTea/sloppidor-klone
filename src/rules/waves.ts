@@ -28,7 +28,7 @@ export const SECONDS_BETWEEN_WAVES = 11;
  * some of its limits and grows more slowly itself.
  */
 const HEALTH_GROWTH_PER_WAVE = 1.24;
-const LATE_HEALTH_GROWTH_PER_WAVE = 1.212;
+const LATE_HEALTH_GROWTH_PER_WAVE = 1.215;
 const LAST_STEEP_WAVE = 9;
 
 const FIRST_RUNNER_WAVE = 2;

@@ -78,9 +78,9 @@ upgrade that is never a penalty. Taking one swaps your weapon:
 - Shots already in the air stay as they were fired.
 
 **Special gates** (violet, with a star) appear from the fifth pair, now and then,
-and change how the weapon you hold behaves (see the table above). Each weapon's
-special is offered once in a run. It stays with its weapon: swap away and back and
-it is still there. A special gate cannot be strengthened, so shots go through it.
+and change how the weapon you hold behaves (see the table above). Taking one is
+for the whole run: swap weapon and the new one has its own special at once. Pass
+one by, and it is not offered again until you hold another weapon. A special gate cannot be strengthened, so shots go through it.
 
 ## Bosses
 
@@ -180,9 +180,9 @@ which): that nearly every run meets a mid boss, how many meet the final boss and
 how many win, how long those fights and a won run last, and that a player who does
 nothing is soon overrun and never wins. `balance.test.ts` holds a player who takes
 every weapon to the same, and `swapBalance.test.ts` checks that no weapon kept for
-a whole run lasts much longer or shorter than the others, and that refusing every
-new weapon does not make runs much longer. The whole suite takes about a minute on
-four cores.
+a whole run wins nearly always or hardly ever, and that refusing every new weapon
+does not win much more often than taking them. The whole suite takes about a minute
+and a half on four cores.
 
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.

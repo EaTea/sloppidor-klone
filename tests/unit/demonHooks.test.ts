@@ -142,7 +142,7 @@ describe('every way of being hit', () => {
     for (const weapon of ['lance', 'chainBolt', 'fireFlask'] as const) {
       const state = createGame(1, weapon);
       state.nextWaveSeconds = state.nextGateSeconds = Infinity;
-      state.weapon.specials.push(weapon);
+      state.weapon.hasSpecial = true;
       const demons = [6, 7, 8].map((distance) => addDemon(state, 'grunt', distance));
       const hitIds = new Set<number>();
 

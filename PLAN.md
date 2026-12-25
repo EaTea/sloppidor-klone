@@ -102,13 +102,15 @@ in their milestone and get a pull request of their own.
 - [x] A final boss, the Ossuary King, that ends the run at about five minutes;
       a run is now won or lost
 - [x] Retune for runs that end: waves toughen a little faster late on, and boss
-      health is set from the simple bot's runs. No weapon needed changing
+      health is set from the simple bot's runs.
 
   Learnt: how far runs get is very sensitive to late wave growth (a hundredth
   moves it by some twenty points), and a longer mid boss fight makes runs easier,
-  since no waves come during it. Refusing every new weapon still does better than
-  taking them, as it did before this milestone; the balance checks only hold run
-  length, which hides it. Worth a look with the owner
+  since no waves come during it
+- [x] Make new weapons worth taking. Refusing every one won about half as often
+      again as taking them, which the checks missed because they compared how long
+      runs last. A run's special now carries over to a new weapon, the kept fire
+      flask is tamer and the chain bolt stronger, and the checks compare wins
 - [ ] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 

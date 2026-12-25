@@ -60,7 +60,7 @@ export const CHAIN_BOLT: Weapon = {
   },
   upgrades: {
     damage: {
-      baseAmount: 4, amountPerLevel: 1, maxLevel: 4,
+      baseAmount: 5, amountPerLevel: 1, maxLevel: 4,
       lowest: 5, highest: Infinity, one: 'damage', many: 'damage',
     },
     fireRate: {

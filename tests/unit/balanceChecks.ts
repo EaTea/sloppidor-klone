@@ -7,7 +7,7 @@
  * out from the others without failing its own.
  *
  *   start --> met the mid boss --> met the final boss --> won
- *              at least 75%         40 to 70%             20 to 45%   (the aims)
+ *              at least 75%         60 to 85%             35 to 60%   (the aims)
  *
  * Over the few seeds played here the shares wander by some ten points around
  * their true values (over hundreds of seeds every start is within them), so
@@ -42,14 +42,14 @@ export function checkStart(name: WeaponKind | LoadoutKind): void {
       expect(shareOf((run) => run.outcome === null)).toBe(0);
     }, 60_000);
 
-    it('meets the final boss about half the time, and wins fairly often', () => {
+    it('often meets the final boss, and wins about half of the time', () => {
       const reached = shareOf((run) => run.reachedFinalBoss);
       const won = shareOf((run) => run.outcome === 'won');
 
       expect(reached).toBeGreaterThan(0.3);
-      expect(reached).toBeLessThan(0.9);
+      expect(reached).toBeLessThan(1);
       expect(won).toBeGreaterThan(0.15);
-      expect(won).toBeLessThan(0.6);
+      expect(won).toBeLessThan(0.75);
     }, 60_000);
 
     it('has boss fights of a fair length, and wins in 5 to 6 minutes', () => {

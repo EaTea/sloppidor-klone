@@ -164,7 +164,7 @@ export function createGame(
       kind: weaponKind,
       stats: { ...WEAPONS[weaponKind].baseStats },
       taken: [],
-      specials: [],
+      hasSpecial: false,
     },
     offered: { latestWeaponPair: 0, specials: [] },
     fireCooldownSeconds: 0,
@@ -321,8 +321,7 @@ function strengthenAgainstGates(volley: readonly Shot[], factor: number): void {
  * which a shot was late comes off the next wait and the rate never drifts.
  */
 function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]): void {
-  const { kind, stats, specials } = state.weapon;
-  const hasSpecial = specials.includes(kind);
+  const { kind, stats, hasSpecial } = state.weapon;
 
   while (state.fireCooldownSeconds <= TIME_TOLERANCE_SECONDS) {
     const volley = createVolley(kind, hasSpecial, stats, state.hero.x);

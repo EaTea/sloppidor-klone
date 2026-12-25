@@ -168,7 +168,7 @@ export function play(
     finalBossKillSeconds: null,
     reachedMidBoss: false,
     reachedFinalBoss: false,
-    weaponPairs: 0, 
+    weaponPairs: 0,
     specialPairs: 0,
     swaps: 0,
     specialsTaken: 0,

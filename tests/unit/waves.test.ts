@@ -51,7 +51,7 @@ describe('createWave', () => {
       const brute = wave.find((spawn) => spawn.kind === 'brute');
       if (brute) {
         // 1.24 times the wave before up to the ninth wave, 1.2 times after it.
-        const expected = 90 * 1.24 ** Math.min(index, 8) * 1.212 ** Math.max(0, index - 8);
+        const expected = 90 * 1.24 ** Math.min(index, 8) * 1.215 ** Math.max(0, index - 8);
         expect(brute.health).toBeCloseTo(expected, 8);
       }
     }
@@ -125,7 +125,7 @@ describe('special demons in waves', () => {
   it('scales their health like any demon’s', () => {
     for (const seed of SEEDS) {
       for (const [index, wave] of waves(seed, 12).entries()) {
-        const scale = 1.24 ** Math.min(index, 8) * 1.212 ** Math.max(0, index - 8);
+        const scale = 1.24 ** Math.min(index, 8) * 1.215 ** Math.max(0, index - 8);
 
         for (const spawn of wave) {
           expect(spawn.health).toBeCloseTo(DEMONS[spawn.kind].health * scale, 8);
