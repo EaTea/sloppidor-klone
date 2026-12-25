@@ -1,7 +1,7 @@
 /**
  * The two letter faces, for words drawn on the canvas. The files are declared in
- * src/style.css, which the HTML parts use too. Every frame is drawn afresh, so a
- * face that arrives late simply shows from the next frame on.
+ * src/styles/base.css, which the HTML parts use too. Every frame is drawn afresh,
+ * so a face that arrives late simply shows from the next frame on.
  */
 
 /** Gothic, for names and big words. Has the weight 700 only. */

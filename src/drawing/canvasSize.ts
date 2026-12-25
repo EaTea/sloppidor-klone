@@ -13,7 +13,7 @@ export interface CanvasSize {
 
 /**
  * Works out how many real pixels the canvas needs for its on-screen size.
- * Used by `resizeCanvas`; kept free of the DOM so it can be unit tested.
+ * Used by `fitCanvas` in renderer.ts; kept free of the DOM so it can be unit tested.
  */
 export function computeCanvasSize(
   cssWidth: number,

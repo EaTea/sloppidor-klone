@@ -2,7 +2,7 @@
  * The loadout choice on the title and game over panels: one radio button for
  * each loadout, drawn as a card. Native radio buttons, so arrow keys, focus and
  * screen readers work as anywhere else. Built from `LOADOUTS`, so a new loadout
- * needs no change here or in index.html. Styled in style.css.
+ * needs no change here or in index.html. Styled in styles/panel.css.
  */
 import { drawWeaponIcon } from '../drawing/heldWeapons';
 import { LOADOUTS, type LoadoutKind } from '../rules/loadouts';

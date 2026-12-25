@@ -1,0 +1,189 @@
+/* What is on screen during a run: the top row, a boss's bar and the weapon line. */
+
+/*
+ * The top of the screen: health, then kills over wave, then Pause, and on a row
+ * of its own a boss's name and health while one lives.
+ */
+.hud {
+  /*
+   * Not fixed, which would trap #sound beneath the panel's overlay. The page
+   * never scrolls, so this sits in the same place.
+   */
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  max-width: 42rem;
+  margin: auto;
+  padding: 0.5rem 0.75rem;
+  color: #f3e6d0;
+  font-family: var(--font);
+  font-size: 1.125rem;
+  font-weight: 700;
+  /* Every figure as wide as the next, so the numbers do not shuffle about. */
+  font-variant-numeric: tabular-nums;
+  /* A dark edge keeps the words readable over the glow and pale effects. */
+  text-shadow: 0 0 4px #1c0509, 0 1px 2px #1c0509;
+  pointer-events: none;
+}
+
+.hud p {
+  margin: 0;
+}
+
+.life {
+  flex: 1;
+  max-width: 15rem;
+}
+
+.life-track {
+  height: 0.75rem;
+  background: #1c0509;
+  border: 2px solid #f6e7cf;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+#health-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#fff6e4 0 55%, #d9c3a2 55%);
+}
+
+.counts {
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* A whole row under the others, so it can cover nothing in the top one. */
+#boss {
+  flex-basis: 100%;
+  text-align: center;
+  line-height: 1.2;
+}
+
+#boss[hidden] {
+  display: none;
+}
+
+#boss-name {
+  font-size: 1.3rem;
+}
+
+#boss-track {
+  height: 0.7rem;
+  margin: 0.15rem auto 0;
+  max-width: 24rem;
+  background: #1c0509;
+  border: 2px solid #f6e7cf;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+#boss-bar {
+  height: 100%;
+  background: linear-gradient(#ff5cb4 0 55%, #e01c86 55%);
+}
+/*
+ * A phone on its side or a short window: there is width to spare in the top row,
+ * and a row underneath would cover the boss itself.
+ */
+@media (max-height: 30rem) and (min-width: 35rem) {
+  #boss {
+    flex: 1;
+  }
+
+  #pause,
+  #sound {
+    order: 1;
+  }
+
+  .life {
+    max-width: 12rem;
+  }
+}
+
+#pause {
+  pointer-events: auto;
+}
+
+/* Above the panel's overlay, and shown on every screen. */
+#sound {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  pointer-events: auto;
+  visibility: visible;
+  text-shadow: none;
+}
+
+#sound path:not([fill]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#sound[aria-pressed='true'] .sound-cross,
+#sound[aria-pressed='false'] .sound-waves {
+  display: none;
+}
+
+/* Kept in place while unused, so the health bar does not change width. */
+body:not([data-screen='playing']) #pause {
+  visibility: hidden;
+}
+
+/* The weapon and its numbers along the bottom, on one line even on a small phone. */
+.stats {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  /* Five items must fit 360 px, at no less than 14 px of text. */
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem;
+  color: #f3e6d0;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #1c0509, 0 1px 2px #1c0509;
+  pointer-events: none;
+}
+
+.stats p {
+  margin: 0;
+}
+
+.stats b {
+  font-weight: 700;
+}
+
+/* Room to spare on anything wider than a small phone. */
+@media (min-width: 30rem) {
+  .stats {
+    gap: 1rem;
+  }
+}
+
+/* The smallest phones: the five numbers must still fit on their line. */
+@media (max-width: 22rem) {
+  .stats {
+    gap: 0.35rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Before and after a run the numbers would only clutter the choice. */
+body[data-screen='title'] :is(.hud, .stats),
+body[data-screen='over'] :is(.hud, .stats) {
+  visibility: hidden;
+}

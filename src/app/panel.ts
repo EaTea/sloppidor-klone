@@ -1,7 +1,7 @@
 /**
  * The panel over the game on the title, paused and game over screens. Plain
- * HTML, so it is read by assistive technology. Styled in style.css, which shows
- * and hides things by the `data-screen` attribute on the body.
+ * HTML, so it is read by assistive technology. Styled in styles/panel.css, which
+ * shows and hides things by the `data-screen` attribute on the body.
  */
 import type { Screen } from './flow';
 import type { PanelText } from './panelText';
