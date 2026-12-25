@@ -173,18 +173,18 @@ describe('swapping weapons', () => {
     expect(run.weapon.stats.pierce).toBe(2);
   });
 
-  it('brings a damage upgrade that shooting the gate makes bigger, twice at most', () => {
+  it('brings a damage upgrade that shooting the gate makes bigger, four times at most', () => {
     const run = createGame(1);
     const pair = weaponPair(run, 'lance');
     pair.distance = 10;
     const amounts = [gateAmount(pair.left, 'crossbow')];
 
-    for (let hit = 0; hit < 10; hit += 1) {
+    for (let hit = 0; hit < 20; hit += 1) {
       strengthenGate(pair, -0.5, []);
       amounts.push(gateAmount(pair.left, 'crossbow'));
     }
 
-    expect([...new Set(amounts)]).toEqual([9, 11, 13]);
+    expect([...new Set(amounts)]).toEqual([9, 11, 13, 15, 17]);
     expect(isGateFull(pair.left, 'crossbow')).toBe(true);
   });
 

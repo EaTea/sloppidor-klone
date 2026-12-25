@@ -10,7 +10,16 @@
  *                      |
  *                      +--> state --> drawing
  */
-import { moveDemons, removeFinishedDemons, type Demon, type NewDemon } from './demons';
+import { bossIn, createBossSchedule, takeDueBoss, type DueBoss } from './bosses';
+import {
+  DEMONS,
+  locationOf,
+  moveDemons,
+  removeFinishedDemons,
+  type BossKind,
+  type Demon,
+  type NewDemon,
+} from './demons';
 import { moveEnemyShots, type EnemyShot } from './enemyShots';
 import type { GameEvent } from './events';
 import {
@@ -29,15 +38,16 @@ import { createSeededRandom, type RandomSource } from './random';
 import type { Arsenal } from './upgrades';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { behaviourOf, createVolley, WEAPONS, type Shot, type WeaponKind } from './weapons';
-import { DEMON_MAX_X, FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
+import {
+  DEMON_MAX_X,
+  FAR_DISTANCE,
+  HERO_MAX_SPEED,
+  HERO_MAX_X,
+  TIME_TOLERANCE_SECONDS,
+  clamp,
+} from './world';
 
 export type { GameEvent };
-
-/**
- * Slack for comparing times. Adding up sixtieths of a second leaves rounding
- * crumbs, which must not delay a shot by a whole tick.
- */
-const TIME_TOLERANCE_SECONDS = 1e-9;
 
 /**
  * The gates' random source is seeded with the run's seed XOR this arbitrary
@@ -45,6 +55,16 @@ const TIME_TOLERANCE_SECONDS = 1e-9;
  * waves'.
  */
 const GATE_SEED_SALT = 0x9a7e5eed;
+/** As `GATE_SEED_SALT`, for what bosses leave to chance. */
+const BOSS_SEED_SALT = 0x0b055eed;
+
+/** After a boss goes, the next wave is at least this long in coming. */
+export const SECONDS_OF_QUIET_AFTER_BOSS = 2;
+/** How long the final boss's death is watched before the run is won. */
+export const CELEBRATION_SECONDS = 1.5;
+
+/** How a run came to its end. */
+export type Outcome = 'won' | 'fell';
 
 /** What the player is asking for during one step. */
 export interface HeroInput {
@@ -63,8 +83,17 @@ export interface GameState {
     /** A whole number from `modifiers.maxHealth` down to 0, never below. */
     health: number;
   };
-  /** True once the health has reached 0; nothing moves from then on. */
+  /** True once the run is won or lost; nothing moves from then on. */
   isOver: boolean;
+  /** How it ended; null while it is going. */
+  outcome: Outcome | null;
+  /**
+   * Set as the final boss dies: the time left to see it, in which nothing can
+   * hurt the hero. Null until then.
+   */
+  celebrationSecondsLeft: number | null;
+  /** The bosses still to come, the next first. */
+  dueBosses: DueBoss[];
   /** The name of the loadout chosen; null for a run started with a bare weapon. */
   loadoutName: string | null;
   /** The run's perk and drawback, as numbers. They outlast a weapon swap. */
@@ -99,6 +128,8 @@ export interface GameState {
   waveRandom: RandomSource;
   /** The random source gates are made from, kept apart from the waves'. */
   gateRandom: RandomSource;
+  /** The random source bosses are picked and fight by, apart from both. */
+  bossRandom: RandomSource;
 }
 
 /**
@@ -108,23 +139,32 @@ export interface GameState {
  * only if it is played the same way. Called by the entry point, once per run.
  *
  * `start` is a loadout, or just a weapon for a run with no perk or drawback.
+ * `triedBoss` asks for a boss almost at once, to try it out.
  */
-export function createGame(seed: number, start: Loadout | WeaponKind = 'crossbow'): GameState {
+export function createGame(
+  seed: number,
+  start: Loadout | WeaponKind = 'crossbow',
+  triedBoss?: BossKind,
+): GameState {
   const loadout = typeof start === 'string' ? null : start;
   const weaponKind = typeof start === 'string' ? start : start.weapon;
   const modifiers = loadout?.modifiers ?? NEUTRAL_MODIFIERS;
+  const bossRandom = createSeededRandom(seed ^ BOSS_SEED_SALT);
 
   return {
     elapsedSeconds: 0,
     hero: { x: 0, targetX: 0, health: modifiers.startingHealth },
     isOver: false,
+    outcome: null,
+    celebrationSecondsLeft: null,
+    dueBosses: createBossSchedule(bossRandom, triedBoss),
     loadoutName: loadout?.name ?? null,
     modifiers,
     weapon: {
       kind: weaponKind,
       stats: { ...WEAPONS[weaponKind].baseStats },
       taken: [],
-      specials: [],
+      hasSpecial: false,
     },
     offered: { latestWeaponPair: 0, specials: [] },
     fireCooldownSeconds: 0,
@@ -141,6 +181,7 @@ export function createGame(seed: number, start: Loadout | WeaponKind = 'crossbow
     nextGateSeconds: FIRST_GATE_SECONDS,
     waveRandom: createSeededRandom(seed),
     gateRandom: createSeededRandom(seed ^ GATE_SEED_SALT),
+    bossRandom,
   };
 }
 
@@ -155,9 +196,17 @@ function moveHero(state: GameState, input: HeroInput, secondsPassed: number): vo
 
 /**
  * Schedules the next wave once its time has come. Each wave after the first also
- * gives the run its health for surviving, if it has any.
+ * gives the run its health for surviving, if it has any. While a boss lives the
+ * next wave is put off instead.
  */
 function startDueWave(state: GameState): void {
+  if (bossIn(state.demons)) {
+    state.nextWaveSeconds = Math.max(
+      state.nextWaveSeconds,
+      state.elapsedSeconds + SECONDS_OF_QUIET_AFTER_BOSS,
+    );
+    return;
+  }
   if (state.elapsedSeconds + TIME_TOLERANCE_SECONDS < state.nextWaveSeconds) {
     return;
   }
@@ -208,6 +257,23 @@ function addDemon(state: GameState, newDemon: Readonly<NewDemon>): void {
   state.nextDemonId += 1;
 }
 
+/** Sends a boss once its time has come, and reports it. */
+function sendDueBoss(state: GameState, events: GameEvent[]): void {
+  const boss = takeDueBoss(state.dueBosses, state.demons, state.elapsedSeconds, state.waveNumber);
+  if (!boss) {
+    return;
+  }
+
+  events.push({
+    type: 'bossArrived',
+    kind: boss.kind as BossKind,
+    demonId: state.nextDemonId,
+    x: boss.x,
+    distance: boss.distance,
+  });
+  addDemon(state, boss);
+}
+
 /** Puts the demons whose time has come at the far end of the corridor. */
 function spawnDueDemons(state: GameState): void {
   const stillPending: Spawn[] = [];
@@ -255,8 +321,7 @@ function strengthenAgainstGates(volley: readonly Shot[], factor: number): void {
  * which a shot was late comes off the next wait and the rate never drifts.
  */
 function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]): void {
-  const { kind, stats, specials } = state.weapon;
-  const hasSpecial = specials.includes(kind);
+  const { kind, stats, hasSpecial } = state.weapon;
 
   while (state.fireCooldownSeconds <= TIME_TOLERANCE_SECONDS) {
     const volley = createVolley(kind, hasSpecial, stats, state.hero.x);
@@ -286,19 +351,61 @@ function addEnemyShots(state: GameState, fired: readonly EnemyShot[], events: Ga
  * Takes the hurt of every demon that got through this step, and of every enemy
  * shot that hit, off the hero's health, and ends the run, reporting it, if none
  * is left. The run's perk may soften each hurt, rounded so that health stays a
- * whole number. The events keep the unsoftened figure.
+ * whole number. The events keep the unsoftened figure. The final boss getting
+ * through is fatal, whatever the perk and however much health is left.
  */
 function hurtHero(state: GameState, events: GameEvent[]): void {
   for (const event of events) {
     if (event.type === 'demonReachedHero' || event.type === 'enemyShotHitHero') {
-      const hurt = Math.round(event.hurt * state.modifiers.hurtFactor);
+      const isFatal = event.type === 'demonReachedHero' && DEMONS[event.kind].boss?.isFinal;
+      const hurt = isFatal ? Infinity : Math.round(event.hurt * state.modifiers.hurtFactor);
       state.hero.health = Math.max(0, state.hero.health - hurt);
     }
   }
 
   if (state.hero.health <= 0) {
-    state.isOver = true;
-    events.push({ type: 'runEnded' });
+    endRun(state, 'fell', events);
+  }
+}
+
+/** Ends the run, won or lost, and reports it. */
+function endRun(state: GameState, outcome: Outcome, events: GameEvent[]): void {
+  state.isOver = true;
+  state.outcome = outcome;
+  events.push({ type: 'runEnded' });
+}
+
+/**
+ * Starts the celebration if the final boss died this step. Everything that could
+ * still hurt the hero is swept away, and nothing more is sent.
+ */
+function celebrateIfWon(state: GameState, events: GameEvent[]): void {
+  const hasWon = events.some(
+    (event) => event.type === 'demonKilled' && DEMONS[event.kind].boss?.isFinal,
+  );
+  if (!hasWon) {
+    return;
+  }
+
+  for (const demon of state.demons) {
+    events.push({ type: 'demonScattered', ...locationOf(demon) });
+  }
+  state.demons = [];
+  state.enemyShots = [];
+  state.pendingSpawns = [];
+  state.gates = [];
+  state.celebrationSecondsLeft = CELEBRATION_SECONDS;
+}
+
+/**
+ * A step after the final boss has died: the hero can still move and the last
+ * shots fly on, and then the run is won.
+ */
+function celebrate(state: GameState, secondsPassed: number, events: GameEvent[]): void {
+  moveShots(state, secondsPassed, events);
+  state.celebrationSecondsLeft! -= secondsPassed;
+  if (state.celebrationSecondsLeft! <= TIME_TOLERANCE_SECONDS) {
+    endRun(state, 'won', events);
   }
 }
 
@@ -320,7 +427,9 @@ function hurtHero(state: GameState, events: GameEvent[]): void {
  * this step.
  *
  * A fatal hit is final: the hero is hurt before gates are taken, and the run
- * ends there, so a health gate arriving in the same step cannot undo it.
+ * ends there, so a health gate arriving in the same step cannot undo it. The
+ * killing of the final boss comes first of all: from that moment the run is won,
+ * and nothing that arrives in the same step can take it back.
  */
 export function advanceGame(
   state: GameState,
@@ -334,6 +443,11 @@ export function advanceGame(
 
   state.elapsedSeconds += secondsPassed;
   moveHero(state, input, secondsPassed);
+  if (state.celebrationSecondsLeft !== null) {
+    celebrate(state, secondsPassed, events);
+    return events;
+  }
+  sendDueBoss(state, events);
   startDueWave(state);
   spawnDueDemons(state);
   startDueGates(state);
@@ -341,11 +455,16 @@ export function advanceGame(
     elapsedSeconds: state.elapsedSeconds,
     secondsPassed,
     heroX: state.hero.x,
+    random: state.bossRandom,
   });
   moveGates(state.gates, secondsPassed);
   moveShots(state, secondsPassed, events);
   state.kills += events.filter((event) => event.type === 'demonKilled').length;
   state.demons = removeFinishedDemons(state.demons, events, added.demons);
+  celebrateIfWon(state, events);
+  if (state.celebrationSecondsLeft !== null) {
+    return events;
+  }
   state.enemyShots = moveEnemyShots(state.enemyShots, state.hero.x, secondsPassed, events);
   for (const newDemon of added.demons) {
     addDemon(state, newDemon);

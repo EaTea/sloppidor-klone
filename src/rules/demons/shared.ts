@@ -9,9 +9,39 @@
  * `Shot`.
  */
 import type { EnemyShot } from '../enemyShots';
+import type { RandomSource } from '../random';
+import { TIME_TOLERANCE_SECONDS } from '../world';
 
 /** The name of a demon in `DEMONS`. */
-export type DemonKind = 'grunt' | 'runner' | 'brute';
+export type DemonKind =
+  | 'grunt'
+  | 'runner'
+  | 'brute'
+  | 'shieldBearer'
+  | 'splitter'
+  | 'splitling'
+  | 'spitter'
+  | 'summoner'
+  | BossKind;
+
+/** The name of a boss, which is a demon too: see `DemonType.boss`. */
+export type BossKind = 'bonecaller' | 'bulwark' | 'ossuaryKing';
+
+/** What a boss remembers from step to step (see bossShared.ts). */
+export interface BossState {
+  /** Time since it stopped to fight; absent while it is still walking in. */
+  stoodSeconds?: number;
+  /** Where the shots of the attack being wound up will fly: the x of each. */
+  markedLanes?: number[];
+  /** Attacks made so far. */
+  attacks: number;
+  /** Time until it next calls helpers, for one that does so on a clock. */
+  secondsToCall?: number;
+  /** True once a boss that calls helpers only once has done so. */
+  hasCalled?: boolean;
+  /** Time until a broken shield grows back. */
+  secondsToRegrow?: number;
+}
 
 /** One demon in the corridor. */
 export interface Demon {
@@ -26,6 +56,17 @@ export interface Demon {
   fullHealth: number;
   /** Offsets this demon's motion, so that neighbours do not move as one. */
   phase: number;
+  /** What is left of a shield. Absent until it is first hit, so still whole. */
+  shieldHealth?: number;
+  /**
+   * Time until a demon that stands and acts (spitter, summoner) acts next.
+   * Present only while it is standing: see `walkToStand`.
+   */
+  secondsToNext?: number;
+  /** How many times such a demon has acted; after the last it walks on. */
+  timesActed?: number;
+  /** Only bosses have it, from their first step. */
+  boss?: BossState;
 }
 
 /**
@@ -48,6 +89,8 @@ export interface DemonMoment {
   secondsPassed: number;
   /** Where the hero stands, after moving this step. */
   heroX: number;
+  /** Chance for bosses alone, apart from that of waves and gates. */
+  random: RandomSource;
 }
 
 /**
@@ -70,6 +113,11 @@ export interface DemonType {
   /** Damage to the player if it reaches the hero's line. */
   hurt: number;
   /**
+   * Only a boss has this. No wave starts while one lives (see bosses.ts), and
+   * the hero cannot survive the final one getting through.
+   */
+  boss?: { name: string; isFinal: boolean };
+  /**
    * Moves a demon on by one step, changing its `distance` and `x` in place.
    * `this` is the kind's own entry, so that a walk shared between kinds can use
    * the speed of whichever it is moving. Asked every step by demons.ts.
@@ -81,6 +129,17 @@ export interface DemonType {
    * hits.ts for every hit.
    */
   takeHit?: (demon: Demon, damage: number) => number;
+  /**
+   * True while the demon stops every shot that strikes it in its path, whatever
+   * pierce the shot has. Asked by hits.ts before the hit is applied, so the hit
+   * that breaks a shield is still stopped by it.
+   */
+  stopsShots?: (demon: Readonly<Demon>) => boolean;
+  /**
+   * How long before it acts the demon shows that it is about to, for one that
+   * stands and acts. Drawing goes by it.
+   */
+  windUpSeconds?: number;
   /**
    * The share of a knockback the demon ignores, from 0 (none, the default) to 1
    * (all of it). Used by hits.ts.
@@ -108,4 +167,73 @@ export function walkStraight(
 ): void {
   demon.distance -= this.speed * moment.secondsPassed;
   demon.x = demon.laneX;
+}
+
+/** How a demon that stops at a distance behaves, such as a spitter. */
+export interface StandingPlan {
+  /** Where it stops. */
+  stopDistance: number;
+  /** From stopping to the first action; it shows for this long before each. */
+  windUpSeconds: number;
+  /** From one action to the next. */
+  secondsBetween: number;
+  /** After this many actions it walks on, so that none stays for ever. */
+  times: number;
+}
+
+/**
+ * The `walk` of a demon that stops, acts a number of times and walks on. On
+ * arriving it starts the clock that `isTimeToAct` runs down, counting the part
+ * of the step spent walking, so that the step length makes no difference.
+ *
+ *   walking --> standing: [wind-up] act ....... [wind-up] act ... --> walking
+ *                          windUp       secondsBetween
+ */
+export function walkToStand(plan: Readonly<StandingPlan>): DemonType['walk'] {
+  return function (this: Readonly<DemonType>, demon, moment) {
+    if ((demon.timesActed ?? 0) >= plan.times) {
+      walkStraight.call(this, demon, moment);
+      return;
+    }
+
+    const toGo = demon.distance - plan.stopDistance;
+    demon.x = demon.laneX;
+    if (toGo > this.speed * moment.secondsPassed) {
+      demon.distance -= this.speed * moment.secondsPassed;
+      return;
+    }
+
+    // `isTimeToAct` takes the whole step off, so the walking part is added here.
+    demon.secondsToNext ??= plan.windUpSeconds + Math.max(0, toGo) / this.speed;
+    // A demon already nearer than where it stops is not moved back.
+    demon.distance = Math.min(demon.distance, plan.stopDistance);
+  };
+}
+
+/**
+ * Runs a standing demon's clock on by a step and says whether it acts now. What
+ * is left over is carried to the next wait, as for the hero's weapon, so the
+ * times do not drift. Called from a demon's `act`, after its `walkToStand`.
+ */
+export function isTimeToAct(
+  demon: Demon,
+  moment: Readonly<DemonMoment>,
+  plan: Readonly<StandingPlan>,
+): boolean {
+  if (demon.secondsToNext === undefined) {
+    return false;
+  }
+
+  demon.secondsToNext -= moment.secondsPassed;
+  if (demon.secondsToNext > TIME_TOLERANCE_SECONDS) {
+    return false;
+  }
+
+  demon.timesActed = (demon.timesActed ?? 0) + 1;
+  if (demon.timesActed >= plan.times) {
+    delete demon.secondsToNext;
+  } else {
+    demon.secondsToNext += plan.secondsBetween;
+  }
+  return true;
 }

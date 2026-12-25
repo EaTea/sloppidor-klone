@@ -1,8 +1,11 @@
 /**
- * The numbers shown over the game: health, kills and wave at the top, the
- * weapon's name and stats at the bottom. Plain HTML rather than canvas, so it stays
+ * The numbers shown over the game: health, kills and wave at the top, a boss's
+ * name and health under them while one lives, and the weapon's name and stats at
+ * the bottom. Plain HTML rather than canvas, so it stays
  * sharp, can be read by assistive technology and tested.
  */
+import { bossIn } from './rules/bosses';
+import { DEMONS } from './rules/demons';
 import type { GameState } from './rules/game';
 import { WEAPONS } from './rules/weapons';
 
@@ -18,17 +21,30 @@ const ELEMENT_IDS = {
   fireRate: 'fire-rate',
   shotsAtOnce: 'shots-at-once',
   pierce: 'pierce',
+  bossName: 'boss-name',
 } as const;
 
 type HudName = keyof typeof ELEMENT_IDS;
 
 const HUD_NAMES = Object.keys(ELEMENT_IDS) as HudName[];
 
-/** The words that go into the page, and how full the health bar is. */
-export type HudText = Record<HudName, string> & { healthBarWidth: string };
+/**
+ * The words that go into the page, how full the health bar is, and how much of a
+ * boss's health is left in whole percent; null when there is no boss.
+ */
+export type HudText = Record<HudName, string> & {
+  healthBarWidth: string;
+  bossPercent: number | null;
+};
 
 /** The page elements they are written into. */
-export type HudElements = Record<HudName, HTMLElement> & { healthBar: HTMLElement };
+export type HudElements = Record<HudName, HTMLElement> & {
+  healthBar: HTMLElement;
+  /** The boss's name and bar together, hidden while no boss lives. */
+  boss: HTMLElement;
+  bossTrack: HTMLElement;
+  bossBar: HTMLElement;
+};
 
 /** Finds one element, failing loudly if index.html and the code disagree. */
 function findElement(page: Document, id: string): HTMLElement {
@@ -43,13 +59,20 @@ function findElement(page: Document, id: string): HTMLElement {
 export function findHudElements(page: Document): HudElements {
   const found = HUD_NAMES.map((name) => [name, findElement(page, ELEMENT_IDS[name])] as const);
 
-  return { ...Object.fromEntries(found), healthBar: findElement(page, 'health-bar') } as HudElements;
+  return {
+    ...Object.fromEntries(found),
+    healthBar: findElement(page, 'health-bar'),
+    boss: findElement(page, 'boss'),
+    bossTrack: findElement(page, 'boss-track'),
+    bossBar: findElement(page, 'boss-bar'),
+  } as HudElements;
 }
 
 /** Converts game values to what is shown. */
 export function toHudText(state: GameState): HudText {
   const { kind, stats } = state.weapon;
   const weapon = WEAPONS[kind];
+  const boss = bossIn(state.demons);
 
   return {
     health: String(state.hero.health),
@@ -64,6 +87,9 @@ export function toHudText(state: GameState): HudText {
     fireRate: stats.shotsPerSecond.toFixed(1),
     shotsAtOnce: String(stats.shotsPerVolley),
     pierce: weapon.specialText(stats),
+    bossName: boss ? DEMONS[boss.kind].boss!.name : '',
+    // Rounded up, so that a boss still standing never shows an empty bar.
+    bossPercent: boss ? Math.ceil((Math.max(0, boss.health) / boss.fullHealth) * 100) : null,
   };
 }
 
@@ -79,5 +105,18 @@ export function writeHud(elements: HudElements, text: HudText): void {
   }
   if (elements.healthBar.style.width !== text.healthBarWidth) {
     elements.healthBar.style.width = text.healthBarWidth;
+  }
+  writeBossBar(elements, text.bossPercent);
+}
+
+/** Shows or hides the boss's bar and sets how full it is. */
+function writeBossBar(elements: HudElements, percent: number | null): void {
+  if (elements.boss.hidden !== (percent === null)) {
+    elements.boss.hidden = percent === null;
+  }
+  const value = String(percent ?? 0);
+  if (elements.bossTrack.getAttribute('aria-valuenow') !== value) {
+    elements.bossTrack.setAttribute('aria-valuenow', value);
+    elements.bossBar.style.width = `${value}%`;
   }
 }

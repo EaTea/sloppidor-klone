@@ -28,11 +28,15 @@ canvas {
   touch-action: none;
 }
 
-/* The top of the screen: health, then kills over wave, then Pause. */
+/*
+ * The top of the screen: health, then kills over wave, then Pause, and on a row
+ * of its own a boss's name and health while one lives.
+ */
 .hud {
   position: fixed;
   inset: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -73,6 +77,48 @@ canvas {
   line-height: 1.25;
   text-align: center;
   white-space: nowrap;
+}
+
+/* A whole row under the others, so it can cover nothing in the top one. */
+#boss {
+  flex-basis: 100%;
+  text-align: center;
+  line-height: 1.2;
+}
+
+#boss[hidden] {
+  display: none;
+}
+
+#boss-track {
+  height: 0.7rem;
+  margin: 0.15rem auto 0;
+  max-width: 24rem;
+  background: #1c0509;
+  border: 2px solid #f6e7cf;
+}
+
+#boss-bar {
+  height: 100%;
+  background: #ff2fa0;
+}
+
+/*
+ * A phone on its side or a short window: there is width to spare in the top row,
+ * and a row underneath would cover the boss itself.
+ */
+@media (max-height: 30rem) and (min-width: 35rem) {
+  #boss {
+    flex: 1;
+  }
+
+  #pause {
+    order: 1;
+  }
+
+  .life {
+    max-width: 12rem;
+  }
 }
 
 button {
@@ -201,6 +247,16 @@ body:not([data-screen='title']) h1 {
   margin: 0 auto 1.25rem;
   font-size: 1.0625rem;
   line-height: 1.4;
+}
+
+/* The best scores belong with the message above them, not apart from it. */
+#panel #panel-message:has(+ #panel-best:not([hidden])) {
+  margin-bottom: 0.4rem;
+}
+
+#panel #panel-best {
+  color: #ffd27a;
+  font-weight: bold;
 }
 
 #panel button {

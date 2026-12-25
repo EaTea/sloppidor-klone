@@ -23,6 +23,19 @@
         <p>Wave <span id="wave">1</span></p>
       </div>
       <button id="pause" type="button">Pause</button>
+      <div id="boss" hidden>
+        <p id="boss-name"></p>
+        <div
+          id="boss-track"
+          role="progressbar"
+          aria-labelledby="boss-name"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="boss-bar"></div>
+        </div>
+      </div>
     </div>
     <div class="stats">
       <p><b id="weapon-name">Crossbow</b></p>
@@ -33,9 +46,10 @@
     </div>
     <div class="overlay">
       <h1 id="page-title">Ossuary Run</h1>
-      <div id="panel" role="dialog" aria-labelledby="page-title" aria-describedby="panel-message">
+      <div id="panel" role="dialog" aria-labelledby="page-title" aria-describedby="panel-message panel-best">
         <h2 id="panel-title"></h2>
         <p id="panel-message"></p>
+        <p id="panel-best" hidden></p>
         <fieldset id="loadouts">
           <legend>Loadout</legend>
           <div id="loadout-cards"></div>

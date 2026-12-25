@@ -129,7 +129,10 @@ function burstAt(
 /**
  * Hits a demon in the shot's path, and any others the behaviour picks because of
  * it. New shots the hit makes are put in `spawned`. The shot is used up unless
- * it has pierce left to carry it on.
+ * it has pierce left to carry it on. A demon that stops shots (a shield) takes
+ * the hit and nothing more: no pierce, split, jump or burst after the strike
+ * gets past it. What a shot does where it ends, such as a flask's burst, still
+ * happens there.
  */
 function strikeDemon(
   shot: Shot,
@@ -146,12 +149,17 @@ function strikeDemon(
     return false;
   }
 
+  // Asked first: the hit that breaks a shield is still stopped by it.
+  const isStopped = DEMONS[demon.kind].stopsShots?.(demon) ?? false;
+
   damageDemon(shot, demon, events);
-  spawned.push(...(behaviour.shotsOnStrike?.(shot, demon) ?? []));
+  if (!isStopped) {
+    spawned.push(...(behaviour.shotsOnStrike?.(shot, demon) ?? []));
+  }
   // The last demon struck, which a burst after the strike is centred on.
   let from = demon;
 
-  if (behaviour.alsoStruck) {
+  if (behaviour.alsoStruck && !isStopped) {
     const targets = targetsFrom(shot, demon.distance, demons, gates);
 
     // Each jump is reported from where the one before it ended.
@@ -167,7 +175,7 @@ function strikeDemon(
   }
 
   const { burstAfterStrike, pushBack } = behaviour;
-  if (burstAfterStrike) {
+  if (burstAfterStrike && !isStopped) {
     const choose = (targets: readonly Demon[]) => burstAfterStrike(shot, from, targets);
     burstAt(shot, from, choose, demons, gates, events);
   }
@@ -177,7 +185,7 @@ function strikeDemon(
     demon.distance = Math.min(FAR_DISTANCE, demon.distance + felt);
   }
 
-  if (shot.piercesLeft <= 0) {
+  if (isStopped || shot.piercesLeft <= 0) {
     return true;
   }
   shot.piercesLeft -= 1;

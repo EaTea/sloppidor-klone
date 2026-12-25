@@ -16,6 +16,18 @@ export async function startRun(page: Page, query = ''): Promise<void> {
   await expectHeroAt(page, '0.00');
 }
 
+/**
+ * Lets an idle run come to its end. The page's clock must already be the test's
+ * own (`page.clock.install()`), so that it can be hurried.
+ */
+export async function playToGameOver(page: Page): Promise<void> {
+  const over = page.getByRole('dialog', { name: 'You fell' });
+  await expect(async () => {
+    await page.clock.runFor(10_000);
+    await expect(over).toBeVisible({ timeout: 100 });
+  }).toPass({ timeout: 60_000, intervals: [0] });
+}
+
 /** Waits for the hero to reach a position. */
 export async function expectHeroAt(page: Page, x: string): Promise<void> {
   await expect(page.locator('canvas')).toHaveAttribute('data-hero-x', x);

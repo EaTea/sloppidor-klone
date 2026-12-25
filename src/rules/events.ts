@@ -2,7 +2,7 @@
  * What can happen during a rules step. The rules only report; drawing (and later
  * sound) decide what to do about it.
  */
-import type { DemonKind } from './demons/shared';
+import type { BossKind, DemonKind } from './demons/shared';
 import type { GateKind } from './gates';
 import type { WeaponKind } from './weapons';
 
@@ -34,7 +34,10 @@ export interface GateOfferReport {
  * it is reported as `demonKilled` only. `hurt` is the damage done by a demon
  * that got through, or by an enemy shot that hit, which game.ts takes off the
  * hero's health. `enemyShotFired` is where a demon's shot started. `runEnded`
- * comes once, in the step the health reaches 0. For gates, `amount` is what the
+ * comes once: in the step the health reaches 0, or when the celebration after
+ * the final boss's death is over. `bossArrived` is a boss appearing at the far
+ * end. `demonScattered` is a demon swept away as the final boss dies, which is
+ * no kill. For gates, `amount` is what the
  * gate offers (negative for a penalty): after the level was gained, or as
  * taken; for a weapon gate it is the bonus damage. `weapon` is the one the
  * offer is about: the weapon offered, or the one the upgrade or special is for.
@@ -50,4 +53,6 @@ export type GameEvent =
   | { type: 'enemyShotHitHero'; x: number; hurt: number }
   | ({ type: 'gateLevelledUp'; x: number; distance: number } & GateOfferReport)
   | ({ type: 'gateTaken'; x: number } & GateOfferReport)
+  | ({ type: 'bossArrived'; kind: BossKind } & Omit<DemonLocation, 'kind'>)
+  | ({ type: 'demonScattered' } & DemonLocation)
   | { type: 'runEnded' };

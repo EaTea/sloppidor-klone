@@ -241,7 +241,7 @@ describe('taking a gate', () => {
     ['damage', { isCursed: true }, 'damage', 10, 7],
     ['damage', { isCursed: true }, 'damage', 6, 5],
     ['fireRate', {}, 'shotsPerSecond', 8, 8.96],
-    ['fireRate', {}, 'shotsPerSecond', 11, 12],
+    ['fireRate', {}, 'shotsPerSecond', 11, 11.2],
     ['fireRate', { isCursed: true }, 'shotsPerSecond', 2.1, 2],
     ['shots', { level: 1 }, 'shotsPerVolley', 4, 5],
     ['pierce', { level: 1 }, 'pierce', 1, 2],

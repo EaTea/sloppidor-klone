@@ -3,8 +3,9 @@
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
 scrolling corridor, firing a weapon (that of the loadout you pick) automatically at
-waves of grunts, runners and brutes that get harder, and takes gates on the way. A demon that reaches the hero costs health; at none
-left the run is over. Runs have no end otherwise yet.
+waves of demons that get harder (see below), and takes gates on the way. A
+demon that reaches the hero, or a shot one spits, costs health. A run lasts about
+five or six minutes and ends one of two ways (see "Bosses").
 
 ## Loadouts
 
@@ -36,6 +37,23 @@ are written exactly as below; anything else is ignored.
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
 
+## Demons
+
+| Demon         | Looks like                                            | What it does                                                                  | What it asks of you |
+| ------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------- |
+| Grunt         | Small and black, two horns.                           | Walks straight at you.                                                        | Keep shooting. |
+| Runner        | Thin and violet, one spike.                           | Fast and frail, and weaves. From wave 2.                                      | Catch it early. |
+| Brute         | Big and blue, bone shoulders.                         | Slow and tough, and hurts most. From wave 3.                                  | Give it time and fire. |
+| Shield bearer | Iron helm behind a pale tower shield.                 | Its shield takes all damage and stops every shot, so those behind are safe. It cracks, then breaks. From wave 5. | Break the shield, or go round it with bursts and jumps. |
+| Splitter      | Sickly yellow-green, three joined lumps, three faces. | Killed, it breaks into three quick splitlings (one lump, one face). From wave 4. | Kill it far off, while there is time for the pieces. |
+| Spitter       | Raspberry, frilled, a round mouth.                    | Stops well back and spits five shots down its lane, its mouth swelling before each, then walks on. From wave 6. | Step out of the marked lane. |
+| Summoner      | Tall green robe, staff and halo.                      | Stops well back and calls two grunts, four times, then walks on. Rings show where. From wave 7. | Kill it before the crowd grows. |
+
+Each special demon (the last four) first comes alone, one in the wave named.
+After that each wave from 4 has one of them picked at random, two from wave 9 and
+three from wave 15, with at most one summoner and two spitters. They take the
+places of grunts, so waves do not grow.
+
 ## Gates
 
 A pair of gates comes down the corridor every so often; you take the one on your
@@ -53,16 +71,59 @@ upgrade that is never a penalty. Taking one swaps your weapon:
   cannot use (pierce, for the lance) waits for a weapon that can.
 - The new weapon also brings a damage and a fire rate upgrade (or twice the damage,
   if it already fires as fast as it can), which count like gates you took and stay
-  with you. Shoot the gate to make them bigger, twice at
-  most.
+  with you. Shoot the gate to make them bigger, four times
+  at most, as for a damage gate.
 - Because of this, swapping away and back gives what staying and taking those
   would have: nothing is lost and nothing multiplies.
 - Shots already in the air stay as they were fired.
 
 **Special gates** (violet, with a star) appear from the fifth pair, now and then,
-and change how the weapon you hold behaves (see the table above). Each weapon's
-special is offered once in a run. It stays with its weapon: swap away and back and
-it is still there. A special gate cannot be strengthened, so shots go through it.
+and change how the weapon you hold behaves (see the table above). Taking one is
+for the whole run: swap weapon and the new one has its own special at once. Pass
+one by, and it is not offered again until you hold another weapon. A special gate cannot be strengthened, so shots go through it.
+
+## Bosses
+
+Two bosses come in a run. About two and a half minutes in there is one of the two
+mid bosses, picked by the seed; at five minutes, the final one. While a boss lives
+no new wave starts (demons already on their way still come, and so do gates), and
+waves resume a couple of seconds after it dies. A boss due while another lives
+waits for it to go. Its health is that of the wave the run has reached, and its
+name and health show under the top row while it lives.
+
+Every boss walks in, stops at the same distance, which all weapons reach, and
+ignores knockback. If it still lives 45 seconds later it walks on: a mid boss that
+reaches the hero hurts 45 and is gone; the final boss reaching the hero ends the
+run, whatever the loadout. Boss shots hurt 10. The floor shows where an attack is
+going before it is fired, and every one can be dodged by the slowest loadout.
+
+| Boss                   | Looks like                                   | What it does                                                                                             | What it asks of you |
+| ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------- |
+| The Bonecaller (mid)   | Branching antlers, skull mask, rust robe.    | Sways from side to side, calls three grunts every 5 s and spits down its own lane every 3.2 s.           | Follow it, and choose between it and its grunts. |
+| The Bulwark (mid)      | A great grey wall with battlements.          | Its shield stops shots and grows back 8 s after breaking. Every 3.5 s it sends a row of shots with one gap. | Find the gap. |
+| The Ossuary King (end) | Crown of skulls, violet cloak; the biggest.  | Above 60% health, three shots aimed around you. From 60%, rows with a gap, and two splitters, once. Below 30%, both in turn, faster, as it creeps forward. | Everything at once. |
+
+Killing the Ossuary King wins the run: after a moment to watch it fall, in which
+nothing can hurt you, the panel gives your kills and time. At no health left, or
+when the King gets through, the run is lost. Either way **Run again** starts anew.
+
+To try a boss without playing up to it, add `?boss=` and `bonecaller`, `bulwark`
+or `ossuaryKing` to the address, for example `?boss=bulwark&weapon=lance`. It
+comes after three seconds, with health to suit the start of a run; after a mid
+boss the final one still comes at five minutes. Other names are ignored.
+
+## Best scores
+
+The game remembers the most kills in one run and the fastest win, and shows them
+on the title, game over and win panels; a new one is marked "New". A run counts
+once it ends, won or lost, and not if you leave it. Runs that try something with
+`?weapon=` or `?boss=` do not count and show no scores; `?seed=` runs do.
+
+They are kept in this browser's local storage, under the key
+`ossuary-run:best-scores` (the loadout choice is under `ossuary-run:loadout`).
+To clear them, delete that key in the browser's developer tools (Application or
+Storage, then Local Storage), or clear the site's data. If the browser blocks
+storage the game still plays, and remembers them only until the page is closed.
 
 ## Controls
 
@@ -125,15 +186,17 @@ npm run typecheck
 npm test
 ```
 
-One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
-starting with each weapon, taking weapon and special gates as they come. It checks
-that a typical crossbow run lasts 3.5 to 6 minutes, that runs starting with other
-weapons, or taking every weapon offered, are 75% to 130% as long, and that a player
-who does nothing is typically overrun within two minutes. `loadoutBalance.test.ts` does the same for the
-three loadouts, holding each within 80% to 125% of their mean, and
-`swapBalance.test.ts` checks that refusing every new weapon is not the best way to
-play, and that no weapon stands out when kept for a whole run. They share a bot
-(`bot.ts`) and take about half a minute, side by side.
+Some of them have a simple bot (`tests/unit/bot.ts`) play seeded runs, to guard
+the balance numbers. There is a file for each weapon and each loadout in
+`tests/unit/balance/`, holding it to the same limits (`balanceChecks.ts` says
+which): that nearly every run meets a mid boss, how many meet the final boss and
+how many win, how long those fights and a won run last, and that a player who does
+nothing is soon overrun and never wins. `balance.test.ts` holds a player who takes
+every weapon to the same, and `swapBalance.test.ts` checks that no weapon kept for
+a whole run wins nearly always or hardly ever, for the loadouts players start
+with, and that refusing every new weapon does not win much more often than taking them. The whole suite takes about a minute
+and a half on four cores.
+
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.
 
@@ -171,16 +234,19 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 index.html        the page
 src/main.ts       entry point: connects input, rules and drawing
 src/app/          title, playing, paused and game over, and their panel
-src/rules/        game rules (demons, waves, gates, hits): no DOM access
+src/rules/        game rules (demons, bosses, waves, gates, hits): no DOM access
 src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
-src/rules/demons/   one file for each demon; src/rules/demons.ts lists them
+src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists them
+src/rules/bosses.ts  when each boss comes
 src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
+src/app/bestScores*  the best scores and how they are remembered
 src/seed.ts       reads the seed from the page address
 src/weaponChoice.ts  reads the weapon from the page address
+src/bossChoice.ts  reads a boss to try from the page address
 src/testView.ts   data attributes on the canvas, for the end-to-end tests
 tests/unit/       Vitest
 tests/e2e/        Playwright, against the built site

@@ -3,10 +3,11 @@
  * the game state: they never change how a run plays. Pure, so unit tested.
  * Their randomness comes from their own source, never the one waves are made of.
  */
+import { DEMONS } from '../rules/demons';
 import type { GameEvent } from '../rules/game';
 import type { RandomSource } from '../rules/random';
 import type { FloorPoint } from '../rules/events';
-import { BONE, FIRE, INK, TEAL } from './colours';
+import { BONE, FIRE, INK, SLIME, TEAL, VENOM } from './colours';
 import { offerText } from './gateText';
 
 /** How fast the recoil dies away: fully gone in a ninth of a second. */
@@ -14,6 +15,19 @@ const RECOIL_FADE_PER_SECOND = 9;
 
 /** How long a demon shows pale after being hit. */
 const FLASH_SECONDS = 0.07;
+
+/**
+ * A boss stays pale this long after a hit, which is longer than most weapons
+ * take to fire again, so that steady fire shows steadily; then it fades over the
+ * last part of it.
+ */
+const GLOW_SECONDS = 0.65;
+const GLOW_FADE_SECONDS = 0.2;
+
+/** How long a boss's name stays up, and how long its fall is marked. */
+export const BOSS_NAME_SECONDS = 2.2;
+export const FALL_SECONDS = 1.2;
+const BOSS_KILL_SHAKE = 18;
 
 /** Shake strengths in CSS pixels, and how much of it goes each second. */
 const BRUTE_KILL_SHAKE = 7;
@@ -36,6 +50,9 @@ export const BLAST_SECONDS = 0.35;
 export const ARC_SECONDS = 0.18;
 export const MAX_BLASTS = 12;
 export const MAX_ARCS = 40;
+/** How long a splitter is seen coming apart, and the most such marks. */
+export const SPLIT_SECONDS = 0.4;
+export const MAX_SPLITS = 6;
 
 /** Height above the floor that bursts start from, and their downward pull. */
 const BURST_HEIGHT = 0.15;
@@ -60,6 +77,15 @@ export interface Note {
   /** The hero's x at the time, in world units. */
   x: number;
   secondsLeft: number;
+  /** True for a boss's name, which is written large and higher up. */
+  isTitle?: boolean;
+}
+
+/** Where a boss has just died. */
+export interface Fall {
+  x: number;
+  distance: number;
+  secondsLeft: number;
 }
 
 /** The patch of floor a burst reached. */
@@ -78,6 +104,13 @@ export interface Arc {
   secondsLeft: number;
 }
 
+/** Where a splitter has just broken apart. */
+export interface Split {
+  x: number;
+  distance: number;
+  secondsLeft: number;
+}
+
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
@@ -88,10 +121,14 @@ export interface Effects {
   hurt: number;
   /** Seconds of hit flash left, by demon id. */
   flashes: Map<number, number>;
+  /** Seconds each boss being hit stays pale, by demon id: see `glowsOf`. */
+  glows: Map<number, number>;
+  falls: Fall[];
   particles: Particle[];
   notes: Note[];
   blasts: Blast[];
   arcs: Arc[];
+  splits: Split[];
   random: RandomSource;
 }
 
@@ -102,10 +139,13 @@ export function createEffects(random: RandomSource): Effects {
     shake: 0,
     hurt: 0,
     flashes: new Map(),
+    glows: new Map(),
+    falls: [],
     particles: [],
     notes: [],
     blasts: [],
     arcs: [],
+    splits: [],
     random,
   };
 }
@@ -138,7 +178,19 @@ function burst(
   }
 }
 
-/** Fades the flashes, shake, recoil, hurt and notes, and moves the particles on. */
+/** The big burst of a boss dying: a great many bits, a shake and a ring. */
+function fallOf(effects: Effects, at: { x: number; distance: number }): void {
+  effects.falls.push({ x: at.x, distance: at.distance, secondsLeft: FALL_SECONDS });
+  effects.shake = Math.max(effects.shake, BOSS_KILL_SHAKE);
+  for (const colour of [BONE, FIRE, INK]) {
+    burst(effects, at, 40, colour);
+  }
+}
+
+/**
+ * Fades the flashes, glows, shake, recoil, hurt, notes and falls, and moves the
+ * particles on.
+ */
 function ageEffects(effects: Effects, secondsPassed: number): void {
   effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
   effects.shake = Math.max(0, effects.shake - secondsPassed * SHAKE_FADE_PER_SECOND);
@@ -151,6 +203,20 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
       effects.flashes.set(demonId, secondsLeft - secondsPassed);
     }
   }
+
+  for (const [demonId, glow] of effects.glows) {
+    const left = glow - secondsPassed;
+    if (left <= 0) {
+      effects.glows.delete(demonId);
+    } else {
+      effects.glows.set(demonId, left);
+    }
+  }
+
+  for (const fall of effects.falls) {
+    fall.secondsLeft -= secondsPassed;
+  }
+  effects.falls = effects.falls.filter((fall) => fall.secondsLeft > 0);
 
   for (const particle of effects.particles) {
     particle.secondsLeft -= secondsPassed;
@@ -165,11 +231,12 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   }
   effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
 
-  for (const mark of [...effects.blasts, ...effects.arcs]) {
+  for (const mark of [...effects.blasts, ...effects.arcs, ...effects.splits]) {
     mark.secondsLeft -= secondsPassed;
   }
   effects.blasts = effects.blasts.filter((blast) => blast.secondsLeft > 0);
   effects.arcs = effects.arcs.filter((arc) => arc.secondsLeft > 0);
+  effects.splits = effects.splits.filter((split) => split.secondsLeft > 0);
 }
 
 /**
@@ -202,18 +269,50 @@ export function updateEffects(
         }
         break;
       case 'demonHit':
-        effects.flashes.set(event.demonId, FLASH_SECONDS);
+        // A boss glows instead of flashing, which fast fire would make flicker.
+        if (DEMONS[event.kind].boss) {
+          effects.glows.set(event.demonId, GLOW_SECONDS);
+        } else {
+          effects.flashes.set(event.demonId, FLASH_SECONDS);
+        }
         burst(effects, event, 2, BONE);
         break;
+      case 'bossArrived':
+        effects.notes.push({
+          text: DEMONS[event.kind].boss!.name,
+          x: 0,
+          secondsLeft: BOSS_NAME_SECONDS,
+          isTitle: true,
+        });
+        break;
+      case 'demonScattered':
+        burst(effects, event, 6, BONE);
+        break;
       case 'demonKilled':
+        if (DEMONS[event.kind].boss) {
+          fallOf(effects, event);
+          break;
+        }
+        // A splitter comes apart in its own colour, and so do its pieces.
+        if (event.kind === 'splitter' || event.kind === 'splitling') {
+          burst(effects, event, event.kind === 'splitter' ? 26 : 9, SLIME);
+          if (event.kind === 'splitter') {
+            const { x, distance } = event;
+            effects.splits.push({ x, distance, secondsLeft: SPLIT_SECONDS });
+            effects.splits.splice(0, effects.splits.length - MAX_SPLITS);
+          }
+          break;
+        }
         burst(effects, event, event.kind === 'brute' ? 34 : 11, INK);
         burst(effects, event, 4, BONE);
         if (event.kind === 'brute') {
           effects.shake = Math.max(effects.shake, BRUTE_KILL_SHAKE);
         }
         break;
-      // Getting hurt looks the same, whatever did it. An enemy shot being fired
-      // shows nothing yet: no demon fires one.
+      case 'enemyShotFired':
+        burst(effects, event, 5, VENOM);
+        break;
+      // Getting hurt looks the same, whatever did it.
       case 'demonReachedHero':
       case 'enemyShotHitHero':
         effects.shake = BREAKTHROUGH_SHAKE;
@@ -231,6 +330,16 @@ export function updateEffects(
         break;
     }
   }
+}
+
+/**
+ * How strongly each boss shows its hits, 0 to 1, by demon id: steady while it is
+ * being hit, then fading. Called by renderer.ts.
+ */
+export function glowsOf(effects: Effects): Map<number, number> {
+  return new Map(
+    [...effects.glows].map(([demonId, left]) => [demonId, Math.min(1, left / GLOW_FADE_SECONDS)]),
+  );
 }
 
 /**

@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
+import type { BossKind } from '../../src/rules/demons';
 import type { WeaponStats } from '../../src/rules/weapons';
 import { HERO_MAX_HEALTH, TICK_SECONDS } from '../../src/rules/world';
 
@@ -31,19 +32,37 @@ const aim: Steering = (state) => {
 
 /** The parts of a state that play depends on, named so new fields do not matter. */
 function snapshot(state: GameState): string {
-  const { hero, weapon, shots, demons, gates, kills, waveNumber } = state;
+  const { hero, weapon, shots, demons, enemyShots, gates, kills, waveNumber } = state;
 
   return JSON.stringify([
     [hero.x, hero.health, kills, waveNumber, weapon.stats],
     shots.map((s) => [s.x, s.distance, s.speed, s.damage, s.piercesLeft, s.hitDemonIds]),
-    demons.map((d) => [d.id, d.kind, d.x, d.distance, d.health]),
+    demons.map((d) => [
+      d.id,
+      d.kind,
+      d.x,
+      d.distance,
+      d.health,
+      d.shieldHealth,
+      d.secondsToNext,
+      d.timesActed,
+      d.boss,
+    ]),
+    enemyShots.map((s) => [s.x, s.distance, s.speed, s.hurt, s.radius]),
     gates,
+    [state.dueBosses, state.nextWaveSeconds, state.celebrationSecondsLeft, state.outcome],
   ]);
 }
 
 /** Plays one run and boils it down to a few numbers and a 32-bit FNV-1a hash. */
-function replay(seed: number, steer: Steering, upgrades: Partial<WeaponStats>) {
-  const state = createGame(seed);
+function replay(
+  seed: number,
+  steer: Steering,
+  upgrades: Partial<WeaponStats>,
+  boss?: BossKind,
+  steps = STEPS_PER_RUN,
+) {
+  const state = createGame(seed, 'crossbow', boss);
   Object.assign(state.weapon.stats, upgrades);
   let digest = 0x811c9dc5;
   let eventCount = 0;
@@ -55,7 +74,7 @@ function replay(seed: number, steer: Steering, upgrades: Partial<WeaponStats>) {
     }
   };
 
-  for (let step = 0; step < STEPS_PER_RUN; step += 1) {
+  for (let step = 0; step < steps; step += 1) {
     // Topped up when low, so that every run goes the full length.
     if (state.hero.health < 60) {
       state.hero.health = HERO_MAX_HEALTH;
@@ -68,23 +87,40 @@ function replay(seed: number, steer: Steering, upgrades: Partial<WeaponStats>) {
     }
   }
   add(snapshot(state));
-  // A run cut short would guard less than it seems to.
-  expect(state.isOver).toBe(false);
+  // A run cut short would guard less than it seems to. One against a boss tried
+  // by name may be won or lost, which its outcome records.
+  if (!boss) {
+    expect(state.isOver).toBe(false);
+  }
 
-  return { kills: state.kills, events: eventCount, digest: digest.toString(16) };
+  const summary = { kills: state.kills, events: eventCount, digest: digest.toString(16) };
+  return boss ? { ...summary, outcome: state.outcome } : summary;
 }
 
 const UPGRADED = { shotsPerVolley: 5, pierce: 3, shotsPerSecond: 9 };
 
 describe('replayed runs started with the crossbow', () => {
   it.each([
-    ['sweeping', 1, sweep, {}, { kills: 566, events: 4430, digest: '25674c50' }],
-    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 557, events: 4535, digest: '190fa46e' }],
-    ['aiming', 3, aim, {}, { kills: 577, events: 5225, digest: '686ba5a' }],
-    ['aiming', 4, aim, {}, { kills: 554, events: 4882, digest: 'c3620dde' }],
-    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 551, events: 5134, digest: '877381cb' }],
-    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 557, events: 3270, digest: '475276bd' }],
+    ['sweeping', 1, sweep, {}, { kills: 460, events: 4022, digest: '49dc7470' }],
+    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 451, events: 3972, digest: '7b0dfde0' }],
+    ['aiming', 3, aim, {}, { kills: 528, events: 3799, digest: 'e3374b11' }],
+    ['aiming', 4, aim, {}, { kills: 491, events: 5013, digest: '382f1531' }],
+    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 554, events: 5192, digest: '7538f03' }],
+    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 531, events: 4466, digest: '8d3d5408' }],
   ] as const)('%s, seed %i, plays as recorded', (_name, seed, steer, upgrades, recorded) => {
     expect(replay(seed, steer, upgrades)).toEqual(recorded);
+  }, 30_000);
+});
+
+/** Long enough for a boss tried by name to arrive and fight. */
+const BOSS_STEPS = 45 * 60;
+
+describe('replayed boss fights', () => {
+  it.each([
+    ['bonecaller', 7, {}, { kills: 27, events: 324, digest: 'e3ac8e76', outcome: null }],
+    ['bulwark', 8, {}, { kills: 11, events: 418, digest: 'afe2f799', outcome: null }],
+    ['ossuaryKing', 9, UPGRADED, { kills: 4, events: 122, digest: 'cb82060a', outcome: 'won' }],
+  ] as const)('%s, seed %i, plays as recorded', (boss, seed, upgrades, recorded) => {
+    expect(replay(seed, aim, upgrades, boss, BOSS_STEPS)).toEqual(recorded);
   }, 30_000);
 });

@@ -101,12 +101,12 @@ export const FIRE_FLASK: Weapon = {
   },
   upgrades: {
     damage: {
-      baseAmount: 7, amountPerLevel: 2, maxLevel: 4,
+      baseAmount: 6, amountPerLevel: 2, maxLevel: 4,
       lowest: 9, highest: Infinity, one: 'damage', many: 'damage',
     },
     fireRate: {
       baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
-      lowest: 0.7, highest: 4.5, one: 'fire rate', many: 'fire rate',
+      lowest: 0.7, highest: 3.9, one: 'fire rate', many: 'fire rate',
     },
     shots: {
       baseAmount: 1, amountPerLevel: 1, maxLevel: 1,

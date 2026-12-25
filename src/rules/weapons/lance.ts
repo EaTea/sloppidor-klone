@@ -29,7 +29,7 @@ export const LANCE: Weapon = {
     },
     fireRate: {
       baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
-      lowest: 0.6, highest: 3.5, one: 'fire rate', many: 'fire rate',
+      lowest: 0.6, highest: 3.7, one: 'fire rate', many: 'fire rate',
     },
     shots: {
       baseAmount: 1, amountPerLevel: 1, maxLevel: 1,

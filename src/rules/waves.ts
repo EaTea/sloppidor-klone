@@ -6,6 +6,12 @@
  *          |-- wave 1 ----|-- wave 2 ----|-- wave 3 ...
  *            ^ group  ^ group   (each group has a shape; brutes from wave 3)
  *
+ * From wave 4 a few special demons take the places of grunts. Each kind is
+ * introduced by itself, one in the first wave it may appear:
+ *
+ *   wave      4         5              6         7          8+
+ *          splitter  shield bearer  spitter  summoner   any of them
+ *
  * The schedule depends only on the wave number, its start and the random source,
  * never on what the player does.
  */
@@ -22,12 +28,34 @@ export const SECONDS_BETWEEN_WAVES = 11;
  * some of its limits and grows more slowly itself.
  */
 const HEALTH_GROWTH_PER_WAVE = 1.24;
-const LATE_HEALTH_GROWTH_PER_WAVE = 1.2;
+const LATE_HEALTH_GROWTH_PER_WAVE = 1.218;
 const LAST_STEEP_WAVE = 9;
 
 const FIRST_RUNNER_WAVE = 2;
 const RUNNER_CHANCE = 0.3;
 const FIRST_BRUTE_WAVE = 3;
+
+/** A demon that asks something of the player, and when waves may bring it. */
+interface SpecialDemon {
+  kind: DemonKind;
+  /** The wave that introduces it; no wave before has any. */
+  firstWave: number;
+  mostPerWave: number;
+}
+
+const SPECIAL_DEMONS: readonly SpecialDemon[] = [
+  { kind: 'splitter', firstWave: 4, mostPerWave: Infinity },
+  { kind: 'shieldBearer', firstWave: 5, mostPerWave: Infinity },
+  { kind: 'spitter', firstWave: 6, mostPerWave: 2 },
+  { kind: 'summoner', firstWave: 7, mostPerWave: 1 },
+];
+
+/** How many special demons a wave has, from the latest of these it has reached. */
+const SPECIAL_COUNTS = [
+  { fromWave: 15, count: 3 },
+  { fromWave: 9, count: 2 },
+  { fromWave: 4, count: 1 },
+];
 
 /** One demon that is due to appear. */
 export interface Spawn {
@@ -83,6 +111,62 @@ const FORMATIONS: readonly ((member: Member, random: RandomSource) => Place)[] =
 ];
 
 /**
+ * The special demons of one wave. A wave that introduces a kind has that one
+ * alone; after those, each is picked from the kinds open and not yet at their
+ * most.
+ */
+function chooseSpecials(waveNumber: number, random: RandomSource): DemonKind[] {
+  const introduced = SPECIAL_DEMONS.find((special) => special.firstWave === waveNumber);
+  if (introduced) {
+    return [introduced.kind];
+  }
+
+  const count = SPECIAL_COUNTS.find((step) => waveNumber >= step.fromWave)?.count ?? 0;
+  const chosen: DemonKind[] = [];
+
+  while (chosen.length < count) {
+    const open = SPECIAL_DEMONS.filter(
+      ({ kind, firstWave, mostPerWave }) =>
+        firstWave <= waveNumber && chosen.filter((other) => other === kind).length < mostPerWave,
+    );
+    chosen.push(open[Math.floor(random() * open.length)]!.kind);
+  }
+  return chosen;
+}
+
+/**
+ * Gives each special demon the place and time of a grunt picked at random, so
+ * that a wave does not grow. A wave that happens to have only runners gives up
+ * one of those instead. Changes `spawns` in place.
+ */
+function replaceWithSpecials(
+  spawns: Spawn[],
+  waveNumber: number,
+  healthScale: number,
+  random: RandomSource,
+): void {
+  for (const kind of chooseSpecials(waveNumber, random)) {
+    const grunts = spawns.filter((spawn) => spawn.kind === 'grunt');
+    const spare = grunts.length > 0 ? grunts : spawns.filter((spawn) => spawn.kind === 'runner');
+    const replaced = spare[Math.floor(random() * spare.length)]!;
+
+    replaced.kind = kind;
+    replaced.health = DEMONS[kind].health * healthScale;
+  }
+}
+
+/**
+ * How many times their first health the demons of a wave have. Bosses go by it
+ * too (bosses.ts); before the first wave it is that of the first.
+ */
+export function healthScaleOfWave(waveNumber: number): number {
+  return (
+    HEALTH_GROWTH_PER_WAVE ** (Math.max(1, Math.min(waveNumber, LAST_STEEP_WAVE)) - 1) *
+    LATE_HEALTH_GROWTH_PER_WAVE ** Math.max(0, waveNumber - LAST_STEEP_WAVE)
+  );
+}
+
+/**
  * Makes the schedule of one wave (numbered from 1) starting at `startSeconds`.
  * Later waves have more and bigger groups, tougher demons and more brutes.
  * Called by game.ts when a wave is due.
@@ -93,9 +177,7 @@ export function createWave(
   random: RandomSource,
 ): Spawn[] {
   const spawns: Spawn[] = [];
-  const healthScale =
-    HEALTH_GROWTH_PER_WAVE ** (Math.min(waveNumber, LAST_STEEP_WAVE) - 1) *
-    LATE_HEALTH_GROWTH_PER_WAVE ** Math.max(0, waveNumber - LAST_STEEP_WAVE);
+  const healthScale = healthScaleOfWave(waveNumber);
 
   /** Adds one demon, `delaySeconds` into the wave. */
   const add = (kind: DemonKind, x: number, delaySeconds: number): void => {
@@ -133,5 +215,6 @@ export function createWave(
     }
   }
 
+  replaceWithSpecials(spawns, waveNumber, healthScale, random);
   return spawns;
 }

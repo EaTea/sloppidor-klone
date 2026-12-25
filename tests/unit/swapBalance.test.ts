@@ -1,43 +1,52 @@
 /**
  * Holds up the point of weapon gates: refusing every one must not be the best
  * way to play, and no weapon may be so good, kept for a whole run, that it is.
- * The same bot and seeds as balance.test.ts, in a file of its own so that the
- * two run side by side. It guards the numbers in weapons/ and `swapWeapon`.
+ * Played with the loadouts, since that is how players start: bare weapons hid
+ * that the Vigil, whose gates fill faster, did far better by refusing. In a file
+ * of its own so that it runs beside balance.test.ts. It guards the numbers in
+ * weapons/ and `swapWeapon`.
  */
 import { describe, expect, it } from 'vitest';
-import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
-import { alwaysSwap, botTarget, mean, median, neverSwap, play, SEEDS, type Choice } from './bot';
+import { LOADOUTS, type LoadoutKind } from '../../src/rules/loadouts';
+import { alwaysSwap, botTarget, neverSwap, play, type Choice, type Run } from './bot';
 
-const ALL_WEAPONS = Object.keys(WEAPONS) as WeaponKind[];
+const ALL_LOADOUTS = Object.keys(LOADOUTS) as LoadoutKind[];
 
-/** The median length of the runs that start with a weapon, in seconds. */
-function typicalRun(weapon: WeaponKind, choose: Choice): number {
-  return median(SEEDS.map((seed) => play(weapon, seed, (s) => botTarget(s, choose)).seconds));
+/** More than the other checks use, as wins vary a good deal by luck. */
+const SWAP_SEEDS = Array.from({ length: 16 }, (_unused, index) => index + 1);
+
+/** Runs that start with a loadout, on seeds shared by both ways of playing. */
+function playRuns(loadout: LoadoutKind, choose: Choice): Run[] {
+  return SWAP_SEEDS.map((seed) => play(LOADOUTS[loadout], seed, (state) => botTarget(state, choose)));
+}
+
+/** The share of runs that were won. */
+function shareWon(runs: readonly Run[]): number {
+  return runs.filter((run) => run.outcome === 'won').length / runs.length;
 }
 
 describe('swap balance', () => {
-  // Filled in by the first tests and compared by the last two, as runs are slow.
-  const keeping = new Map<WeaponKind, number>();
+  // Filled in by the first tests and compared by the last, as runs are slow.
+  const keeping: Run[] = [];
+  const swapping: Run[] = [];
 
-  it.each(ALL_WEAPONS)('plays runs that keep the %s throughout', (kind) => {
-    keeping.set(kind, typicalRun(kind, neverSwap));
-    expect(keeping.get(kind)).toBeGreaterThan(3.5 * 60);
-  }, 30_000);
+  it.each(ALL_LOADOUTS)('has fair runs that keep the %s’s weapon throughout', (kind) => {
+    const runs = playRuns(kind, neverSwap);
+    keeping.push(...runs);
 
-  it('has no weapon that stands out when it is kept for a whole run', () => {
-    expect(keeping.size).toBe(ALL_WEAPONS.length);
-    const ordinary = mean([...keeping.values()]);
+    // Wide, since so few runs say little: over more seeds they win from a third
+    // to seven in ten. Only one that is far out fails.
+    expect(shareWon(runs)).toBeGreaterThan(0.1);
+    expect(shareWon(runs)).toBeLessThan(0.9);
+  }, 60_000);
 
-    for (const seconds of keeping.values()) {
-      expect(seconds / ordinary).toBeGreaterThan(0.85);
-      expect(seconds / ordinary).toBeLessThan(1.15);
-    }
-  });
+  it.each(ALL_LOADOUTS)('plays runs that start as the %s and take every weapon', (kind) => {
+    swapping.push(...playRuns(kind, alwaysSwap));
+  }, 60_000);
 
+  // Looks at runs won: how long they last hid that refusing won half as often again.
   it('does not reward refusing every swap', () => {
-    // Runs that take every weapon soon hold them all, so one start is enough.
-    const swapping = typicalRun('crossbow', alwaysSwap);
-
-    expect(mean([...keeping.values()]) / swapping).toBeLessThan(1.3);
-  }, 30_000);
+    expect(keeping.length).toBe(swapping.length);
+    expect(shareWon(keeping) - shareWon(swapping)).toBeLessThan(0.12);
+  });
 });

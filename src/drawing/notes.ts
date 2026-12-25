@@ -1,14 +1,24 @@
 /** The words that float up from the hero when a gate is taken (made by effects.ts). */
 import { BONE, INK } from './colours';
-import { NOTE_SECONDS, type Note } from './effects';
+import { BOSS_NAME_SECONDS, NOTE_SECONDS, type Note } from './effects';
 import { project, type View } from './projection';
 
 /** Gap kept between a note and the sides of the screen, in CSS pixels. */
 const EDGE_GAP = 6;
 
+/** The size of a note's words: a boss's name is much the larger. */
+function fontOf(view: View, note: Readonly<Note>): string {
+  const size = note.isTitle
+    ? Math.max(30, view.halfWidth * 0.19)
+    : Math.max(24, view.halfWidth * 0.14);
+
+  return `bold ${size}px Georgia, serif`;
+}
+
 /**
- * Draws every note above where the hero was, kept wholly on screen. `calm`
- * holds them still for people who ask for less motion.
+ * Draws every note above where the hero was, kept wholly on screen; a boss's
+ * name goes higher, between the far end and the hero. `calm` holds them still
+ * for people who ask for less motion.
  */
 export function drawNotes(
   context: CanvasRenderingContext2D,
@@ -16,7 +26,6 @@ export function drawNotes(
   notes: readonly Note[],
   calm: boolean,
 ): void {
-  context.font = `bold ${Math.max(24, view.halfWidth * 0.14)}px Georgia, serif`;
   context.textAlign = 'center';
   context.textBaseline = 'alphabetic';
   context.lineJoin = 'round';
@@ -25,11 +34,14 @@ export function drawNotes(
   context.fillStyle = BONE;
 
   for (const note of notes) {
-    const age = calm ? 0 : NOTE_SECONDS - note.secondsLeft;
+    context.font = fontOf(view, note);
+    const age = calm ? 0 : (note.isTitle ? BOSS_NAME_SECONDS : NOTE_SECONDS) - note.secondsLeft;
     const halfTextWidth = context.measureText(note.text).width / 2 + EDGE_GAP;
     const overHero = project(view, note.x, 0).x;
     const x = Math.max(halfTextWidth, Math.min(view.width - halfTextWidth, overHero));
-    const y = view.heroY - view.halfWidth * (0.62 + age * 0.2);
+    const y = note.isTitle
+      ? view.heroY - (view.heroY - view.horizonY) * 0.3 - age * view.halfWidth * 0.08
+      : view.heroY - view.halfWidth * (0.62 + age * 0.2);
 
     context.strokeText(note.text, x, y);
     context.fillText(note.text, x, y);

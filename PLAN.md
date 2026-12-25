@@ -88,17 +88,32 @@ in their milestone and get a pull request of their own.
 - [x] Internal refactor: let each demon decide how it walks, takes a hit and dies,
       and let the corridor hold enemy shots
 - **Open PR: no change to how the game plays**
-- [ ] Four more demon types, each asking for a different response:
+- [x] Four more demon types, each asking for a different response:
   - Shield bearer: blocks shots from the front until its shield breaks
   - Splitter: breaks into smaller demons when killed
   - Spitter: stops at a distance and fires shots you must dodge
   - Summoner: calls in more demons until you kill it
-- [ ] Two mid-run bosses, one picked at random at about two and a half minutes. Late
-      scattergun knockback can hold demons in place, so bosses should resist it
-- [ ] A final boss that ends the run at about five minutes
-- [ ] Retune how fast waves toughen. Simulated runs now end at about five
-      minutes, so about half would never meet a boss at five
-- [ ] Saved high score, with its stored format kept separate from game state
+
+  Learnt: a demon that stops must do so within the scattergun's reach, or that
+  weapon can do nothing about it. A shield stops shots, but a flask's burst still
+  reaches round it.
+- [x] Two mid-run bosses, one picked at random at about two and a half minutes:
+      the Bonecaller and the Bulwark. They resist knockback. `?boss=` tries one
+- [x] A final boss, the Ossuary King, that ends the run at about five minutes;
+      a run is now won or lost
+- [x] Retune for runs that end: waves toughen a little faster late on, and boss
+      health is set from the simple bot's runs.
+
+  Learnt: how far runs get is very sensitive to late wave growth (a hundredth
+  moves it by some twenty points), and a longer mid boss fight makes runs easier,
+  since no waves come during it
+- [x] Make new weapons worth taking. Refusing every one won about half as often
+      again as taking them, which the checks missed because they compared how long
+      runs last. A run's special now carries over to a new weapon, the kept fire
+      flask is tamer and the chain bolt stronger, and the checks compare wins.
+      Weapon gates also fill as far as damage gates: with the loadouts, whose
+      Vigil fills gates faster, refusing still won far more often until then
+- [x] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 
 ### 4. Look and feel

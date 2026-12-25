@@ -1,6 +1,7 @@
 /**
- * The hooks a demon uses to differ from the others. No demon in the game uses
- * the optional ones yet, so each test lends some to a kind and takes them back.
+ * The hooks a demon uses to differ from the others. Each test lends some to a
+ * kind that has none of its own and takes them back, so that it tests the hook
+ * and not a demon; specialDemons.test.ts tests the demons that use them.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMONS, type Demon, type DemonKind, type DemonType } from '../../src/rules/demons';
@@ -91,7 +92,12 @@ describe('walking', () => {
 
     expect([demon.distance, demon.x]).toEqual([9, 0.4]);
     expect(moments).toEqual([
-      { elapsedSeconds: TICK_SECONDS, secondsPassed: TICK_SECONDS, heroX: state.hero.x },
+      {
+        elapsedSeconds: TICK_SECONDS,
+        secondsPassed: TICK_SECONDS,
+        heroX: state.hero.x,
+        random: state.bossRandom,
+      },
     ]);
     expect(state.hero.x).toBeGreaterThan(0);
   });
@@ -136,7 +142,7 @@ describe('every way of being hit', () => {
     for (const weapon of ['lance', 'chainBolt', 'fireFlask'] as const) {
       const state = createGame(1, weapon);
       state.nextWaveSeconds = state.nextGateSeconds = Infinity;
-      state.weapon.specials.push(weapon);
+      state.weapon.hasSpecial = true;
       const demons = [6, 7, 8].map((distance) => addDemon(state, 'grunt', distance));
       const hitIds = new Set<number>();
 
