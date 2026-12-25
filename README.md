@@ -2,10 +2,39 @@
 
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
-scrolling corridor, firing a crossbow automatically at waves of grunts, runners
-and brutes that get harder, and takes upgrade gates on the way. A demon that
-reaches the hero costs health; at none left the run is over. Runs have no end
-otherwise yet.
+scrolling corridor, firing a weapon (that of the loadout you pick) automatically at
+waves of grunts, runners and brutes that get harder, and takes gates on the way. A demon that reaches the hero costs health; at none
+left the run is over. Runs have no end otherwise yet.
+
+## Loadouts
+
+Before each run, on the title and game over panels, pick a loadout: a weapon with
+one perk and one drawback. The choice is remembered in the browser (local storage,
+if it allows). The perk and drawback stay when a gate swaps your weapon.
+
+| Loadout   | Weapon     | Perk                                            | Drawback                                |
+| --------- | ---------- | ----------------------------------------------- | --------------------------------------- |
+| Vigil     | Crossbow   | Each hit on a gate counts half as much again.   | 20 less maximum health (80).            |
+| Butcher   | Scattergun | Demons that get through hurt 40% less (rounded to whole health). | Moves 25% slower. |
+| Alchemist | Fire flask | Heals 4 at the start of every wave but the first. | Starts at 60 health (maximum is 100). |
+
+## Weapons
+
+Gates can swap your weapon (see below). To try any weapon with no loadout, perk or
+drawback, which hides the loadout choice, add `?weapon=` and its name to
+the address, for example `?weapon=lance` or `?seed=123&weapon=chainBolt`. Names
+are written exactly as below; anything else is ignored.
+
+| Name          | What it does                                                        | Its special upgrade |
+| ------------- | ------------------------------------------------------------------- | ------------------- |
+| `crossbow`    | Steady single bolts.                                                | **Split bolts:** on the first demon hit, a bolt throws off two halves at an angle, each doing half damage. |
+| `scattergun`  | A fan of pellets that reaches almost halfway. Deadly close up.      | **Knockback:** each pellet pushes a demon back a little. |
+| `lance`       | Slow and heavy. Goes through a whole column of demons.              | **Echo lance:** a second, slower lance follows, doing half damage. |
+| `fireFlask`   | Flies straight ahead and bursts on the first demon, hurting all nearby. | **Burning ground:** the burst burns for a second, hurting demons that walk in. |
+| `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
+
+Gates offer each weapon only the upgrades it can use, in its own words (pellets,
+jumps, burst size), in sizes that suit it.
 
 ## Gates
 
@@ -15,10 +44,31 @@ until it is full and lets shots through. It also shields the demons behind it.
 Some later gates start as a penalty (dark, with a minus sign), which shrinks and
 then turns good once strengthened twice.
 
+**Weapon gates** (pale, with the weapon's picture) appear from the fourth pair, on
+one side of about one pair in four, never two pairs in a row. The other side is an
+upgrade that is never a penalty. Taking one swaps your weapon:
+
+- Your progress comes with you. Every weapon upgrade gate you have taken is
+  applied again to the new weapon, in its own sizes and limits. An upgrade it
+  cannot use (pierce, for the lance) waits for a weapon that can.
+- The new weapon also brings a damage and a fire rate upgrade (or twice the damage,
+  if it already fires as fast as it can), which count like gates you took and stay
+  with you. Shoot the gate to make them bigger, twice at
+  most.
+- Because of this, swapping away and back gives what staying and taking those
+  would have: nothing is lost and nothing multiplies.
+- Shots already in the air stay as they were fired.
+
+**Special gates** (violet, with a star) appear from the fifth pair, now and then,
+and change how the weapon you hold behaves (see the table above). Each weapon's
+special is offered once in a run. It stays with its weapon: swap away and back and
+it is still there. A special gate cannot be strengthened, so shots go through it.
+
 ## Controls
 
 A run starts from the title panel. A panel's button has the focus, so Enter or
-Space continues.
+Space continues. To change loadout by keyboard, Shift+Tab to the choices and use
+the arrow keys; Enter starts the run from there too.
 
 - **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
   window or tab pauses too.
@@ -76,7 +126,14 @@ npm test
 ```
 
 One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
-and checks that a typical run lasts 3 to 8 minutes. It takes a few seconds.
+starting with each weapon, taking weapon and special gates as they come. It checks
+that a typical crossbow run lasts 3.5 to 6 minutes, that runs starting with other
+weapons, or taking every weapon offered, are 75% to 130% as long, and that a player
+who does nothing is typically overrun within two minutes. `loadoutBalance.test.ts` does the same for the
+three loadouts, holding each within 80% to 125% of their mean, and
+`swapBalance.test.ts` checks that refusing every new weapon is not the best way to
+play, and that no weapon stands out when kept for a whole run. They share a bot
+(`bot.ts`) and take about half a minute, side by side.
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.
 
@@ -114,12 +171,15 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 index.html        the page
 src/main.ts       entry point: connects input, rules and drawing
 src/app/          title, playing, paused and game over, and their panel
-src/rules/        game rules (weapons, demons, waves, gates, hits): no DOM access
+src/rules/        game rules (demons, waves, gates, hits): no DOM access
+src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
 src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
+src/app/loadout*  the loadout choice and how it is remembered
 src/seed.ts       reads the seed from the page address
+src/weaponChoice.ts  reads the weapon from the page address
 src/testView.ts   data attributes on the canvas, for the end-to-end tests
 tests/unit/       Vitest
 tests/e2e/        Playwright, against the built site

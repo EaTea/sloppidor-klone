@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: milestone 2 in progress
+Status: milestone 2 ready for review
 
 ## What we are building
 
@@ -56,18 +56,32 @@ in their milestone and get a pull request of their own.
 - [x] Internal refactor: let each weapon decide how its shots fly and what happens
       when they hit, so range, bursts and jumps have somewhere to live
 - **Open PR: no change to how the game plays**
-- [ ] Upgrade sizes and limits that belong to the weapon. One set for all would,
+- [x] Upgrade sizes and limits that belong to the weapon. One set for all would,
       for example, make a slow lance faster when it is given a penalty
-- [ ] Weapons that behave differently, not just with bigger numbers. First set:
+- [x] Weapons that behave differently, not just with bigger numbers. First set:
   - Crossbow: steady single shots, the prototype's weapon
   - Scattergun: a wide, short-range blast
   - Lance: slow, heavy, and goes through a whole column
-  - Fire flask: lobbed at the nearest demon ahead, and bursts over an area
+  - Fire flask: flies straight ahead and bursts on the first demon, over an area.
+    It aimed for itself at first, which was unpredictable to play on a phone
   - Chain bolt: jumps between nearby demons
-- [ ] Weapon gates that swap your weapon mid-run, and upgrades that change how a
-      weapon behaves
-- [ ] Loadout screen before a run. Each loadout is a weapon plus one perk and one
-      drawback. Three to start with, all available from the first run
+
+  Until the loadout screen, `?weapon=` in the address picks one. Shots carry how
+  much they count against a gate, so that slow, many-pelleted and short-range
+  weapons can all strengthen gates.
+- [x] Weapon gates that swap your weapon mid-run, and upgrades that change how a
+      weapon behaves. Progress carries over by applying the gates taken to the new
+      weapon, and wave health now climbs a little differently to keep runs about
+      as long as before
+- [x] After review: weapons brought level with each other, and a swap made worth
+      two upgrades. Keeping the first weapon had been the best play by far
+- [x] After the owner played it: the fire flask no longer aims for itself, the
+      scattergun reaches farther and hits harder, and each kind of demon has an
+      outline and colour of its own. New kinds in milestone 3 need the same, the
+      splitter above all
+- [x] Loadout screen before a run. Each loadout is a weapon plus one perk and one
+      drawback. Three to start with, all available from the first run. The choice
+      sits on the title and game over panels and is remembered between visits
 - **Open PR: runs that play differently depending on what you pick**
 
 ### 3. Enemies and bosses
@@ -79,10 +93,11 @@ in their milestone and get a pull request of their own.
   - Splitter: breaks into smaller demons when killed
   - Spitter: stops at a distance and fires shots you must dodge
   - Summoner: calls in more demons until you kill it
-- [ ] Two mid-run bosses, one picked at random at about two and a half minutes
+- [ ] Two mid-run bosses, one picked at random at about two and a half minutes. Late
+      scattergun knockback can hold demons in place, so bosses should resist it
 - [ ] A final boss that ends the run at about five minutes
-- [ ] Retune how fast waves toughen. Simulated runs now end at about four and a
-      half minutes on average, so most would never meet a boss at five
+- [ ] Retune how fast waves toughen. Simulated runs now end at about five
+      minutes, so about half would never meet a boss at five
 - [ ] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 

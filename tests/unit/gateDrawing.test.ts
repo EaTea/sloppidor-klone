@@ -17,14 +17,14 @@ describe('gate wording', () => {
     ['pierce', 2, '+2 pierce'],
     ['health', 15, '+15 health'],
   ] as const)('writes %s %i as "%s"', (kind, amount, words) => {
-    expect(`${amountText(kind, amount)} ${upgradeName(kind, amount)}`).toBe(words);
+    expect(`${amountText(kind, amount)} ${upgradeName(kind, amount, 'crossbow')}`).toBe(words);
   });
 });
 
 describe('gate effects', () => {
   it('floats the words for a taken gate, then drops them', () => {
     const effects = createEffects(() => 0.5);
-    updateEffects(effects, [{ type: 'gateTaken', kind: 'shots', amount: 2, x: 0.4 }], 1 / 60);
+    updateEffects(effects, [{ type: 'gateTaken', kind: 'shots', weapon: 'crossbow', amount: 2, x: 0.4 }], 1 / 60);
     expect(effects.notes).toEqual([{ text: '+2 shots', x: 0.4, secondsLeft: 1.2 }]);
 
     updateEffects(effects, [], 1.3);
@@ -35,7 +35,7 @@ describe('gate effects', () => {
     const effects = createEffects(() => 0.5);
     updateEffects(
       effects,
-      [{ type: 'gateLevelledUp', kind: 'damage', amount: 4, x: 0, distance: 8 }],
+      [{ type: 'gateLevelledUp', kind: 'damage', weapon: 'crossbow', amount: 4, x: 0, distance: 8 }],
       1 / 60,
     );
 

@@ -15,6 +15,8 @@
  */
 import { transition, type FlowAction, type Screen } from './app/flow';
 import { listenForFlow } from './app/flowListeners';
+import { createLoadoutPicker } from './app/loadoutPicker';
+import { loadLoadoutChoice, saveLoadoutChoice } from './app/loadoutStorage';
 import { findPanelElements, showScreen } from './app/panel';
 import { toPanelText } from './app/panelText';
 import { createEffects, updateEffects } from './drawing/effects';
@@ -24,9 +26,12 @@ import { createInputState, readInput, releaseEverything, resetInput } from './in
 import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
+import { LOADOUTS } from './rules/loadouts';
+import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed } from './seed';
 import { toTestViewAttributes, writeTestView } from './testView';
+import { parseWeapon } from './weaponChoice';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
 if (!canvas) {
@@ -39,10 +44,22 @@ const input = createInputState();
 const render = createRenderer(canvas);
 let shotsFired = 0;
 
+/** A weapon the address asks to try; it replaces the loadout choice. */
+const tryWeapon = parseWeapon(window.location.search);
+const weaponNote =
+  tryWeapon &&
+  `Trying the ${WEAPONS[tryWeapon].name} from the address: no loadout, perk or drawback.`;
+// A function, because a browser that blocks storage may throw on this access.
+const storage = () => window.localStorage;
+let chosenLoadout = loadLoadoutChoice(storage);
+
 /** A new game and no leftover effects: everything that belongs to one run. */
 function createRun() {
   return {
-    game: createGame(chooseSeed(window.location.search, Math.random)),
+    game: createGame(
+      chooseSeed(window.location.search, Math.random),
+      tryWeapon ?? LOADOUTS[chosenLoadout],
+    ),
     // Particles and shake are decoration, so their chance needs no seed.
     effects: createEffects(Math.random),
   };
@@ -54,7 +71,7 @@ let run = createRun();
 
 /** Shows the panel that goes with the present screen, or none. */
 function showPresentScreen(): void {
-  showScreen(panel, screen, toPanelText(screen, run.game));
+  showScreen(panel, screen, toPanelText(screen, run.game), weaponNote);
 }
 
 /** Applies something the player or the game did to the app's flow. */
@@ -81,6 +98,14 @@ listenForInput(canvas, input, {
   isSteering: () => screen === 'playing',
 });
 listenForFlow(panel, dispatch);
+createLoadoutPicker(panel.loadoutCards, chosenLoadout, (kind) => {
+  chosenLoadout = kind;
+  saveLoadoutChoice(storage, kind);
+  // Behind the title the hero shows the choice; a finished run is left alone.
+  if (screen === 'title') {
+    run = createRun();
+  }
+});
 showPresentScreen();
 
 startFrameLoop(

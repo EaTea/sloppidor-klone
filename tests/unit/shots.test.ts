@@ -1,6 +1,6 @@
 /**
- * The hooks a weapon uses to shape its shots. No weapon replaces them yet, so
- * these tests make up behaviours of their own and step single shots with them.
+ * The hooks a weapon uses to shape its shots. These tests make up behaviours of
+ * their own and step single shots with them.
  */
 import { describe, expect, it } from 'vitest';
 import { DEMONS, type Demon } from '../../src/rules/demons';
@@ -40,7 +40,7 @@ function shot(changes: Partial<Shot> = {}): Shot {
 /** A pair of gates nobody has shot at, or full ones at level 4. */
 function gatesAt(distance: number, level = 0): GatePair {
   const gate = { kind: 'damage', level, hits: 0, isCursed: false } as const;
-  return { distance, hitsPerLevel: 7, left: { ...gate }, right: { ...gate } };
+  return { distance, hitsPerLevel: 7, left: { ...gate }, right: { ...gate }, weapon: 'crossbow' };
 }
 
 /** Plain flight with some hooks replaced. */
@@ -92,24 +92,6 @@ describe('moving and expiring', () => {
 
     expect(step(shot({ piercesLeft: 5 }), short, [demon]).isFlying).toBe(false);
     expect(demon.health).toBe(80);
-  });
-});
-
-describe('flying over demons', () => {
-  const lobbed = behaviour({ fliesOverDemons: true });
-
-  it('passes over a demon', () => {
-    const demon = brute(1, 0.9);
-
-    expect(step(shot(), lobbed, [demon]).isFlying).toBe(true);
-    expect(demon.health).toBe(90);
-  });
-
-  it('is still absorbed by an unfinished gate', () => {
-    const pair = gatesAt(1);
-
-    expect(step(shot(), lobbed, [], [pair]).isFlying).toBe(false);
-    expect(pair.right.hits).toBe(1);
   });
 });
 
@@ -183,17 +165,16 @@ describe('striking further demons', () => {
 describe('striking at the end', () => {
   /** Hits every demon within 2 units of where the shot ended. */
   const bursting = behaviour({
-    fliesOverDemons: true,
     hasExpired: (flying) => flying.distance >= 10,
     struckOnEnd: (flying, demons) =>
       demons.filter((demon) => Math.abs(demon.distance - flying.distance) <= 2),
   });
 
   it('does nothing while the shot is in flight', () => {
-    const demon = brute(1, 1);
-    step(shot(), bursting, [demon]);
+    const beside = brute(1, 1, -0.5);
+    step(shot(), bursting, [beside]);
 
-    expect(demon.health).toBe(90);
+    expect(beside.health).toBe(90);
   });
 
   it('happens where the shot expires', () => {
@@ -204,8 +185,8 @@ describe('striking at the end', () => {
   });
 
   it('happens at the gate that stops the shot, and only in front of it', () => {
-    const inFront = brute(1, 0.6);
-    const behind = brute(2, 1.5);
+    const inFront = brute(1, 0.6, -0.5);
+    const behind = brute(2, 1.5, -0.5);
     const { events } = step(shot(), bursting, [inFront, behind], [gatesAt(1)]);
 
     expect([inFront.health, behind.health]).toEqual([80, 90]);

@@ -10,6 +10,12 @@ export const INK = '#1c0509';
 /** The teal of the crossbow's limbs and of upgrade gates. */
 export const TEAL = '#3fd0b4';
 
+/** The violet of a gate with a special upgrade. */
+export const VIOLET = '#54247e';
+
+/** The orange of fire in a flask and its burst. */
+export const FIRE = '#ffb52e';
+
 /** The light at the far end, which distant stone fades into. */
 export const GLOW: Colour = [255, 92, 48];
 

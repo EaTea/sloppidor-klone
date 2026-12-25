@@ -109,7 +109,8 @@ test('an overrun hero reaches game over, and Run again starts afresh', async ({ 
   await again.click();
   await page.clock.runFor(100);
   await expect(over).toBeHidden();
-  await expect(page.locator('#health')).toHaveText('100');
+  // The full health of the loadout first offered, the Vigil.
+  await expect(page.locator('#health')).toHaveText('80');
   await expect(page.locator('#kills')).toHaveText('0');
   // The new run starts in the middle, not heading where the last one was.
   await expectHeroAt(page, '0.00');

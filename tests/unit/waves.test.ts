@@ -40,7 +40,7 @@ describe('createWave', () => {
     expect(brutes).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 3]);
   });
 
-  it('grows harder: more demons, each with 1.26 times the health', () => {
+  it('grows harder: more demons, each with more health, less steeply from the ninth', () => {
     const schedules = waves(4, 12);
     const counts = schedules.map((wave) => wave.length);
 
@@ -49,7 +49,9 @@ describe('createWave', () => {
     for (const [index, wave] of schedules.entries()) {
       const brute = wave.find((spawn) => spawn.kind === 'brute');
       if (brute) {
-        expect(brute.health).toBeCloseTo(90 * 1.26 ** index, 8);
+        // 1.24 times the wave before up to the ninth wave, 1.2 times after it.
+        const expected = 90 * 1.24 ** Math.min(index, 8) * 1.2 ** Math.max(0, index - 8);
+        expect(brute.health).toBeCloseTo(expected, 8);
       }
     }
   });

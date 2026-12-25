@@ -8,6 +8,8 @@ export interface PanelText {
   title: string;
   message: string;
   button: string;
+  /** True on the panels that come before a run, where a loadout can be picked. */
+  offersLoadouts: boolean;
 }
 
 /** A count with its noun, singular or plural to match it. */
@@ -18,7 +20,7 @@ function countOf(count: number, noun: string): string {
 /** The panel for a screen, with the run's numbers in it; null while playing. */
 export function toPanelText(
   screen: Screen,
-  run: Readonly<Pick<GameState, 'kills' | 'waveNumber'>>,
+  run: Readonly<Pick<GameState, 'kills' | 'waveNumber' | 'loadoutName'>>,
 ): PanelText | null {
   // As in the display, never "wave 0".
   const wave = Math.max(1, run.waveNumber);
@@ -28,22 +30,27 @@ export function toPanelText(
       return {
         title: '',
         message:
-          'Steer with the arrow keys, A and D, the mouse or a finger. You fire on your own. ' +
-          'Stop demons reaching you, and shoot a gate before you walk through it to make it ' +
-          'stronger.',
+          'Steer with the arrows, A and D, mouse or finger; you fire on your own. ' +
+          'Stop the demons, and shoot a gate before you reach it to make it stronger.',
         button: 'Start run',
+        offersLoadouts: true,
       };
-    case 'paused':
+    case 'paused': {
+      const loadout = run.loadoutName === null ? '' : `${run.loadoutName}. `;
+
       return {
         title: 'Paused',
-        message: `Wave ${wave}, ${countOf(run.kills, 'demon')} killed.`,
+        message: `${loadout}Wave ${wave}, ${countOf(run.kills, 'demon')} killed.`,
         button: 'Carry on',
+        offersLoadouts: false,
       };
+    }
     case 'over':
       return {
         title: 'You fell',
         message: `You killed ${countOf(run.kills, 'demon')} and reached wave ${wave}.`,
         button: 'Run again',
+        offersLoadouts: true,
       };
     case 'playing':
       return null;

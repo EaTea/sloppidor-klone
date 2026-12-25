@@ -78,7 +78,7 @@ describe('health', () => {
     const state = emptyRun();
     state.hero.health = 8;
     const heal: Gate = { kind: 'health', level: 0, hits: 0, isCursed: false };
-    state.gates.push({ distance: 0.01, hitsPerLevel: 5, left: heal, right: { ...heal } });
+    state.gates.push({ distance: 0.01, hitsPerLevel: 5, left: heal, right: { ...heal }, weapon: 'crossbow' });
     addArrivingDemon(state, 'grunt');
 
     const events = step(state);
@@ -91,7 +91,7 @@ describe('health', () => {
     const state = emptyRun();
     state.hero.health = 9;
     const heal: Gate = { kind: 'health', level: 0, hits: 0, isCursed: false };
-    state.gates.push({ distance: 0.01, hitsPerLevel: 5, left: heal, right: { ...heal } });
+    state.gates.push({ distance: 0.01, hitsPerLevel: 5, left: heal, right: { ...heal }, weapon: 'crossbow' });
     addArrivingDemon(state, 'grunt');
     step(state);
 

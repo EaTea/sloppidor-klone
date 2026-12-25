@@ -16,8 +16,14 @@ import { clamp } from './world';
 export const FIRST_WAVE_SECONDS = 1;
 export const SECONDS_BETWEEN_WAVES = 11;
 
-/** Each wave's demons have this many times the health of the wave before. */
-const HEALTH_GROWTH_PER_WAVE = 1.26;
+/**
+ * Each wave's demons have this many times the health of the wave before: a steep
+ * climb up to `LAST_STEEP_WAVE`, gentler after it, by when a weapon has reached
+ * some of its limits and grows more slowly itself.
+ */
+const HEALTH_GROWTH_PER_WAVE = 1.24;
+const LATE_HEALTH_GROWTH_PER_WAVE = 1.2;
+const LAST_STEEP_WAVE = 9;
 
 /** Demons spawn no nearer the walls than this. */
 const SPAWN_MAX_X = 0.88;
@@ -90,7 +96,9 @@ export function createWave(
   random: RandomSource,
 ): Spawn[] {
   const spawns: Spawn[] = [];
-  const healthScale = HEALTH_GROWTH_PER_WAVE ** (waveNumber - 1);
+  const healthScale =
+    HEALTH_GROWTH_PER_WAVE ** (Math.min(waveNumber, LAST_STEEP_WAVE) - 1) *
+    LATE_HEALTH_GROWTH_PER_WAVE ** Math.max(0, waveNumber - LAST_STEEP_WAVE);
 
   /** Adds one demon, `delaySeconds` into the wave. */
   const add = (kind: DemonKind, x: number, delaySeconds: number): void => {

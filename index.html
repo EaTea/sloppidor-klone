@@ -25,16 +25,22 @@
       <button id="pause" type="button">Pause</button>
     </div>
     <div class="stats">
+      <p><b id="weapon-name">Crossbow</b></p>
       <p>Damage <b id="damage">10</b></p>
       <p>Rate <b id="fire-rate">4.5</b></p>
-      <p>Shots <b id="shots-at-once">1</b></p>
-      <p>Pierce <b id="pierce">0</b></p>
+      <p><span id="shots-label">Shots</span> <b id="shots-at-once">1</b></p>
+      <p><span id="special-label">Pierce</span> <b id="pierce">0</b></p>
     </div>
     <div class="overlay">
       <h1 id="page-title">Ossuary Run</h1>
       <div id="panel" role="dialog" aria-labelledby="page-title" aria-describedby="panel-message">
         <h2 id="panel-title"></h2>
         <p id="panel-message"></p>
+        <fieldset id="loadouts">
+          <legend>Loadout</legend>
+          <div id="loadout-cards"></div>
+        </fieldset>
+        <p id="weapon-note" hidden></p>
         <button id="panel-button" type="button">Start run</button>
       </div>
     </div>
