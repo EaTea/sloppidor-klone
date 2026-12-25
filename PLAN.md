@@ -40,8 +40,8 @@ test and review), and a game engine such as Phaser (more than this needs).
 ## Milestones
 
 Each milestone is one or more small commits and ends in a pull request. All are
-behaviour changes, except the two marked as internal refactors, which come first
-in their milestone and get a pull request of their own.
+behaviour changes, except those marked as internal refactors, which come before
+the work that needs them and get a pull request of their own.
 
 ### 1. Playable core
 - [x] Skeleton that builds and runs, with README, unit and end-to-end test set-up
@@ -186,8 +186,9 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 **Steps**
 - [x] Internal refactor: give each run its own weapon pool, standard for now
 - [x] Internal refactor: give each run its own numbers for what demons do, standard
-      for now. Changes to the hero need no groundwork: a run's modifiers, which
-      loadouts already set, are the place for them
+      for now. What relics change about the hero and the first gates comes with the
+      relics: it needs a rule for joining a relic's changes to the loadout's, and
+      Second breath has to remember that it was used
 - **Open PR: no change to how the game plays**
 - [ ] Bones: values, the count during a run, and keeping them when it ends
 - [ ] Bones flying to the hero, and the total on the game over and win panels
@@ -195,11 +196,15 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [ ] Unlock screen, opened by the first win
 - [ ] Lancer and Stormcaller, the first things to buy
 - **Open PR: a reason to beat the King**
+- [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared
+      numbers are not enough for that, since a hit does not know of the run
+- **Open PR: no change to how the game plays**
 - [ ] Relics, the choice of them before a run, and the second slot. Drawing
       still shows the standard numbers (places of splitlings and called grunts, the
       King's frenzy), so it has to read the run's own from here on
 - [ ] Vows
-- [ ] Balance checks for every relic, every pair of relics and every vow
+- Each relic and vow gets its balance check in the step that adds it, and is tried
+  out before its price is settled; pairs of relics are checked once all are in
 - **Open PR: runs that you shape before they start**
 - [ ] Internal refactor: let a shot fly back towards the hero
 - **Open PR: no change to how the game plays**
@@ -214,6 +219,20 @@ first pull request can go ahead alongside it; the rest waits until it is merged.
 Balance aim: the simple bot wins 35 to 60% of runs with nothing unlocked, as now;
 at most about 75% with the strongest two relics; and at least about 20% with both
 vows and no relic.
+
+Found by the review of the groundwork, to settle with the owner before the steps
+they touch:
+- The vows as described hardly cost the simple bot anything: it wins as often with
+  both (50%) as with none (48%, give or take five points), so the extra bones would
+  be free. They should be made harsher.
+- Hollow bones and Faint call make little difference either (48% and 54% won).
+- Bones saved up before the first win could buy most of the list at once: ten long
+  losing runs save about 15,000. Either cap what is saved until then, or accept it.
+- With different unlocks the same `?seed=` no longer gives two players the same
+  gates, and a good seed could be played over and over for bones. Proposed: seeded
+  runs give no bones.
+- Second breath does not help when the King reaches the hero. Proposed: it does
+  help against his shots.
 
 Alternatives considered:
 - Plain power to buy (more damage, more health). Simple, but it soon makes the
