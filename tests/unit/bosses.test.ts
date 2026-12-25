@@ -8,6 +8,7 @@ import { parseBoss } from '../../src/bossChoice';
 import { bossIn, createBossSchedule } from '../../src/rules/bosses';
 import { DEMONS, type BossKind, type Demon, type DemonKind } from '../../src/rules/demons';
 import { ROW_GAP_REACH, ROW_GAP_WIDTH, rowWithGap } from '../../src/rules/demons/bossShared';
+import { STANDARD_DEMON_TRAITS, type DemonTraits } from '../../src/rules/demons/shared';
 import { HERO_HALF_WIDTH } from '../../src/rules/enemyShots';
 import {
   advanceGame,
@@ -19,6 +20,7 @@ import {
 import { createGatePair } from '../../src/rules/gates';
 import { LOADOUTS } from '../../src/rules/loadouts';
 import { createSeededRandom } from '../../src/rules/random';
+import { STANDARD_RUN_SETUP } from '../../src/rules/runSetup';
 import { healthScaleOfWave } from '../../src/rules/waves';
 import type { Shot } from '../../src/rules/weapons';
 import { HERO_MAX_HEALTH, HERO_MAX_SPEED, HERO_MAX_X, TICK_SECONDS } from '../../src/rules/world';
@@ -28,9 +30,15 @@ const BOSSES: readonly BossKind[] = ['bonecaller', 'bulwark', 'ossuaryKing'];
 /** The step lengths that timings are checked at. */
 const STEPS = [1 / 30, 1 / 144];
 
-/** A run with no waves, gates, new shots or bosses of its own. */
-function emptyRun(): GameState {
-  const state = createGame(1);
+/**
+ * A run with no waves, gates, new shots or bosses of its own. `traits` changes
+ * some of its setup's numbers for what demons do.
+ */
+function emptyRun(traits: Partial<DemonTraits> = {}): GameState {
+  const state = createGame(1, 'crossbow', undefined, {
+    ...STANDARD_RUN_SETUP,
+    demonTraits: { ...STANDARD_DEMON_TRAITS, ...traits },
+  });
   state.nextWaveSeconds = Infinity;
   state.nextGateSeconds = Infinity;
   state.fireCooldownSeconds = Infinity;
@@ -511,6 +519,57 @@ describe('the Ossuary King', () => {
       }
       expect(boss.distance).toBeCloseTo(distance, 1);
     }
+  });
+});
+
+describe.each(STEPS)('the King told to frenzy from 60%%, in steps of %f s', (step) => {
+  /** A King at 59% of its health: in a frenzy only if the run says so. */
+  function weakenedKing(traits: Partial<DemonTraits>): { state: GameState; boss: Demon } {
+    const state = emptyRun(traits);
+    const health = DEMONS.ossuaryKing.health * 0.59;
+    const boss = standingBoss(state, 'ossuaryKing', { health });
+    // Already called, so that its splitters do not join in.
+    boss.boss!.hasCalled = true;
+    return { state, boss };
+  }
+
+  it.each([
+    ['as told', { kingFrenzyFromShare: 0.6 }, 2],
+    ['as standard', {}, 2.8],
+  ])('attacks %s', (_how, traits, between) => {
+    const { state } = weakenedKing(traits);
+    const times = timesOf(state, 'enemyShotFired', 1.5 + between * 2 + 0.1, step);
+
+    expectTimes(times, [1.5, 1.5 + between, 1.5 + between * 2], step);
+  });
+
+  it.each([
+    ['as told', { kingFrenzyFromShare: 0.6 }, 13],
+    ['as standard', {}, 15],
+  ])('creeps or stays %s', (_how, traits, distance) => {
+    const { state, boss } = weakenedKing(traits);
+    for (let time = 0; time < 10 - 1e-9; time += step) {
+      advanceGame(state, { targetX: 0 }, step);
+      state.hero.health = HERO_MAX_HEALTH;
+    }
+
+    expect(boss.distance).toBeCloseTo(distance, 1);
+  });
+
+  it('has the frenzy win over the rows, taking both in turn', () => {
+    const { state } = weakenedKing({ kingFrenzyFromShare: 0.6 });
+    const sizes: number[] = [];
+    while (sizes.length < 2) {
+      const events = advanceGame(state, { targetX: 0 }, step);
+      const fired = events.filter((event) => event.type === 'enemyShotFired').length;
+      if (fired > 0) {
+        sizes.push(fired);
+      }
+      state.hero.health = HERO_MAX_HEALTH;
+    }
+
+    expect(sizes[0]).toBeGreaterThan(3);
+    expect(sizes[1]).toBe(3);
   });
 });
 

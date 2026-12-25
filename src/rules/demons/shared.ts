@@ -81,6 +81,31 @@ export interface NewDemon {
   phase: number;
 }
 
+/**
+ * The numbers for what demons do that one run may have different from another.
+ * A run gets them in its `RunSetup` (see ../runSetup.ts), and game.ts hands them
+ * to the demons every step, so no demon keeps any of them between runs.
+ */
+export interface DemonTraits {
+  /** How many splitlings a killed splitter leaves behind. */
+  splitlingCount: number;
+  /** How many grunts a summoner calls at a time. */
+  gruntsPerCall: number;
+  /** The share of the Ossuary King's health below which his frenzy starts. */
+  kingFrenzyFromShare: number;
+}
+
+/**
+ * The traits of the standard run setup. Drawing does not see a run's traits yet:
+ * it relies on these, through the defaults of `splitPlaces` and `summonPlaces`
+ * and through `FRENZY_FROM_SHARE`, until a run can have other numbers.
+ */
+export const STANDARD_DEMON_TRAITS: Readonly<DemonTraits> = {
+  splitlingCount: 3,
+  gruntsPerCall: 2,
+  kingFrenzyFromShare: 0.3,
+};
+
 /** What a demon can go by during one step. */
 export interface DemonMoment {
   /** Game time since the run began, this step included. */
@@ -91,6 +116,8 @@ export interface DemonMoment {
   heroX: number;
   /** Chance for bosses alone, apart from that of waves and gates. */
   random: RandomSource;
+  /** The run's own numbers for what demons do. */
+  traits: Readonly<DemonTraits>;
 }
 
 /**
@@ -154,9 +181,9 @@ export interface DemonType {
   /**
    * The demons left behind when this one is killed. Asked once, as it is removed
    * from the corridor dead; not when it reaches the hero, nor if it is killed
-   * just as it does.
+   * just as it does. It is given the run's `traits`, which may say how many.
    */
-  spawnsOnDeath?: (demon: Readonly<Demon>) => NewDemon[];
+  spawnsOnDeath?: (demon: Readonly<Demon>, traits: Readonly<DemonTraits>) => NewDemon[];
 }
 
 /** Walks straight down its lane. The `walk` of most demons. */

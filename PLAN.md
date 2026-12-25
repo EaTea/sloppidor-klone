@@ -40,8 +40,8 @@ test and review), and a game engine such as Phaser (more than this needs).
 ## Milestones
 
 Each milestone is one or more small commits and ends in a pull request. All are
-behaviour changes, except the two marked as internal refactors, which come first
-in their milestone and get a pull request of their own.
+behaviour changes, except those marked as internal refactors, which come before
+the work that needs them and get a pull request of their own.
 
 ### 1. Playable core
 - [x] Skeleton that builds and runs, with README, unit and end-to-end test set-up
@@ -131,6 +131,125 @@ in their milestone and get a pull request of their own.
 - [ ] Final tuning of touch controls and difficulty
 - **Open PR: version 1**
 
+### 5. Unlocks between runs
+
+Status: agreed with the owner; the groundwork is under way.
+
+Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
+King has been beaten for the first time, they can be spent on permanent unlocks
+before the next run. "Run again" is always there too.
+
+    run --> bones --> kept when the run ends --> unlock screen --> next run
+                      (won or lost)              (after a first win)
+
+**Bones**
+- They fly to the hero by themselves as a demon dies. Nothing has to be picked up,
+  so steering stays about demons and gates.
+- Grunts and runners give 1; brutes, shield bearers, splitters and spitters 3;
+  summoners 5; a mid boss 30; the King 300. Splitlings give none.
+- They are kept whether the run is won or lost, so no finished run is wasted. A
+  run left unfinished gives none, as with best scores, nor does one started with
+  `?weapon=` or `?boss=`.
+- Before the first win, the game over panel shows the bones saved and says that
+  beating the King opens the unlocks. A fastest win already remembered counts as
+  having beaten him.
+
+**What they buy.** In 120 simulated runs of today's game, a won run would give
+about 1,900 bones and a typical lost one about 1,500. At the prices below
+everything takes some ten to thirteen full runs, the cheapest less than one.
+
+| Unlock          | Kind    | Price | What it does                                                      |
+| --------------- | ------- | ----- | ----------------------------------------------------------------- |
+| Lancer          | Loadout | 800   | Start with the lance, with a perk and drawback of its own.        |
+| Stormcaller     | Loadout | 800   | The same for the chain bolt.                                      |
+| Grave sickle    | Weapon  | 2,000 | Flies out and comes back, cutting both ways.                      |
+| Funeral bell    | Weapon  | 2,500 | A short-range wave the width of the corridor that pushes back.    |
+| Cracked shields | Relic   | 1,200 | A shield that breaks shatters and hurts the demons around it.     |
+| Hollow bones    | Relic   | 1,200 | Splitters break into two, not three.                              |
+| Faint call      | Relic   | 1,500 | Summoners call one grunt at a time, not two.                      |
+| First rites     | Relic   | 1,500 | The first pair of gates arrives already strengthened twice.       |
+| Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not against the King.   |
+| Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
+| Restless dead   | Vow     | 1,000 | Harder: grunts weave as they come. A quarter more bones.          |
+| Crowned in rage | Vow     | 1,500 | Harder: the King's last frenzy starts at 60% health. A quarter more bones. |
+
+- A new weapon brings a loadout, and joins those that weapon gates can offer. The
+  five weapons of today stay open to everyone.
+- **Relics** help. Only one can be carried, two with the second slot, so unlocking
+  more gives more choice rather than ever more power.
+- **Vows** make a run harder and pay more. They need no slot and are switched on
+  or off before a run.
+- With nothing unlocked, the game plays exactly as it does without this milestone.
+  The recorded runs in `replay.test.ts` hold it to that.
+
+**How it fits the code**
+- `createGame` is handed what the run was started with (weapons that gates may
+  offer, relics, vows). The rules never read what is saved. Demons read their
+  changes from the run, not from altered entries in `DEMONS`.
+- What is saved is a type of its own with a version, as for best scores, and is
+  read again before each write so that two open tabs do not lose bones or spend
+  them twice. Damaged data counts as nothing unlocked.
+- The unlock screen is a panel like the others, for keyboard, mouse and touch.
+
+**Steps**
+- [x] Internal refactor: give each run its own weapon pool, standard for now
+- [x] Internal refactor: give each run its own numbers for what demons do, standard
+      for now. What relics change about the hero and the first gates comes with the
+      relics: it needs a rule for joining a relic's changes to the loadout's, and
+      Second breath has to remember that it was used
+- **Open PR: no change to how the game plays**
+- [ ] Bones: values, the count during a run, and keeping them when it ends
+- [ ] Bones flying to the hero, and the total on the game over and win panels
+- **Open PR: bones are earned and kept, with nothing to buy yet**
+- [ ] Unlock screen, opened by the first win
+- [ ] Lancer and Stormcaller, the first things to buy
+- **Open PR: a reason to beat the King**
+- [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared
+      numbers are not enough for that, since a hit does not know of the run
+- **Open PR: no change to how the game plays**
+- [ ] Relics, the choice of them before a run, and the second slot. Drawing
+      still shows the standard numbers (places of splitlings and called grunts, the
+      King's frenzy), so it has to read the run's own from here on
+- [ ] Vows
+- Each relic and vow gets its balance check in the step that adds it, and is tried
+  out before its price is settled; pairs of relics are checked once all are in
+- **Open PR: runs that you shape before they start**
+- [ ] Internal refactor: let a shot fly back towards the hero
+- **Open PR: no change to how the game plays**
+- [ ] Grave sickle, with its special upgrade, loadout, look and balance check
+- [ ] Funeral bell, with the same
+- [ ] Final prices, measured again
+- **Open PR: two new weapons to win**
+
+It is built on milestone 4, whose art, sound and tuning touch the same files. The
+first pull request can go ahead alongside it; the rest waits until it is merged.
+
+Balance aim: the simple bot wins 35 to 60% of runs with nothing unlocked, as now;
+at most about 75% with the strongest two relics; and at least about 20% with both
+vows and no relic.
+
+Found by the review of the groundwork, to settle with the owner before the steps
+they touch:
+- The vows as described hardly cost the simple bot anything: it wins as often with
+  both (50%) as with none (48%, give or take five points), so the extra bones would
+  be free. They should be made harsher.
+- Hollow bones and Faint call make little difference either (48% and 54% won).
+- Bones saved up before the first win could buy most of the list at once: ten long
+  losing runs save about 15,000. Either cap what is saved until then, or accept it.
+- With different unlocks the same `?seed=` no longer gives two players the same
+  gates, and a good seed could be played over and over for bones. Proposed: seeded
+  runs give no bones.
+- Second breath does not help when the King reaches the hero. Proposed: it does
+  help against his shots.
+
+Alternatives considered:
+- Plain power to buy (more damage, more health). Simple, but it soon makes the
+  gates, the heart of the game, matter less.
+- Bones lying on the floor to be collected. It pulls the hero away from the demons
+  for every kill, and would need the whole game balanced again.
+- Carrying on after the King with the same weapon, ever harder. It could follow
+  later, but runs were given an end on purpose.
+
 ## How the work is done
 
 As the project rules set out: a lower-cost agent implements one step at a time,
@@ -147,8 +266,8 @@ before it is opened. The owner approves every PR.
 - Unfinished gates shield demons from every weapon, bursts and jumps included.
 - All hits of one shot do the same damage, so jumps and bursts do not fade. This
   keeps weapons simple, and can change if one of them needs it.
-- Loadouts are all open from the start. Unlocking them over time could come
-  later, and would need saved progress.
+- The three first loadouts are open from the start. Milestone 5 adds more to unlock.
+- Bones are kept after a lost run too, and spending them opens with the first win.
 - Weapons and demons are described as data plus small behaviour functions. The
   review of milestone 1 showed that this is not enough by itself for the planned
   weapons and demons, hence the refactors that open milestones 2 and 3.

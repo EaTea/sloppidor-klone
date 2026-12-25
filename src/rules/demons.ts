@@ -26,6 +26,7 @@ import type {
   DemonAction,
   DemonKind,
   DemonMoment,
+  DemonTraits,
   DemonType,
   NewDemon,
 } from './demons/shared';
@@ -41,6 +42,7 @@ export type {
   DemonAction,
   DemonKind,
   DemonMoment,
+  DemonTraits,
   DemonType,
   NewDemon,
 } from './demons/shared';
@@ -95,12 +97,13 @@ export function moveDemons(
  * Takes out the demons that are finished with: the dead, whose leftovers are put
  * in `born`, and those that have reached the hero's line, which are reported.
  * Returns the ones still walking. Called by game.ts after shots have had their
- * chance to kill.
+ * chance to kill, with the run's `traits` for what the dead leave behind.
  */
 export function removeFinishedDemons(
   demons: readonly Demon[],
   events: GameEvent[],
   born: NewDemon[],
+  traits: Readonly<DemonTraits>,
 ): Demon[] {
   return demons.filter((demon) => {
     const type = DEMONS[demon.kind];
@@ -108,7 +111,7 @@ export function removeFinishedDemons(
     if (demon.health <= 0) {
       // Killed as it arrived, it leaves nothing, or that would do its harm for it.
       if (demon.distance > 0) {
-        born.push(...(type.spawnsOnDeath?.(demon) ?? []));
+        born.push(...(type.spawnsOnDeath?.(demon, traits) ?? []));
       }
       return false;
     }

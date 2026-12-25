@@ -281,6 +281,7 @@ src/rules/        game rules (demons, bosses, waves, gates, hits): no DOM access
 src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
 src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists them
 src/rules/bosses.ts  when each boss comes
+src/rules/runSetup.ts  what a run is given besides its loadout, standard for now
 src/input/        keyboard, mouse and touch
 src/sound/        sound effects and music, synthesised with Web Audio
 src/app/sound*    the mute button, M key and how the choice is remembered

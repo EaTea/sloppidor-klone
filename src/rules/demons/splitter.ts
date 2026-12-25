@@ -1,11 +1,12 @@
 /**
  * The splitter: a wide demon of three joined parts. Killing it breaks it into
- * three splitlings, so it is best killed far off, while there is time for them.
+ * splitlings (three as standard: `DemonTraits.splitlingCount`), so it is best
+ * killed far off, while there is time for them.
  *
- *        (  )(  )(  )   --killed-->   o    o    o    0.24 apart
+ *        (  )(  )(  )   --killed-->   o    o    o    0.24 apart (standard)
  */
 import { DEMON_MAX_X, clamp } from '../world';
-import { walkStraight, type DemonType, type NewDemon } from './shared';
+import { STANDARD_DEMON_TRAITS, walkStraight, type DemonType, type NewDemon } from './shared';
 
 /** How far apart the splitlings appear. */
 export const SPLIT_SPACING = 0.24;
@@ -15,16 +16,24 @@ export const NEAREST_SPLIT_DISTANCE = 5;
 const SPLITLING_HEALTH_SHARE = 1 / 5;
 
 /**
- * Where the splitlings of a splitter that died at a spot appear: side by side,
- * the row moved in from a wall so that they keep apart. Also used by drawing,
- * which shows it breaking apart towards these places.
+ * Where the splitlings of a splitter that died at a spot appear: `count` of them
+ * side by side, centred on the spot, the row moved in from a wall so that they
+ * keep apart. Used by SPLITTER below with the run's count, and by drawing, which
+ * shows it breaking apart towards these places. Drawing relies on the default,
+ * the standard count, until a run can have another.
  */
-export function splitPlaces(x: number, distance: number): { x: number; distance: number }[] {
-  const farthestMiddle = DEMON_MAX_X - SPLIT_SPACING;
+export function splitPlaces(
+  x: number,
+  distance: number,
+  count = STANDARD_DEMON_TRAITS.splitlingCount,
+): { x: number; distance: number }[] {
+  // From the middle of the row to its outermost places.
+  const halfRow = (SPLIT_SPACING * (count - 1)) / 2;
+  const farthestMiddle = DEMON_MAX_X - halfRow;
   const middleX = clamp(x, -farthestMiddle, farthestMiddle);
 
-  return [-SPLIT_SPACING, 0, SPLIT_SPACING].map((aside) => ({
-    x: middleX + aside,
+  return Array.from({ length: count }, (_, index) => ({
+    x: middleX + (index - (count - 1) / 2) * SPLIT_SPACING,
     distance: Math.max(NEAREST_SPLIT_DISTANCE, distance),
   }));
 }
@@ -35,8 +44,8 @@ export const SPLITTER: DemonType = {
   speed: 3.6,
   hurt: 14,
   walk: walkStraight,
-  spawnsOnDeath: (parent) =>
-    splitPlaces(parent.x, parent.distance).map((place, index): NewDemon => ({
+  spawnsOnDeath: (parent, traits) =>
+    splitPlaces(parent.x, parent.distance, traits.splitlingCount).map((place, index): NewDemon => ({
       kind: 'splitling',
       ...place,
       health: parent.fullHealth * SPLITLING_HEALTH_SHARE,

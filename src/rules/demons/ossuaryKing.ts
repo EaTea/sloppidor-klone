@@ -5,6 +5,9 @@
  *   health  100% ............ 60% ................... 30% ............... 0
  *           three shots aimed   rows with a gap, and     both in turn, faster,
  *           around the hero     two splitters, once      as it creeps forward
+ *
+ * The 30% is the standard: a run's `DemonTraits.kingFrenzyFromShare` says where
+ * the frenzy starts. Set at 60% or above, the frenzy takes over from the rows.
  */
 import { DEMON_MAX_X, clamp } from '../world';
 import {
@@ -15,13 +18,23 @@ import {
   walkAsBoss,
   type AttackPattern,
 } from './bossShared';
-import type { Demon, DemonMoment, DemonType, NewDemon } from './shared';
+import {
+  STANDARD_DEMON_TRAITS,
+  type Demon,
+  type DemonMoment,
+  type DemonType,
+  type NewDemon,
+} from './shared';
 import { SPLITTER } from './splitter';
 
 export const KING_HEALTH = 700;
 /** Below these shares of its health it changes how it fights. */
 export const ROWS_FROM_SHARE = 0.6;
-export const FRENZY_FROM_SHARE = 0.3;
+/**
+ * Where the frenzy starts as standard. Only drawing goes by this, until a run can
+ * have another; the rules use the run's own `traits.kingFrenzyFromShare`.
+ */
+export const FRENZY_FROM_SHARE = STANDARD_DEMON_TRAITS.kingFrenzyFromShare;
 /** To each side of the hero's own lane that it aims its other two shots. */
 export const AIM_SPREAD = 0.35;
 /** How fast it comes on once in a frenzy. */
@@ -32,20 +45,24 @@ function shareLeft(demon: Readonly<Demon>): number {
   return demon.health / demon.fullHealth;
 }
 
+/** True once it has weakened to where this run's frenzy starts. */
+function isInFrenzy(demon: Readonly<Demon>, moment: Readonly<DemonMoment>): boolean {
+  return shareLeft(demon) < moment.traits.kingFrenzyFromShare;
+}
+
 /** Three shots around where the hero stands; one that would miss the corridor is left out. */
 function aimedLanes(heroX: number): number[] {
   return [-AIM_SPREAD, 0, AIM_SPREAD].map((aside) => heroX + aside).filter((x) => Math.abs(x) <= 1);
 }
 
 const ATTACKS: AttackPattern = {
-  secondsBetween: (demon) => (shareLeft(demon) < FRENZY_FROM_SHARE ? 2 : 2.8),
+  secondsBetween: (demon, moment) => (isInFrenzy(demon, moment) ? 2 : 2.8),
   windUpSeconds: 1,
   chooseLanes: (demon, moment) => {
-    const share = shareLeft(demon);
-    const isRow =
-      share < FRENZY_FROM_SHARE
-        ? (demon.boss?.attacks ?? 0) % 2 === 0
-        : share <= ROWS_FROM_SHARE;
+    // The frenzy is asked about first, so it wins if it starts above the rows.
+    const isRow = isInFrenzy(demon, moment)
+      ? (demon.boss?.attacks ?? 0) % 2 === 0
+      : shareLeft(demon) <= ROWS_FROM_SHARE;
 
     return isRow ? rowWithGap(moment.heroX, moment.random) : aimedLanes(moment.heroX);
   },
@@ -55,7 +72,7 @@ const ATTACKS: AttackPattern = {
 function advance(this: Readonly<DemonType>, demon: Demon, moment: Readonly<DemonMoment>): void {
   walkAsBoss.call(this, demon, moment);
 
-  if (isFighting(demon) && shareLeft(demon) < FRENZY_FROM_SHARE) {
+  if (isFighting(demon) && isInFrenzy(demon, moment)) {
     demon.distance -= CREEP_SPEED * moment.secondsPassed;
   }
 }
