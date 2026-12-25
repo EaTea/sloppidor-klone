@@ -1,5 +1,9 @@
 /**
- * What a shot hits. A shot moves a long way in one step (0.7 units at the
+ * One step of a shot: how far it gets and what it hits. The weapon's
+ * `ShotBehaviour` says how it moves and which demons it picks out; the rules
+ * every shot shares are enforced here.
+ *
+ * A shot moves a long way in one step (0.7 units at the
  * crossbow's speed, several demons' worth at lower frame rates), so the whole
  * stretch it covered is tested, not just where it ended up.
  *
@@ -12,8 +16,8 @@
  */
 import { DEMONS, locationOf, type Demon } from './demons';
 import type { GameEvent } from './events';
-import { strengthenGate, type GatePair } from './gates';
-import type { Shot } from './weapons';
+import { gateAt, isGateFull, strengthenGate, type GatePair } from './gates';
+import { canBeHit, type Shot, type ShotBehaviour } from './weapons';
 
 /**
  * How far behind the stretch still counts. It covers a demon or gate that came
@@ -36,27 +40,88 @@ function isInStretch(distance: number, shot: Shot, fromDistance: number): boolea
   return distance >= fromDistance - HIT_DEPTH && distance <= shot.distance;
 }
 
-/** True if a living demon not yet hit by this shot lies in its path. */
+/** True if a demon the shot can still hit lies in its path. */
 function isInPath(demon: Demon, shot: Shot, fromDistance: number): boolean {
   return (
-    demon.health > 0 &&
-    !shot.hitDemonIds.includes(demon.id) &&
+    canBeHit(demon, shot) &&
     Math.abs(demon.x - shot.x) <= DEMONS[demon.kind].radius + HIT_MARGIN &&
     isInStretch(demon.distance, shot, fromDistance)
   );
 }
 
 /**
- * Damages a demon with a shot and reports it. The shot is used up unless it has
- * pierce left to carry it on.
+ * True if an unfinished gate stands between a distance and a demon, so that a
+ * jump or burst from there cannot reach it. Something exactly at the gate, such
+ * as a shot it stopped, counts as in front of it.
  */
-function strikeDemon(shot: Shot, demon: Demon, events: GameEvent[]): boolean {
+function isShielded(demon: Demon, fromDistance: number, gates: readonly GatePair[]): boolean {
+  return gates.some((pair) => {
+    const isBetween = fromDistance <= pair.distance !== demon.distance <= pair.distance;
+
+    return isBetween && !isGateFull(gateAt(pair, demon.x));
+  });
+}
+
+/** The demons a hook may choose from when something happens at `fromDistance`. */
+function targetsFrom(
+  shot: Shot,
+  fromDistance: number,
+  demons: readonly Demon[],
+  gates: readonly GatePair[],
+): Demon[] {
+  return demons.filter(
+    (demon) => canBeHit(demon, shot) && !isShielded(demon, fromDistance, gates),
+  );
+}
+
+/**
+ * Damages a demon with a shot and reports it, unless it is already dead or this
+ * shot has hit it before. Every hit on a demon goes through here.
+ */
+function damageDemon(shot: Shot, demon: Demon, events: GameEvent[]): void {
+  if (!canBeHit(demon, shot)) {
+    return;
+  }
+
   demon.health -= shot.damage;
   shot.hitDemonIds.push(demon.id);
   events.push({
     type: demon.health > 0 ? 'demonHit' : 'demonKilled',
     ...locationOf(demon),
   });
+}
+
+/**
+ * Hits a demon in the shot's path, and any others the behaviour picks because of
+ * it. The shot is used up unless it has pierce left to carry it on.
+ */
+function strikeDemon(
+  shot: Shot,
+  behaviour: ShotBehaviour,
+  demon: Demon,
+  demons: readonly Demon[],
+  gates: readonly GatePair[],
+  events: GameEvent[],
+): boolean {
+  // It may have been hit since the obstacles were listed, by an earlier jump.
+  // Then there is nothing here to stop the shot or to cost it pierce.
+  if (!canBeHit(demon, shot)) {
+    return false;
+  }
+
+  damageDemon(shot, demon, events);
+  if (behaviour.alsoStruck) {
+    const targets = targetsFrom(shot, demon.distance, demons, gates);
+
+    for (const other of behaviour.alsoStruck(shot, demon, targets)) {
+      events.push({
+        type: 'shotJumped',
+        from: { x: demon.x, distance: demon.distance },
+        to: { x: other.x, distance: other.distance },
+      });
+      damageDemon(shot, other, events);
+    }
+  }
 
   if (shot.piercesLeft <= 0) {
     return true;
@@ -69,21 +134,23 @@ function strikeDemon(shot: Shot, demon: Demon, events: GameEvent[]): boolean {
  * Deals with everything in the path of one shot that has just moved on from
  * `fromDistance`: demons are damaged, and an unfinished gate is strengthened
  * and absorbs the shot, however much pierce it has. Returns true if the shot is
- * used up. Called by game.ts for every shot every step.
+ * used up, leaving its distance at whatever used it up.
  */
-export function resolveShotHits(
+function resolveShotHits(
   shot: Shot,
+  behaviour: ShotBehaviour,
   fromDistance: number,
   demons: readonly Demon[],
   gates: readonly GatePair[],
   events: GameEvent[],
 ): boolean {
-  const demonObstacles: Obstacle[] = demons
-    .filter((demon) => isInPath(demon, shot, fromDistance))
-    .map((demon) => ({
-      distance: demon.distance,
-      strike: () => strikeDemon(shot, demon, events),
-    }));
+  const inPath = behaviour.fliesOverDemons
+    ? []
+    : demons.filter((demon) => isInPath(demon, shot, fromDistance));
+  const demonObstacles: Obstacle[] = inPath.map((demon) => ({
+    distance: demon.distance,
+    strike: () => strikeDemon(shot, behaviour, demon, demons, gates, events),
+  }));
   // A pair spans the corridor, so every shot reaching it meets one side or other.
   const gateObstacles: Obstacle[] = gates
     .filter((pair) => isInStretch(pair.distance, shot, fromDistance))
@@ -96,6 +163,45 @@ export function resolveShotHits(
     (first, second) => first.distance - second.distance,
   );
 
-  // `some` stops at the first obstacle that uses the shot up.
-  return nearestFirst.some((obstacle) => obstacle.strike());
+  // `find` stops at the first obstacle that uses the shot up.
+  const stoppedBy = nearestFirst.find((obstacle) => obstacle.strike());
+  if (!stoppedBy) {
+    return false;
+  }
+  shot.distance = stoppedBy.distance;
+  return true;
+}
+
+/**
+ * Moves one shot on by a step and lets it hit what it passed. Returns true if it
+ * is still in flight. Hits come before expiry, so a demon that has only just
+ * appeared at the far end can still be hit. Called by game.ts for every shot
+ * every step.
+ */
+export function advanceShot(
+  shot: Shot,
+  behaviour: ShotBehaviour,
+  demons: readonly Demon[],
+  gates: readonly GatePair[],
+  secondsPassed: number,
+  events: GameEvent[],
+): boolean {
+  const fromDistance = shot.distance;
+  behaviour.move(shot, secondsPassed);
+
+  const isSpent = resolveShotHits(shot, behaviour, fromDistance, demons, gates, events);
+  if (!isSpent && !behaviour.hasExpired(shot)) {
+    return true;
+  }
+
+  if (behaviour.struckOnEnd) {
+    // Reported even if it catches nobody, since the player should still see it.
+    events.push({ type: 'shotBurst', x: shot.x, distance: shot.distance });
+
+    const targets = targetsFrom(shot, shot.distance, demons, gates);
+    for (const demon of behaviour.struckOnEnd(shot, targets)) {
+      damageDemon(shot, demon, events);
+    }
+  }
+  return false;
 }

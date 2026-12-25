@@ -67,6 +67,7 @@ function addShot(state: GameState, changes: Partial<Shot> = {}): Shot {
     damage: 10,
     piercesLeft: 0,
     hitDemonIds: [],
+    weapon: 'crossbow',
     ...changes,
   };
   state.shots.push(shot);
