@@ -4,6 +4,7 @@ import {
   hurtFlashAlpha,
   MAX_PARTICLES,
   shakeOffset,
+  SPLIT_SECONDS,
   updateEffects,
 } from '../../src/drawing/effects';
 import type { DemonKind } from '../../src/rules/demons';
@@ -85,11 +86,13 @@ describe('demon effects', () => {
     expect(hurtFlashAlpha(effects, false)).toBeCloseTo(0.35, 10);
   });
 
-  it('shows nothing yet when an enemy shot is fired', () => {
+  it('spits a few specks where an enemy shot is fired, and no more', () => {
     const effects = createEffects(() => 1);
     updateEffects(effects, [{ type: 'enemyShotFired', x: 0, distance: 20 }], 1 / 60);
 
-    expect(effects).toEqual(createEffects(effects.random));
+    expect(effects.particles).toHaveLength(5);
+    expect(shakeOffset(effects, false)).toEqual({ x: 0, y: 0 });
+    expect(hurtFlashAlpha(effects, false)).toBe(0);
   });
 
   it('does not shake under reduced motion', () => {
@@ -97,5 +100,19 @@ describe('demon effects', () => {
     updateEffects(effects, [BREAKTHROUGH], 1 / 60);
 
     expect(shakeOffset(effects, true)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('a splitter dying', () => {
+  it('is seen coming apart for a moment, and only a splitter', () => {
+    const effects = createEffects(createSeededRandom(1));
+    updateEffects(effects, [about('demonKilled', 'splitling'), about('demonKilled')], 0.01);
+    expect(effects.splits).toEqual([]);
+
+    updateEffects(effects, [about('demonKilled', 'splitter')], 0.01);
+    expect(effects.splits).toEqual([{ x: 0, distance: 5, secondsLeft: SPLIT_SECONDS }]);
+
+    updateEffects(effects, [], SPLIT_SECONDS);
+    expect(effects.splits).toEqual([]);
   });
 });

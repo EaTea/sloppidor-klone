@@ -1,11 +1,12 @@
 /** Puts one frame of the game on the canvas. */
 import type { GameState } from '../rules/game';
-import { drawArcs, drawBlasts } from './blasts';
+import { drawArcs, drawBlasts, drawSplits } from './blasts';
 import { computeCanvasSize } from './canvasSize';
 import { BONE } from './colours';
 import { drawCorridor, SCROLL_SPEED } from './corridor';
 import { drawDemon } from './demons';
 import { farToNear } from './depthOrder';
+import { drawEnemyShotLanes, drawEnemyShots } from './enemyShots';
 import { hurtFlashAlpha, shakeOffset, type Effects } from './effects';
 import { drawGatePair } from './gates';
 import { drawHero } from './hero';
@@ -52,8 +53,10 @@ export function createRenderer(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /**
-   * Draws back to front: corridor, burning ground, bursts, demons and gates by distance, shots, the hero
-   * nearest the eye, particles, then notes and the hurt flash over everything,
+   * Draws back to front: corridor, then on the floor burning ground, bursts and
+   * the lanes of enemy shots; demons and gates by distance; splitters breaking
+   * apart, shots, the hero nearest the eye, enemy shots over all of those so
+   * that they are never hidden, particles, then notes and the hurt flash over everything,
    * which do not shake. A frozen (paused) picture does not shake either, or it
    * would jitter on the spot.
    */
@@ -68,7 +71,12 @@ export function createRenderer(
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED);
     drawBurningGround(context, view, state.shots, calm);
     drawBlasts(context, view, effects.blasts, calm);
-    const motion = { walkSeconds: calm ? 0 : state.elapsedSeconds, flashes: effects.flashes };
+    drawEnemyShotLanes(context, view, state.enemyShots);
+    const motion = {
+      walkSeconds: calm ? 0 : state.elapsedSeconds,
+      flashes: effects.flashes,
+      calm,
+    };
     for (const thing of farToNear(state.demons, state.gates)) {
       if (thing.type === 'demon') {
         drawDemon(context, view, thing.demon, motion);
@@ -76,6 +84,7 @@ export function createRenderer(
         drawGatePair(context, view, thing.pair);
       }
     }
+    drawSplits(context, view, effects.splits, calm);
     drawArcs(context, view, effects.arcs);
     drawShots(context, view, state.shots, calm);
     drawHero(context, view, {
@@ -85,6 +94,7 @@ export function createRenderer(
       recoil: calm ? 0 : effects.recoil,
       runSeconds: calm ? 0 : state.elapsedSeconds,
     });
+    drawEnemyShots(context, view, state.enemyShots);
     drawParticles(context, view, effects.particles);
     context.translate(-shake.x, -shake.y);
     drawNotes(context, view, effects.notes, calm);

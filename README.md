@@ -3,8 +3,9 @@
 A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
 scrolling corridor, firing a weapon (that of the loadout you pick) automatically at
-waves of grunts, runners and brutes that get harder, and takes gates on the way. A demon that reaches the hero costs health; at none
-left the run is over. Runs have no end otherwise yet.
+waves of demons that get harder (see below), and takes gates on the way. A
+demon that reaches the hero, or a shot one spits, costs health; at none left the
+run is over. Runs have no end otherwise yet.
 
 ## Loadouts
 
@@ -35,6 +36,23 @@ are written exactly as below; anything else is ignored.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
+
+## Demons
+
+| Demon         | Looks like                                            | What it does                                                                  | What it asks of you |
+| ------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------- |
+| Grunt         | Small and black, two horns.                           | Walks straight at you.                                                        | Keep shooting. |
+| Runner        | Thin and violet, one spike.                           | Fast and frail, and weaves. From wave 2.                                      | Catch it early. |
+| Brute         | Big and blue, bone shoulders.                         | Slow and tough, and hurts most. From wave 3.                                  | Give it time and fire. |
+| Shield bearer | Iron helm behind a pale tower shield.                 | Its shield takes all damage and stops every shot, so those behind are safe. It cracks, then breaks. From wave 5. | Break the shield, or go round it with bursts and jumps. |
+| Splitter      | Sickly yellow-green, three joined lumps, three faces. | Killed, it breaks into three quick splitlings (one lump, one face). From wave 4. | Kill it far off, while there is time for the pieces. |
+| Spitter       | Raspberry, frilled, a round mouth.                    | Stops well back and spits five shots down its lane, its mouth swelling before each, then walks on. From wave 6. | Step out of the marked lane. |
+| Summoner      | Tall green robe, staff and halo.                      | Stops well back and calls two grunts, four times, then walks on. Rings show where. From wave 7. | Kill it before the crowd grows. |
+
+Each special demon (the last four) first comes alone, one in the wave named.
+After that each wave from 4 has one of them picked at random, two from wave 9 and
+three from wave 15, with at most one summoner and two spitters. They take the
+places of grunts, so waves do not grow.
 
 ## Gates
 

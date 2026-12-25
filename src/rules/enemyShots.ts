@@ -1,9 +1,8 @@
 /**
  * Shots fired by demons, which the hero has to dodge. They fly straight down the
  * corridor: gates and the hero's own shots do not affect them. Demons make them
- * in their `act` hook, game.ts keeps them in the state and moves them here.
- *
- * No demon fires yet, so drawing/ has nothing that draws them.
+ * in their `act` hook (the spitter's), game.ts keeps them in the state and moves
+ * them here, and drawing/enemyShots.ts shows them.
  */
 import type { GameEvent } from './events';
 

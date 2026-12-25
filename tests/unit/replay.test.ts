@@ -31,12 +31,22 @@ const aim: Steering = (state) => {
 
 /** The parts of a state that play depends on, named so new fields do not matter. */
 function snapshot(state: GameState): string {
-  const { hero, weapon, shots, demons, gates, kills, waveNumber } = state;
+  const { hero, weapon, shots, demons, enemyShots, gates, kills, waveNumber } = state;
 
   return JSON.stringify([
     [hero.x, hero.health, kills, waveNumber, weapon.stats],
     shots.map((s) => [s.x, s.distance, s.speed, s.damage, s.piercesLeft, s.hitDemonIds]),
-    demons.map((d) => [d.id, d.kind, d.x, d.distance, d.health]),
+    demons.map((d) => [
+      d.id,
+      d.kind,
+      d.x,
+      d.distance,
+      d.health,
+      d.shieldHealth,
+      d.secondsToNext,
+      d.timesActed,
+    ]),
+    enemyShots.map((s) => [s.x, s.distance, s.speed, s.hurt, s.radius]),
     gates,
   ]);
 }
@@ -78,12 +88,12 @@ const UPGRADED = { shotsPerVolley: 5, pierce: 3, shotsPerSecond: 9 };
 
 describe('replayed runs started with the crossbow', () => {
   it.each([
-    ['sweeping', 1, sweep, {}, { kills: 566, events: 4430, digest: '25674c50' }],
-    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 557, events: 4535, digest: '190fa46e' }],
-    ['aiming', 3, aim, {}, { kills: 577, events: 5225, digest: '686ba5a' }],
-    ['aiming', 4, aim, {}, { kills: 554, events: 4882, digest: 'c3620dde' }],
-    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 551, events: 5134, digest: '877381cb' }],
-    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 557, events: 3270, digest: '475276bd' }],
+    ['sweeping', 1, sweep, {}, { kills: 566, events: 4210, digest: '6df944e0' }],
+    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 563, events: 4697, digest: 'f3da11f6' }],
+    ['aiming', 3, aim, {}, { kills: 581, events: 5325, digest: 'daaee1eb' }],
+    ['aiming', 4, aim, {}, { kills: 599, events: 7359, digest: 'b55a7008' }],
+    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 574, events: 5024, digest: 'd4446022' }],
+    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 580, events: 3850, digest: '30dd38c2' }],
   ] as const)('%s, seed %i, plays as recorded', (_name, seed, steer, upgrades, recorded) => {
     expect(replay(seed, steer, upgrades)).toEqual(recorded);
   }, 30_000);

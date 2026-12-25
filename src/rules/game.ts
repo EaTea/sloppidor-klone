@@ -29,15 +29,16 @@ import { createSeededRandom, type RandomSource } from './random';
 import type { Arsenal } from './upgrades';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { behaviourOf, createVolley, WEAPONS, type Shot, type WeaponKind } from './weapons';
-import { DEMON_MAX_X, FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
+import {
+  DEMON_MAX_X,
+  FAR_DISTANCE,
+  HERO_MAX_SPEED,
+  HERO_MAX_X,
+  TIME_TOLERANCE_SECONDS,
+  clamp,
+} from './world';
 
 export type { GameEvent };
-
-/**
- * Slack for comparing times. Adding up sixtieths of a second leaves rounding
- * crumbs, which must not delay a shot by a whole tick.
- */
-const TIME_TOLERANCE_SECONDS = 1e-9;
 
 /**
  * The gates' random source is seeded with the run's seed XOR this arbitrary

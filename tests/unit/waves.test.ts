@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEMONS } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
 import { createSeededRandom } from '../../src/rules/random';
 import { createWave, SECONDS_BETWEEN_WAVES, type Spawn } from '../../src/rules/waves';
@@ -65,6 +66,69 @@ describe('createWave', () => {
           expect(Math.abs(spawn.x)).toBeLessThanOrEqual(0.88);
           expect(spawn.atSeconds).toBeGreaterThanOrEqual(start);
           expect(spawn.atSeconds).toBeLessThan(start + SECONDS_BETWEEN_WAVES);
+        }
+      }
+    }
+  });
+});
+
+describe('special demons in waves', () => {
+  const SPECIALS = ['splitter', 'shieldBearer', 'spitter', 'summoner'] as const;
+  /** The special demons of a wave, by kind. */
+  const specialsOf = (wave: readonly Spawn[]): string[] =>
+    wave.map((spawn) => spawn.kind).filter((kind) => (SPECIALS as readonly string[]).includes(kind));
+  const SEEDS = Array.from({ length: 200 }, (_unused, seed) => seed);
+
+  it('introduces each kind by itself, one in the first wave it may appear', () => {
+    for (const seed of SEEDS) {
+      const introductions = waves(seed, 7).map(specialsOf);
+
+      expect(introductions).toEqual([
+        [], [], [], ['splitter'], ['shieldBearer'], ['spitter'], ['summoner'],
+      ]);
+    }
+  });
+
+  it('has 1 a wave, 2 from the ninth and 3 from the fifteenth, never too many of one', () => {
+    const seen = new Set<string>();
+
+    for (const seed of SEEDS) {
+      for (const [index, wave] of waves(seed, 18).entries()) {
+        const number = index + 1;
+        const specials = specialsOf(wave);
+        const expected = number >= 15 ? 3 : number >= 9 ? 2 : number >= 4 ? 1 : 0;
+
+        expect(specials).toHaveLength(expected);
+        expect(specials.filter((kind) => kind === 'summoner').length).toBeLessThanOrEqual(1);
+        expect(specials.filter((kind) => kind === 'spitter').length).toBeLessThanOrEqual(2);
+        specials.forEach((kind) => seen.add(kind));
+        expect(wave.some((spawn) => spawn.kind === 'splitling')).toBe(false);
+      }
+    }
+    expect([...seen].sort()).toEqual([...SPECIALS].sort());
+  });
+
+  it('gives each the place of a grunt, so that waves do not grow', () => {
+    for (const seed of SEEDS) {
+      for (const [index, wave] of waves(seed, 18).entries()) {
+        const number = index + 1;
+        const groups = 2 + Math.min(4, Math.floor(number / 3));
+        const size = 3 + Math.min(6, Math.floor(number / 2));
+        const brutes = number >= 3 ? Math.floor(number / 3) : 0;
+
+        expect(wave).toHaveLength(groups * size + brutes);
+        expect(wave.filter((spawn) => spawn.kind === 'brute')).toHaveLength(brutes);
+      }
+    }
+  });
+
+  it('scales their health like any demon’s', () => {
+    for (const seed of SEEDS) {
+      for (const [index, wave] of waves(seed, 12).entries()) {
+        const scale = 1.24 ** Math.min(index, 8) * 1.2 ** Math.max(0, index - 8);
+
+        for (const spawn of wave) {
+          expect(spawn.health).toBeCloseTo(DEMONS[spawn.kind].health * scale, 8);
         }
       }
     }

@@ -1,12 +1,21 @@
 /**
- * The marks left by bursts and jumps (made and aged by effects.ts). Each only
- * fades, never blinks, and under reduced motion a burst does not grow either.
+ * The marks left by bursts, jumps and splitting demons (made and aged by
+ * effects.ts). Each only fades, never blinks, and under reduced motion none
+ * grows or flies either.
  */
+import { splitPlaces } from '../rules/demons/splitter';
 import { BURST_STRETCH } from '../rules/weapons';
-import { ARC_SECONDS, BLAST_SECONDS, type Arc, type Blast } from './effects';
-import { BONE, FIRE, TEAL } from './colours';
+import { BONE, FIRE, SLIME, TEAL } from './colours';
+import {
+  ARC_SECONDS,
+  BLAST_SECONDS,
+  SPLIT_SECONDS,
+  type Arc,
+  type Blast,
+  type Split,
+} from './effects';
 import { project, type View } from './projection';
-import { fillPolygon } from './shapes';
+import { fillOval, fillPolygon } from './shapes';
 
 /** Points round a burst's edge. */
 const EDGE_POINTS = 20;
@@ -89,6 +98,67 @@ export function drawArcs(
         context.lineTo(point.x, point.y);
       }
       context.stroke();
+    }
+  }
+  context.globalAlpha = 1;
+}
+
+/** Directions, as across and up, that bits of a splitter fly off in. */
+const SPRAY = [
+  [-1, 0.2],
+  [-0.75, 0.85],
+  [0, 1.15],
+  [0.75, 0.85],
+  [1, 0.2],
+] as const;
+
+/**
+ * A splitter coming apart: a ring bursting from where it was, bits thrown up and
+ * out, and gobs arcing over to where its three pieces are. For people who ask
+ * for less motion all of it is drawn at its full reach and only fades.
+ */
+export function drawSplits(
+  context: CanvasRenderingContext2D,
+  view: View,
+  splits: readonly Split[],
+  calm: boolean,
+): void {
+  for (const split of splits) {
+    const left = split.secondsLeft / SPLIT_SECONDS;
+    const flung = calm ? 1 : Math.min(1, (1 - left) * 1.8);
+    const from = project(view, split.x, split.distance, 0.3);
+    const size = Math.max(3, view.halfWidth * 0.1 * from.scale);
+    const ring = size * (1.5 + 2.5 * flung);
+
+    context.globalAlpha = Math.min(1, left * 1.8);
+    context.lineCap = 'round';
+    context.strokeStyle = '#fbffc4';
+    context.lineWidth = Math.max(2, size * 0.5 * left);
+    context.beginPath();
+    context.ellipse(from.x, from.y, ring, ring * 0.7, 0, 0, Math.PI * 2);
+    context.stroke();
+
+    for (const [across, up] of SPRAY) {
+      const tip = { x: from.x + across * ring * 1.35, y: from.y - up * ring * 1.35 };
+      fillOval(context, SLIME, tip, size * 0.45, size * 0.45);
+    }
+
+    for (const place of splitPlaces(split.x, split.distance)) {
+      const to = project(view, place.x, place.distance, 0.12);
+      // Half way over, a gob is at its highest.
+      const hop = calm ? 0 : Math.sin(flung * Math.PI) * size * 3;
+      const at = {
+        x: from.x + (to.x - from.x) * flung,
+        y: from.y + (to.y - from.y) * flung - hop,
+      };
+
+      context.strokeStyle = SLIME;
+      context.lineWidth = Math.max(2, size * 0.6 * left);
+      context.beginPath();
+      context.moveTo(from.x, from.y);
+      context.quadraticCurveTo((from.x + at.x) / 2, at.y - size, at.x, at.y);
+      context.stroke();
+      fillOval(context, SLIME, at, size * 0.8, size * 0.7);
     }
   }
   context.globalAlpha = 1;

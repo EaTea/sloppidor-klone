@@ -16,6 +16,7 @@
 import { BRUTE } from './demons/brute';
 import { GRUNT } from './demons/grunt';
 import { RUNNER } from './demons/runner';
+import { SHIELD_BEARER } from './demons/shieldBearer';
 import type {
   Demon,
   DemonAction,
@@ -24,6 +25,10 @@ import type {
   DemonType,
   NewDemon,
 } from './demons/shared';
+import { SPITTER } from './demons/spitter';
+import { SPLITLING } from './demons/splitling';
+import { SPLITTER } from './demons/splitter';
+import { SUMMONER } from './demons/summoner';
 import type { DemonLocation, GameEvent } from './events';
 
 export type {
@@ -40,6 +45,11 @@ export const DEMONS: Record<DemonKind, DemonType> = {
   grunt: GRUNT,
   runner: RUNNER,
   brute: BRUTE,
+  shieldBearer: SHIELD_BEARER,
+  splitter: SPLITTER,
+  splitling: SPLITLING,
+  spitter: SPITTER,
+  summoner: SUMMONER,
 };
 
 /** The part of a demon that events carry, copied so later movement cannot change it. */

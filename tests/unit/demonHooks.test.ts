@@ -1,6 +1,7 @@
 /**
- * The hooks a demon uses to differ from the others. No demon in the game uses
- * the optional ones yet, so each test lends some to a kind and takes them back.
+ * The hooks a demon uses to differ from the others. Each test lends some to a
+ * kind that has none of its own and takes them back, so that it tests the hook
+ * and not a demon; specialDemons.test.ts tests the demons that use them.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMONS, type Demon, type DemonKind, type DemonType } from '../../src/rules/demons';

@@ -88,11 +88,15 @@ in their milestone and get a pull request of their own.
 - [x] Internal refactor: let each demon decide how it walks, takes a hit and dies,
       and let the corridor hold enemy shots
 - **Open PR: no change to how the game plays**
-- [ ] Four more demon types, each asking for a different response:
+- [x] Four more demon types, each asking for a different response:
   - Shield bearer: blocks shots from the front until its shield breaks
   - Splitter: breaks into smaller demons when killed
   - Spitter: stops at a distance and fires shots you must dodge
   - Summoner: calls in more demons until you kill it
+
+  Learnt: a demon that stops must do so within the scattergun's reach, or that
+  weapon can do nothing about it. A shield stops shots, but a flask's burst still
+  reaches round it.
 - [ ] Two mid-run bosses, one picked at random at about two and a half minutes. Late
       scattergun knockback can hold demons in place, so bosses should resist it
 - [ ] A final boss that ends the run at about five minutes

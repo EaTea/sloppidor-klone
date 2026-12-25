@@ -16,6 +16,12 @@ export const VIOLET = '#54247e';
 /** The orange of fire in a flask and its burst. */
 export const FIRE = '#ffb52e';
 
+/** The sickly yellow-green of the splitter and its splitlings, and nothing else. */
+export const SLIME = '#b4d60f';
+
+/** The hot magenta of what demons spit. No shot of the hero's has it. */
+export const VENOM = '#ff2fa0';
+
 /** The light at the far end, which distant stone fades into. */
 export const GLOW: Colour = [255, 92, 48];
 

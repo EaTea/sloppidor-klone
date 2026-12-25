@@ -3,11 +3,12 @@
  * player has. Shared by balance.test.ts (weapons), swapBalance.test.ts and
  * loadoutBalance.test.ts, which are separate files so that they run side by side.
  */
+import { HERO_HALF_WIDTH } from '../../src/rules/enemyShots';
 import { gateAmount, type Gate, type GateKind, type GatePair } from '../../src/rules/gates';
 import type { Loadout } from '../../src/rules/loadouts';
 import type { WeaponKind } from '../../src/rules/weapons';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
-import { TICK_SECONDS } from '../../src/rules/world';
+import { HERO_MAX_X, TICK_SECONDS } from '../../src/rules/world';
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -16,6 +17,11 @@ const LONGEST_SECONDS = 15 * 60;
 
 /** The bot looks again this often, about as quickly as a person reacts. */
 const SECONDS_PER_DECISION = 0.15;
+
+/** How long before an enemy shot arrives the bot minds it. */
+const SECONDS_OF_WARNING = 0.6;
+/** Room the bot leaves between itself and the edge of a shot. */
+const DODGE_ROOM = 0.04;
 
 /**
  * How much the bot wants each kind of offer. A weapon is preferred to the lesser
@@ -62,10 +68,29 @@ export const alwaysSwap: Choice = (pair, state) => {
 };
 
 /**
- * Where the bot heads: the better side of a gate that is close, unless a demon
- * is closer still; otherwise under the nearest demon.
+ * The bot's target, moved aside if an enemy shot is about to arrive there, as a
+ * person would: to the nearest clear spot beside one of the shots coming.
  */
-export function botTarget(state: GameState, choose: Choice = bestSide): number {
+function stepAside(state: GameState, targetX: number): number {
+  const coming = state.enemyShots.filter(
+    (shot) => shot.distance / shot.speed < SECONDS_OF_WARNING,
+  );
+  const clearance = (radius: number): number => radius + HERO_HALF_WIDTH + DODGE_ROOM;
+  const isClear = (x: number): boolean =>
+    coming.every((shot) => Math.abs(shot.x - x) >= clearance(shot.radius) - 1e-9);
+  if (isClear(targetX)) {
+    return targetX;
+  }
+
+  const [nearest] = coming
+    .flatMap((shot) => [shot.x - clearance(shot.radius), shot.x + clearance(shot.radius)])
+    .filter((x) => Math.abs(x) <= HERO_MAX_X && isClear(x))
+    .sort((first, second) => Math.abs(first - state.hero.x) - Math.abs(second - state.hero.x));
+  return nearest ?? targetX;
+}
+
+/** Where the bot would head if nothing were being shot at it. */
+function preferredTarget(state: GameState, choose: Choice): number {
   const [demon] = state.demons
     .filter((candidate) => candidate.distance < 30)
     .sort((first, second) => first.distance - second.distance);
@@ -75,6 +100,15 @@ export function botTarget(state: GameState, choose: Choice = bestSide): number {
     return choose(gates, state) * 0.4;
   }
   return demon ? demon.x : state.hero.x;
+}
+
+/**
+ * Where the bot heads: the better side of a gate that is close, unless a demon
+ * is closer still; otherwise under the nearest demon. Either way it steps out of
+ * the way of enemy shots.
+ */
+export function botTarget(state: GameState, choose: Choice = bestSide): number {
+  return stepAside(state, preferredTarget(state, choose));
 }
 
 /** What one run came to. */

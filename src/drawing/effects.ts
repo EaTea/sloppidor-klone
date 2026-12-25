@@ -6,7 +6,7 @@
 import type { GameEvent } from '../rules/game';
 import type { RandomSource } from '../rules/random';
 import type { FloorPoint } from '../rules/events';
-import { BONE, FIRE, INK, TEAL } from './colours';
+import { BONE, FIRE, INK, SLIME, TEAL, VENOM } from './colours';
 import { offerText } from './gateText';
 
 /** How fast the recoil dies away: fully gone in a ninth of a second. */
@@ -36,6 +36,9 @@ export const BLAST_SECONDS = 0.35;
 export const ARC_SECONDS = 0.18;
 export const MAX_BLASTS = 12;
 export const MAX_ARCS = 40;
+/** How long a splitter is seen coming apart, and the most such marks. */
+export const SPLIT_SECONDS = 0.4;
+export const MAX_SPLITS = 6;
 
 /** Height above the floor that bursts start from, and their downward pull. */
 const BURST_HEIGHT = 0.15;
@@ -78,6 +81,13 @@ export interface Arc {
   secondsLeft: number;
 }
 
+/** Where a splitter has just broken apart. */
+export interface Split {
+  x: number;
+  distance: number;
+  secondsLeft: number;
+}
+
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
@@ -92,6 +102,7 @@ export interface Effects {
   notes: Note[];
   blasts: Blast[];
   arcs: Arc[];
+  splits: Split[];
   random: RandomSource;
 }
 
@@ -106,6 +117,7 @@ export function createEffects(random: RandomSource): Effects {
     notes: [],
     blasts: [],
     arcs: [],
+    splits: [],
     random,
   };
 }
@@ -165,11 +177,12 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   }
   effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
 
-  for (const mark of [...effects.blasts, ...effects.arcs]) {
+  for (const mark of [...effects.blasts, ...effects.arcs, ...effects.splits]) {
     mark.secondsLeft -= secondsPassed;
   }
   effects.blasts = effects.blasts.filter((blast) => blast.secondsLeft > 0);
   effects.arcs = effects.arcs.filter((arc) => arc.secondsLeft > 0);
+  effects.splits = effects.splits.filter((split) => split.secondsLeft > 0);
 }
 
 /**
@@ -206,14 +219,26 @@ export function updateEffects(
         burst(effects, event, 2, BONE);
         break;
       case 'demonKilled':
+        // A splitter comes apart in its own colour, and so do its pieces.
+        if (event.kind === 'splitter' || event.kind === 'splitling') {
+          burst(effects, event, event.kind === 'splitter' ? 26 : 9, SLIME);
+          if (event.kind === 'splitter') {
+            const { x, distance } = event;
+            effects.splits.push({ x, distance, secondsLeft: SPLIT_SECONDS });
+            effects.splits.splice(0, effects.splits.length - MAX_SPLITS);
+          }
+          break;
+        }
         burst(effects, event, event.kind === 'brute' ? 34 : 11, INK);
         burst(effects, event, 4, BONE);
         if (event.kind === 'brute') {
           effects.shake = Math.max(effects.shake, BRUTE_KILL_SHAKE);
         }
         break;
-      // Getting hurt looks the same, whatever did it. An enemy shot being fired
-      // shows nothing yet: no demon fires one.
+      case 'enemyShotFired':
+        burst(effects, event, 5, VENOM);
+        break;
+      // Getting hurt looks the same, whatever did it.
       case 'demonReachedHero':
       case 'enemyShotHitHero':
         effects.shake = BREAKTHROUGH_SHAKE;

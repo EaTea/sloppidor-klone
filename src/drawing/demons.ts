@@ -1,6 +1,7 @@
 /**
- * Demons seen from the front: a hooded figure with horns, arms, glowing eyes and
- * teeth. Pale all over for a moment when hit. Each kind has an outline of its own
+ * Demons seen from the front, pale all over for a moment when hit. The first
+ * three are a hooded figure with horns, arms, glowing eyes and teeth; the others
+ * are in specialDemons.ts. Each kind has an outline of its own
  * as well as a colour, so it can be told far off and without seeing colour:
  *
  *      grunt: \_/   two short horns       runner:  |   one tall spike, thin
@@ -9,21 +10,13 @@
  *      brute: <(___)>   spiked shoulders of bone, horns out sideways, blue
  */
 import { DEMONS, type Demon, type DemonKind } from '../rules/demons';
+import { GRUNT } from '../rules/demons/grunt';
+import { summonPlaces } from '../rules/demons/summoner';
 import { BONE, INK, TEAL } from './colours';
+import type { DemonLook } from './demonPose';
 import { project, type View } from './projection';
 import { fillOval, fillPolygon } from './shapes';
-
-/** What tells the kinds apart, besides their size (which is in the rules). */
-interface DemonLook {
-  /** Height of the body, in radii. */
-  tall: number;
-  /** Width of the body, as a multiple of the usual. */
-  wide: number;
-  bodyColour: string;
-  eyeColour: string;
-  /** Draws what stands out from the body, behind it, in `colour`. */
-  drawOutline: (context: CanvasRenderingContext2D, tall: number, colour: string) => void;
-}
+import { SPECIAL_LOOKS } from './specialDemons';
 
 /** Two short upright horns: a grunt's. */
 function drawHorns(context: CanvasRenderingContext2D, tall: number, colour: string): void {
@@ -72,22 +65,89 @@ function drawShoulders(context: CanvasRenderingContext2D, tall: number, colour: 
   }
 }
 
+/** What sets the first three kinds apart on their shared hooded body. */
+interface HoodedLook {
+  /** Height of the body, in radii. */
+  tall: number;
+  /** Width of the body, as a multiple of the usual. */
+  wide: number;
+  bodyColour: string;
+  eyeColour: string;
+  /** Draws what stands out from the body, behind it, in `colour`. */
+  drawOutline: (context: CanvasRenderingContext2D, tall: number, colour: string) => void;
+}
+
+/** The hooded figure: what stands out, legs, body, arms, eyes and teeth. */
+function hooded(look: Readonly<HoodedLook>): DemonLook['draw'] {
+  return (context, { step, isFlashing, tint }) => {
+    const { tall, wide, drawOutline } = look;
+    const body = tint(look.bodyColour);
+    const eyes = isFlashing ? INK : look.eyeColour;
+
+    // What stands out, then the legs and the hooded body.
+    drawOutline(context, tall, body);
+    context.fillStyle = body;
+    context.fillRect(-0.55, -0.5 + step * 0.1, 0.35, 0.5);
+    context.fillRect(0.2, -0.5 - step * 0.1, 0.35, 0.5);
+    context.beginPath();
+    context.moveTo(-0.8 * wide, -0.3);
+    context.quadraticCurveTo(-1.05 * wide, -tall, 0, -tall);
+    context.quadraticCurveTo(1.05 * wide, -tall, 0.8 * wide, -0.3);
+    context.fill();
+
+    // An arm and an eye on each side.
+    for (const side of [-1, 1]) {
+      fillPolygon(context, body, [
+        { x: side * 0.75, y: -1.25 },
+        { x: side * 1.35, y: -0.75 + step * side * 0.2 },
+        { x: side * 0.75, y: -0.7 },
+      ]);
+      fillPolygon(context, eyes, [
+        { x: side * 0.14, y: -tall + 0.72 },
+        { x: side * 0.58, y: -tall + 0.45 },
+        { x: side * 0.5, y: -tall + 0.85 },
+      ]);
+    }
+
+    // A jagged row of teeth.
+    const teeth = Array.from({ length: 7 }, (_unused, index) => ({
+      x: -0.4 + index * 0.133,
+      y: -tall + (index % 2 === 0 ? 1.08 : 1.32),
+    }));
+    fillPolygon(context, eyes, teeth);
+  };
+}
+
 const LOOKS: Record<DemonKind, DemonLook> = {
-  grunt: { tall: 1.9, wide: 1, bodyColour: INK, eyeColour: '#ffd34d', drawOutline: drawHorns },
+  grunt: {
+    draw: hooded({
+      tall: 1.9,
+      wide: 1,
+      bodyColour: INK,
+      eyeColour: '#ffd34d',
+      drawOutline: drawHorns,
+    }),
+  },
   runner: {
-    tall: 2.5,
-    wide: 0.8,
-    bodyColour: '#6230a8',
-    eyeColour: '#ffffff',
-    drawOutline: drawSpike,
+    draw: hooded({
+      tall: 2.5,
+      wide: 0.8,
+      bodyColour: '#6230a8',
+      eyeColour: '#ffffff',
+      drawOutline: drawSpike,
+    }),
   },
   brute: {
-    tall: 1.9,
-    wide: 1.15,
-    bodyColour: '#17384f',
-    eyeColour: TEAL,
-    drawOutline: drawShoulders,
+    draw: hooded({
+      tall: 1.9,
+      wide: 1.15,
+      bodyColour: '#17384f',
+      eyeColour: TEAL,
+      drawOutline: drawShoulders,
+    }),
+    healthBarHeight: 3.1,
   },
+  ...SPECIAL_LOOKS,
 };
 
 /** What drawing needs besides the demons themselves. */
@@ -96,12 +156,53 @@ export interface DemonMotion {
   walkSeconds: number;
   /** Demons showing a hit, by id (from effects.ts). */
   flashes: ReadonlyMap<number, number>;
+  /** True for people who ask for less motion: a wind-up shows without swelling. */
+  calm?: boolean;
 }
 
-/**
- * Draws one demon. The body is drawn in units of its radius, with (0, 0)
- * between the feet and negative y upwards. Called by renderer.ts in depth order.
- */
+/** How far a demon's wind-up has got: see `DemonPose.windUp`. */
+function windUpOf(demon: Readonly<Demon>, calm: boolean): number {
+  const { windUpSeconds } = DEMONS[demon.kind];
+  const left = demon.secondsToNext;
+  if (windUpSeconds === undefined || left === undefined || left >= windUpSeconds) {
+    return 0;
+  }
+  return calm ? 1 : 1 - Math.max(0, left) / windUpSeconds;
+}
+
+/** Rings on the floor where a summoner's grunts are about to appear. */
+function drawSummonMarks(
+  context: CanvasRenderingContext2D,
+  view: View,
+  demon: Readonly<Demon>,
+  windUp: number,
+): void {
+  for (const place of summonPlaces(demon)) {
+    const at = project(view, place.x, place.distance);
+    const radius = GRUNT.radius * view.halfWidth * at.scale * (1 + windUp);
+
+    fillOval(context, '#ffe27a', at, radius * 1.2, radius * 0.45);
+    fillOval(context, INK, at, radius * 0.7, radius * 0.26);
+  }
+}
+
+/** A bar over a tough demon that has been hurt, showing what health is left. */
+function drawHealthBar(
+  context: CanvasRenderingContext2D,
+  demon: Readonly<Demon>,
+  left: number,
+  top: number,
+  width: number,
+): void {
+  const height = Math.max(3, width * 0.08);
+
+  context.fillStyle = INK;
+  context.fillRect(left, top, width, height);
+  context.fillStyle = BONE;
+  context.fillRect(left, top, width * (demon.health / demon.fullHealth), height);
+}
+
+/** Draws one demon. Called by renderer.ts in depth order. */
 export function drawDemon(
   context: CanvasRenderingContext2D,
   view: View,
@@ -110,61 +211,32 @@ export function drawDemon(
 ): void {
   const feet = project(view, demon.x, demon.distance);
   const radius = DEMONS[demon.kind].radius * view.halfWidth * feet.scale;
-  const { tall, wide, bodyColour, eyeColour, drawOutline } = LOOKS[demon.kind];
-  const step = Math.sin(motion.walkSeconds * 9 + demon.phase);
+  const look = LOOKS[demon.kind];
+  // One that has stopped to act stands still.
+  const isStanding = demon.secondsToNext !== undefined;
+  const step = isStanding ? 0 : Math.sin(motion.walkSeconds * 9 + demon.phase);
   const isFlashing = motion.flashes.has(demon.id);
-  const body = isFlashing ? BONE : bodyColour;
-  const eyes = isFlashing ? INK : eyeColour;
+  const windUp = windUpOf(demon, motion.calm ?? false);
 
   fillOval(context, '#1c050955', feet, radius * 1.05, radius * 0.28); // shadow
+  if (demon.kind === 'summoner' && windUp > 0) {
+    drawSummonMarks(context, view, demon, windUp);
+  }
 
   context.save();
   context.translate(feet.x, feet.y - Math.abs(step) * radius * 0.16);
   context.scale(radius, radius);
-
-  // What stands out, then the legs and the hooded body.
-  drawOutline(context, tall, body);
-  context.fillStyle = body;
-  context.fillRect(-0.55, -0.5 + step * 0.1, 0.35, 0.5);
-  context.fillRect(0.2, -0.5 - step * 0.1, 0.35, 0.5);
-  context.beginPath();
-  context.moveTo(-0.8 * wide, -0.3);
-  context.quadraticCurveTo(-1.05 * wide, -tall, 0, -tall);
-  context.quadraticCurveTo(1.05 * wide, -tall, 0.8 * wide, -0.3);
-  context.fill();
-
-  // An arm and an eye on each side.
-  for (const side of [-1, 1]) {
-    fillPolygon(context, body, [
-      { x: side * 0.75, y: -1.25 },
-      { x: side * 1.35, y: -0.75 + step * side * 0.2 },
-      { x: side * 0.75, y: -0.7 },
-    ]);
-    fillPolygon(context, eyes, [
-      { x: side * 0.14, y: -tall + 0.72 },
-      { x: side * 0.58, y: -tall + 0.45 },
-      { x: side * 0.5, y: -tall + 0.85 },
-    ]);
-  }
-
-  // A jagged row of teeth.
-  const teeth = Array.from({ length: 7 }, (_unused, index) => ({
-    x: -0.4 + index * 0.133,
-    y: -tall + (index % 2 === 0 ? 1.08 : 1.32),
-  }));
-  fillPolygon(context, eyes, teeth);
-
+  look.draw(context, {
+    demon,
+    isFlashing,
+    step,
+    windUp,
+    tint: (colour) => (isFlashing ? BONE : colour),
+  });
   context.restore();
 
-  // Only brutes are tough enough to need a health bar, once hurt.
-  if (demon.kind === 'brute' && demon.health < demon.fullHealth) {
-    const left = feet.x - radius;
-    const top = feet.y - radius * 3.1;
-    const height = Math.max(3, radius * 0.16);
-
-    context.fillStyle = INK;
-    context.fillRect(left, top, radius * 2, height);
-    context.fillStyle = BONE;
-    context.fillRect(left, top, radius * 2 * (demon.health / demon.fullHealth), height);
+  if (look.healthBarHeight !== undefined && demon.health < demon.fullHealth) {
+    const top = feet.y - radius * look.healthBarHeight;
+    drawHealthBar(context, demon, feet.x - radius, top, radius * 2);
   }
 }

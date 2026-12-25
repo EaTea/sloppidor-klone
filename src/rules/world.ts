@@ -16,6 +16,12 @@
 /** Length of one rules step, in seconds. */
 export const TICK_SECONDS = 1 / 60;
 
+/**
+ * Slack for comparing times. Adding up sixtieths of a second leaves rounding
+ * crumbs, which must not delay a shot or a demon's action by a whole step.
+ */
+export const TIME_TOLERANCE_SECONDS = 1e-9;
+
 /** Distance from the hero's line to the far end of the corridor. */
 export const FAR_DISTANCE = 40;
 
