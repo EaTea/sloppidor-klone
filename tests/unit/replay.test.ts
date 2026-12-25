@@ -101,12 +101,12 @@ const UPGRADED = { shotsPerVolley: 5, pierce: 3, shotsPerSecond: 9 };
 
 describe('replayed runs started with the crossbow', () => {
   it.each([
-    ['sweeping', 1, sweep, {}, { kills: 461, events: 3769, digest: '1cf21971' }],
-    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 454, events: 4058, digest: '96863ff6' }],
-    ['aiming', 3, aim, {}, { kills: 538, events: 5277, digest: 'a85e1fa4' }],
-    ['aiming', 4, aim, {}, { kills: 535, events: 6075, digest: 'aeba1582' }],
-    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 546, events: 5080, digest: 'de040bb7' }],
-    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 514, events: 3627, digest: '1072c61' }],
+    ['sweeping', 1, sweep, {}, { kills: 460, events: 4022, digest: '49dc7470' }],
+    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 451, events: 3972, digest: '7b0dfde0' }],
+    ['aiming', 3, aim, {}, { kills: 528, events: 3799, digest: 'e3374b11' }],
+    ['aiming', 4, aim, {}, { kills: 491, events: 5013, digest: '382f1531' }],
+    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 554, events: 5192, digest: '7538f03' }],
+    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 531, events: 4466, digest: '8d3d5408' }],
   ] as const)('%s, seed %i, plays as recorded', (_name, seed, steer, upgrades, recorded) => {
     expect(replay(seed, steer, upgrades)).toEqual(recorded);
   }, 30_000);
@@ -118,7 +118,7 @@ const BOSS_STEPS = 45 * 60;
 describe('replayed boss fights', () => {
   it.each([
     ['bonecaller', 7, {}, { kills: 27, events: 324, digest: 'e3ac8e76', outcome: null }],
-    ['bulwark', 8, {}, { kills: 12, events: 420, digest: '5755624b', outcome: null }],
+    ['bulwark', 8, {}, { kills: 11, events: 418, digest: 'afe2f799', outcome: null }],
     ['ossuaryKing', 9, UPGRADED, { kills: 4, events: 122, digest: 'cb82060a', outcome: 'won' }],
   ] as const)('%s, seed %i, plays as recorded', (boss, seed, upgrades, recorded) => {
     expect(replay(seed, aim, upgrades, boss, BOSS_STEPS)).toEqual(recorded);

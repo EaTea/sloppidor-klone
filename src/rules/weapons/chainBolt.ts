@@ -65,7 +65,7 @@ export const CHAIN_BOLT: Weapon = {
     },
     fireRate: {
       baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
-      lowest: 1.2, highest: 9, one: 'fire rate', many: 'fire rate',
+      lowest: 1.2, highest: 9.5, one: 'fire rate', many: 'fire rate',
     },
     shots: {
       baseAmount: 1, amountPerLevel: 1, maxLevel: 1,

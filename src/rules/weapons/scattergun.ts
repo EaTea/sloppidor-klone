@@ -57,7 +57,7 @@ export const SCATTERGUN: Weapon = {
     },
     fireRate: {
       baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
-      lowest: 0.8, highest: 5, one: 'fire rate', many: 'fire rate',
+      lowest: 0.8, highest: 4.5, one: 'fire rate', many: 'fire rate',
     },
     shots: {
       baseAmount: 2, amountPerLevel: 1, maxLevel: 1,

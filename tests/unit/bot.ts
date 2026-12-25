@@ -187,9 +187,11 @@ export function play(
 
     if (state.gatePairNumber > pairsSeen) {
       pairsSeen = state.gatePairNumber;
-      const { left, right } = state.gates.at(-1)!;
-      run.weaponPairs += left.kind === 'weapon' || right.kind === 'weapon' ? 1 : 0;
-      run.specialPairs += left.kind === 'special' || right.kind === 'special' ? 1 : 0;
+      // Gone already if the final boss died in the step that brought it.
+      const pair = state.gates.at(-1);
+      const kinds = [pair?.left.kind, pair?.right.kind];
+      run.weaponPairs += kinds.includes('weapon') ? 1 : 0;
+      run.specialPairs += kinds.includes('special') ? 1 : 0;
     }
     for (const event of events) {
       if (event.type === 'bossArrived') {

@@ -71,8 +71,8 @@ upgrade that is never a penalty. Taking one swaps your weapon:
   cannot use (pierce, for the lance) waits for a weapon that can.
 - The new weapon also brings a damage and a fire rate upgrade (or twice the damage,
   if it already fires as fast as it can), which count like gates you took and stay
-  with you. Shoot the gate to make them bigger, twice at
-  most.
+  with you. Shoot the gate to make them bigger, four times
+  at most, as for a damage gate.
 - Because of this, swapping away and back gives what staying and taking those
   would have: nothing is lost and nothing multiplies.
 - Shots already in the air stay as they were fired.
@@ -193,8 +193,8 @@ which): that nearly every run meets a mid boss, how many meet the final boss and
 how many win, how long those fights and a won run last, and that a player who does
 nothing is soon overrun and never wins. `balance.test.ts` holds a player who takes
 every weapon to the same, and `swapBalance.test.ts` checks that no weapon kept for
-a whole run wins nearly always or hardly ever, and that refusing every new weapon
-does not win much more often than taking them. The whole suite takes about a minute
+a whole run wins nearly always or hardly ever, for the loadouts players start
+with, and that refusing every new weapon does not win much more often than taking them. The whole suite takes about a minute
 and a half on four cores.
 
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them

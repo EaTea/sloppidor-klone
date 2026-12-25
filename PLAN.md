@@ -110,7 +110,9 @@ in their milestone and get a pull request of their own.
 - [x] Make new weapons worth taking. Refusing every one won about half as often
       again as taking them, which the checks missed because they compared how long
       runs last. A run's special now carries over to a new weapon, the kept fire
-      flask is tamer and the chain bolt stronger, and the checks compare wins
+      flask is tamer and the chain bolt stronger, and the checks compare wins.
+      Weapon gates also fill as far as damage gates: with the loadouts, whose
+      Vigil fills gates faster, refusing still won far more often until then
 - [x] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 

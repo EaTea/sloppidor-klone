@@ -1,18 +1,23 @@
 /**
  * Holds up the point of weapon gates: refusing every one must not be the best
  * way to play, and no weapon may be so good, kept for a whole run, that it is.
- * The same bot and seeds as balance.test.ts, in a file of its own so that the
- * two run side by side. It guards the numbers in weapons/ and `swapWeapon`.
+ * Played with the loadouts, since that is how players start: bare weapons hid
+ * that the Vigil, whose gates fill faster, did far better by refusing. In a file
+ * of its own so that it runs beside balance.test.ts. It guards the numbers in
+ * weapons/ and `swapWeapon`.
  */
 import { describe, expect, it } from 'vitest';
-import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
-import { alwaysSwap, botTarget, neverSwap, play, SEEDS, type Choice, type Run } from './bot';
+import { LOADOUTS, type LoadoutKind } from '../../src/rules/loadouts';
+import { alwaysSwap, botTarget, neverSwap, play, type Choice, type Run } from './bot';
 
-const ALL_WEAPONS = Object.keys(WEAPONS) as WeaponKind[];
+const ALL_LOADOUTS = Object.keys(LOADOUTS) as LoadoutKind[];
 
-/** Runs that start with a weapon, on seeds shared by both ways of playing. */
-function playRuns(weapon: WeaponKind, choose: Choice): Run[] {
-  return SEEDS.map((seed) => play(weapon, seed, (state) => botTarget(state, choose)));
+/** More than the other checks use, as wins vary a good deal by luck. */
+const SWAP_SEEDS = Array.from({ length: 16 }, (_unused, index) => index + 1);
+
+/** Runs that start with a loadout, on seeds shared by both ways of playing. */
+function playRuns(loadout: LoadoutKind, choose: Choice): Run[] {
+  return SWAP_SEEDS.map((seed) => play(LOADOUTS[loadout], seed, (state) => botTarget(state, choose)));
 }
 
 /** The share of runs that were won. */
@@ -25,17 +30,17 @@ describe('swap balance', () => {
   const keeping: Run[] = [];
   const swapping: Run[] = [];
 
-  it.each(ALL_WEAPONS)('has fair runs that keep the %s throughout', (kind) => {
+  it.each(ALL_LOADOUTS)('has fair runs that keep the %s’s weapon throughout', (kind) => {
     const runs = playRuns(kind, neverSwap);
     keeping.push(...runs);
 
-    // Wide, since ten runs say little: over more seeds the weapons win from a
-    // third to two thirds of the time. Only one that is far out fails.
+    // Wide, since so few runs say little: over more seeds they win from a third
+    // to seven in ten. Only one that is far out fails.
     expect(shareWon(runs)).toBeGreaterThan(0.1);
-    expect(shareWon(runs)).toBeLessThan(0.85);
+    expect(shareWon(runs)).toBeLessThan(0.9);
   }, 60_000);
 
-  it.each(ALL_WEAPONS)('plays runs that start with the %s and take every other', (kind) => {
+  it.each(ALL_LOADOUTS)('plays runs that start as the %s and take every weapon', (kind) => {
     swapping.push(...playRuns(kind, alwaysSwap));
   }, 60_000);
 

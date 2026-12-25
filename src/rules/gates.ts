@@ -53,8 +53,11 @@ export const FIRST_WEAPON_PAIR = 4;
  * roughly one pair in four.
  */
 const WEAPON_CHANCE = 1 / 3;
-/** The most levels a weapon gate can gain. */
-export const WEAPON_GATE_LEVELS = 2;
+/**
+ * The most levels a weapon gate can gain: as many as a damage gate, so that a
+ * run which fills its gates loses nothing by taking a weapon.
+ */
+export const WEAPON_GATE_LEVELS = 4;
 
 export const FIRST_SPECIAL_PAIR = 5;
 const SPECIAL_CHANCE = 0.2;

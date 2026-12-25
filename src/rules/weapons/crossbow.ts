@@ -46,7 +46,7 @@ export const CROSSBOW: Weapon = {
     // The amount is a percentage of the present rate.
     fireRate: {
       baseAmount: 12, amountPerLevel: 4, maxLevel: 4,
-      lowest: 2, highest: 12, one: 'fire rate', many: 'fire rate',
+      lowest: 2, highest: 11.2, one: 'fire rate', many: 'fire rate',
     },
     shots: {
       baseAmount: 1, amountPerLevel: 1, maxLevel: 1,
