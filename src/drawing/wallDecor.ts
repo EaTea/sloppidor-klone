@@ -74,6 +74,42 @@ function drawBone(
   }
 }
 
+/**
+ * A thigh bone lying in a niche: a thin shaft and a knob of two lumps at each
+ * end, which is what tells a bone from a ring or a bead. Each has a dark edge so
+ * that a heap of them stays separate.
+ */
+function drawLongBone(
+  context: CanvasRenderingContext2D,
+  colour: string,
+  edge: string,
+  from: ScreenPoint,
+  to: ScreenPoint,
+  thickness: number,
+): void {
+  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  // One step across the bone, to set the two lumps of a knob apart.
+  const across = {
+    x: (-(to.y - from.y) / length) * thickness * 0.75,
+    y: ((to.x - from.x) / length) * thickness * 0.75,
+  };
+
+  for (const [shade, grow] of [[edge, thickness * 0.6], [colour, 0]] as const) {
+    context.strokeStyle = shade;
+    context.lineWidth = thickness + grow * 2;
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
+    context.stroke();
+    for (const end of [from, to]) {
+      for (const side of [-1, 1]) {
+        const knob = { x: end.x + across.x * side, y: end.y + across.y * side };
+        fillOval(context, shade, knob, thickness * 0.85 + grow, thickness * 0.85 + grow);
+      }
+    }
+  }
+}
+
 /** Draws an arched niche in a wall, holding `contents`. */
 export function drawNiche(
   context: CanvasRenderingContext2D,
@@ -110,28 +146,15 @@ export function drawNiche(
       drawSkulls(context, bone, shadow, [at(-0.55, 0.53), at(0.55, 0.53), at(0, 0.82)], unit * 0.115);
       break;
     case 'longBones':
-      // The ends of stacked bones, three rows of them, as one shape.
-      context.fillStyle = bone;
-      context.beginPath();
-      for (let row = 0; row < 3; row += 1) {
-        for (let column = 0; column < 4 - row; column += 1) {
-          const end = at((column - (3 - row) / 2) * 0.46, 0.48 + row * 0.17);
-          context.moveTo(end.x + unit * 0.045, end.y);
-          context.ellipse(end.x, end.y, unit * 0.045, unit * 0.075, 0, 0, Math.PI * 2);
-        }
+      // Long bones laid across each other in a heap, each with its two knobs.
+      for (const [from, to, fromUp, toUp] of [
+        [-0.8, 0.55, 0.49, 0.53],
+        [-0.45, 0.82, 0.66, 0.6],
+        [-0.7, 0.6, 0.78, 0.86],
+        [-0.25, 0.5, 1.03, 0.92],
+      ] as const) {
+        drawLongBone(context, bone, shadow, at(from, fromUp), at(to, toUp), unit * 0.04);
       }
-      context.fill();
-      // The hollow in each.
-      context.fillStyle = shadow;
-      context.beginPath();
-      for (let row = 0; row < 3; row += 1) {
-        for (let column = 0; column < 4 - row; column += 1) {
-          const end = at((column - (3 - row) / 2) * 0.46, 0.48 + row * 0.17);
-          context.moveTo(end.x + unit * 0.016, end.y);
-          context.ellipse(end.x, end.y, unit * 0.016, unit * 0.028, 0, 0, Math.PI * 2);
-        }
-      }
-      context.fill();
       break;
     case 'crossedBones':
       drawBone(context, bone, at(-0.65, 0.52), at(0.65, 0.98), unit * 0.045);

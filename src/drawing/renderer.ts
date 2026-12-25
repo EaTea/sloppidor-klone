@@ -2,15 +2,17 @@
 import type { GameState } from '../rules/game';
 import { drawArcs, drawBlasts, drawFalls, drawSplits } from './blasts';
 import { computeCanvasSize } from './canvasSize';
-import { BONE } from './colours';
 import { drawCorridor, SCROLL_SPEED } from './corridor';
 import { drawDemon } from './demons';
+import { createDemonSprites } from './demonSprites';
 import { farToNear } from './depthOrder';
 import { drawEnemyShotLanes, drawEnemyShots, drawMarkedLanes } from './enemyShots';
 import { glowsOf, hurtFlashAlpha, shakeOffset, type Effects } from './effects';
 import { drawGatePair } from './gates';
 import { drawHero } from './hero';
 import { drawNotes } from './notes';
+import { drawHurtFrame } from './hurtFrame';
+import { drawGatePulses, drawPops, drawTakes } from './marks';
 import { drawParticles } from './particles';
 import { computeView, type View } from './projection';
 import { drawBurningGround, drawShots } from './shots';
@@ -53,15 +55,16 @@ export function createRenderer(
   // People who ask for less motion get no shake, recoil kick or running bounce.
   // The corridor still scrolls, because that is the game moving, not decoration.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const sprites = createDemonSprites();
 
   /**
    * Draws back to front: corridor, then on the floor burning ground, bursts and
    * the lanes of enemy shots and of a boss's next attack; demons and gates by
    * distance; splitters breaking apart and bosses falling, shots, the hero
-   * nearest the eye, enemy shots over all of those so that they are never
-   * hidden, particles, then notes and the hurt flash over everything, which do
-   * not shake. A frozen (paused) picture does not shake either, or it would
-   * jitter on the spot.
+   * nearest the eye and the marks of hits, kills and gates, then enemy shots
+   * over all of those so that no effect ever hides one, and last the notes and
+   * the frame of a hurt, which do not shake. A frozen (paused) picture does not
+   * shake either, or it would jitter on the spot.
    */
   return (state, effects, isFrozen) => {
     fitCanvas(canvas, context);
@@ -70,6 +73,7 @@ export function createRenderer(
 
     const shake = shakeOffset(effects, calm || isFrozen);
 
+    sprites.newFrame();
     context.translate(shake.x, shake.y);
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED, calm);
     drawBurningGround(context, view, state.shots, calm);
@@ -81,6 +85,7 @@ export function createRenderer(
       flashes: effects.flashes,
       glows: glowsOf(effects),
       calm,
+      sprites,
     };
     for (const thing of farToNear(state.demons, state.gates)) {
       if (thing.type === 'demon') {
@@ -89,9 +94,11 @@ export function createRenderer(
         drawGatePair(context, view, thing.pair);
       }
     }
+    drawGatePulses(context, view, effects.pulses, calm);
     drawSplits(context, view, effects.splits, calm);
     drawFalls(context, view, effects.falls, calm);
     drawArcs(context, view, effects.arcs);
+    drawPops(context, view, effects.pops, calm);
     drawShots(context, view, state.shots, calm);
     drawHero(context, view, {
       weapon: state.weapon.kind,
@@ -99,15 +106,15 @@ export function createRenderer(
       targetX: state.hero.targetX,
       recoil: calm ? 0 : effects.recoil,
       runSeconds: calm ? 0 : state.elapsedSeconds,
+      hurt: effects.hurt,
+      calm,
     });
+    drawTakes(context, view, effects.takes, calm);
+    drawParticles(context, view, effects.particles, calm);
     drawEnemyShots(context, view, state.enemyShots);
-    drawParticles(context, view, effects.particles);
     context.translate(-shake.x, -shake.y);
     drawNotes(context, view, effects.notes, calm);
 
-    context.globalAlpha = hurtFlashAlpha(effects, calm);
-    context.fillStyle = BONE;
-    context.fillRect(0, 0, view.width, view.height);
-    context.globalAlpha = 1;
+    drawHurtFrame(context, view, hurtFlashAlpha(effects, calm));
   };
 }

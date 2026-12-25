@@ -17,13 +17,19 @@ import { fillOval, fillPolygon } from './shapes';
 
 /** Iron of the shield bearer, and the pale stone of its shield. */
 const IRON = '#4f6070';
+const IRON_LIT = '#738a9d';
 const SHIELD_STONE = '#d5cfb8';
 const SHIELD_RIM = '#3b362a';
+const SHIELD_LIT = '#f0ebd4';
 /** The splitter's dark edge and the light that shows between its parts. */
 const SLIME_EDGE = '#2f3a00';
 const SEAM = '#fbffc4';
+/** Where the light falls on slime. */
+const SLIME_LIT = '#d6f53c';
 const SPITTER_HIDE = '#b01660';
+const SPITTER_LIT = '#d63582';
 const ROBE = '#12664c';
+const ROBE_LIT = '#1f906c';
 const HALO = '#ffe27a';
 
 /** Two legs, swinging with the walk. */
@@ -52,6 +58,12 @@ function drawShield(context: CanvasRenderingContext2D, pose: Readonly<DemonPose>
   context.strokeStyle = SHIELD_RIM;
   context.lineWidth = 0.18;
   context.stroke();
+  fillPolygon(context, pose.tint(SHIELD_LIT), [
+    { x: -1.05, y: -1.87 },
+    { x: -0.11, y: -1.98 },
+    { x: -0.11, y: -0.2 },
+    { x: -1.05, y: -0.65 },
+  ]);
 
   // A raised band down the middle and across, with a boss where they meet.
   context.fillStyle = '#8d8670';
@@ -87,6 +99,13 @@ function drawShieldBearer(context: CanvasRenderingContext2D, pose: Readonly<Demo
     { x: 0.95, y: -2 },
     { x: 1, y: -0.3 },
   ]);
+  // The lit side of its body.
+  fillPolygon(context, pose.tint(IRON_LIT), [
+    { x: -0.99, y: -0.35 },
+    { x: -0.95, y: -1.98 },
+    { x: -0.45, y: -1.98 },
+    { x: -0.6, y: -0.35 },
+  ]);
   // Arms and broad shoulder plates, mostly hidden while the shield is whole.
   for (const side of [-1, 1]) {
     fillPolygon(context, iron, [
@@ -109,9 +128,24 @@ function drawShieldBearer(context: CanvasRenderingContext2D, pose: Readonly<Demo
     { x: 0.7, y: -2.85 },
     { x: 0.7, y: -1.8 },
   ]);
-  // A slit of a visor.
-  context.fillStyle = pose.isFlashing ? INK : '#ff5a3c';
-  context.fillRect(-0.55, -2.52, 1.1, 0.2);
+  fillPolygon(context, pose.tint(IRON_LIT), [
+    { x: -0.7, y: -1.85 },
+    { x: -0.7, y: -2.85 },
+    { x: -0.3, y: -2.85 },
+    { x: -0.42, y: -1.85 },
+  ]);
+  // A dark slit of a visor with two eyes burning in it.
+  context.fillStyle = INK;
+  context.fillRect(-0.58, -2.57, 1.16, 0.3);
+  for (const side of [-1, 1]) {
+    fillOval(
+      context,
+      pose.isFlashing ? BONE : '#ff6a3c',
+      { x: side * 0.27, y: -2.42 },
+      0.17,
+      pose.blink ? 0.03 : 0.11,
+    );
+  }
 
   drawShield(context, pose);
 }
@@ -147,15 +181,29 @@ function drawLump(
   context.fill();
 }
 
+/** A patch of light on the upper left of a lump. */
+function drawShine(context: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+  context.fillStyle = SLIME_LIT;
+  context.beginPath();
+  context.ellipse(x - radius * 0.4, y - radius * 0.45, radius * 0.38, radius * 0.24, -0.6, 0, 7);
+  context.fill();
+}
+
 /** Two dark eyes and a gaping mouth, `size` across a half, centred on a spot. */
 function drawLumpFace(
   context: CanvasRenderingContext2D,
   x: number,
   y: number,
   size: number,
+  blink: boolean,
 ): void {
   for (const side of [-1, 1]) {
-    fillOval(context, INK, { x: x + side * size * 0.42, y: y - size * 0.22 }, size * 0.22, size * 0.27);
+    const eye = { x: x + side * size * 0.42, y: y - size * 0.22 };
+    fillOval(context, INK, eye, size * 0.22, size * (blink ? 0.07 : 0.27));
+    if (!blink) {
+      // A glint, which makes each eye look somewhere.
+      fillOval(context, SEAM, { x: eye.x - size * 0.06, y: eye.y - size * 0.08 }, size * 0.07, size * 0.08);
+    }
   }
   fillPolygon(context, INK, [
     { x: x - size * 0.6, y: y + size * 0.22 },
@@ -175,9 +223,15 @@ function drawSplitter(context: CanvasRenderingContext2D, pose: Readonly<DemonPos
   }
   // The outer two first, the taller middle one over them.
   for (const side of [-1, 1]) {
-    drawLump(context, slime, side * 0.98, -0.85 + pose.step * side * 0.06, 0.66, 5);
+    drawLump(context, slime, side * 0.98, -0.85 + pose.step * side * 0.1, 0.66, 5);
+    if (!pose.isFlashing) {
+      drawShine(context, side * 0.98, -0.85 + pose.step * side * 0.1, 0.66);
+    }
   }
   drawLump(context, slime, 0, -1.45, 0.82, 7);
+  if (!pose.isFlashing) {
+    drawShine(context, 0, -1.45, 0.82);
+  }
 
   // The seams where it will come apart: a dark crack with a bright core.
   for (const pass of [
@@ -198,9 +252,9 @@ function drawSplitter(context: CanvasRenderingContext2D, pose: Readonly<DemonPos
     }
   }
 
-  drawLumpFace(context, -1.12, -0.82, 0.42);
-  drawLumpFace(context, 0, -1.5, 0.55);
-  drawLumpFace(context, 1.12, -0.82, 0.42);
+  drawLumpFace(context, -1.12, -0.82, 0.42, pose.blink);
+  drawLumpFace(context, 0, -1.5, 0.55, pose.blink);
+  drawLumpFace(context, 1.12, -0.82, 0.42, pose.blink);
 }
 
 /** The splitling: one of those lumps on its own, on two stubby feet. */
@@ -209,7 +263,10 @@ function drawSplitling(context: CanvasRenderingContext2D, pose: Readonly<DemonPo
 
   drawLegs(context, slime, pose.step * 2);
   drawLump(context, slime, 0, -1.2, 1.05, 4);
-  drawLumpFace(context, 0, -1.2, 0.85);
+  if (!pose.isFlashing) {
+    drawShine(context, 0, -1.2, 1.05);
+  }
+  drawLumpFace(context, 0, -1.2, 0.85, pose.blink);
 }
 
 /** The spitter: a pot belly, frills like a lizard's and a great round mouth. */
@@ -236,9 +293,27 @@ function drawSpitter(context: CanvasRenderingContext2D, pose: Readonly<DemonPose
   context.quadraticCurveTo(-1.5, -0.3, -0.55, -2.55);
   context.fillStyle = hide;
   context.fill();
+  // The lit side of the belly.
+  context.fillStyle = pose.tint(SPITTER_LIT);
+  context.beginPath();
+  context.moveTo(-0.55, -2.55);
+  context.quadraticCurveTo(-1.5, -0.3, 0, -0.3);
+  context.quadraticCurveTo(-1, -0.8, -0.55, -2.55);
+  context.fill();
 
+  // Beady eyes, set close under a scowl.
   for (const side of [-1, 1]) {
-    fillOval(context, pose.isFlashing ? INK : BONE, { x: side * 0.32, y: -2.35 }, 0.17, 0.2);
+    const eye = { x: side * 0.32, y: -2.33 };
+    fillOval(context, pose.isFlashing ? INK : BONE, eye, 0.2, pose.blink ? 0.05 : 0.21);
+    if (!pose.isFlashing && !pose.blink) {
+      fillOval(context, INK, { x: eye.x - side * 0.05, y: eye.y + 0.03 }, 0.08, 0.1);
+    }
+    fillPolygon(context, INK, [
+      { x: side * 0.08, y: -2.45 },
+      { x: side * 0.6, y: -2.72 },
+      { x: side * 0.58, y: -2.56 },
+      { x: side * 0.1, y: -2.3 },
+    ]);
   }
 
   // The mouth swells and glows as it gets ready to spit.
@@ -251,6 +326,14 @@ function drawSpitter(context: CanvasRenderingContext2D, pose: Readonly<DemonPose
   fillOval(context, pose.windUp > 0 ? VENOM : '#4a0628', mouth, radius * 0.9, radius * 0.9);
   if (pose.windUp > 0) {
     fillOval(context, '#ffe3f4', mouth, radius * 0.4, radius * 0.4);
+  }
+  // Fangs above and below.
+  for (const [x, y] of [[-0.5, -1], [0.5, -1], [-0.5, 1], [0.5, 1]] as const) {
+    fillPolygon(context, BONE, [
+      { x: mouth.x + (x - 0.22) * radius, y: mouth.y + y * radius * 0.9 },
+      { x: mouth.x + (x + 0.22) * radius, y: mouth.y + y * radius * 0.9 },
+      { x: mouth.x + x * radius * 0.7, y: mouth.y + y * radius * 0.3 },
+    ]);
   }
 }
 
@@ -288,6 +371,14 @@ function drawSummoner(context: CanvasRenderingContext2D, pose: Readonly<DemonPos
   context.closePath();
   context.fillStyle = robe;
   context.fill();
+  // The lit side of the robe.
+  context.fillStyle = pose.tint(ROBE_LIT);
+  context.beginPath();
+  context.moveTo(-1.15, 0);
+  context.quadraticCurveTo(-0.6, -1.3, -0.55, -2.6);
+  context.quadraticCurveTo(-0.6, -3.65, 0, -3.75);
+  context.quadraticCurveTo(-0.45, -2.6, -0.6, -0.3);
+  context.fill();
 
   // Arms: one to the staff, the other raised higher as it calls.
   fillPolygon(context, robe, [
@@ -304,7 +395,8 @@ function drawSummoner(context: CanvasRenderingContext2D, pose: Readonly<DemonPos
   // A dark face under the hood, with two eyes.
   fillOval(context, INK, { x: 0, y: -2.95 }, 0.38, 0.46);
   for (const side of [-1, 1]) {
-    fillOval(context, pose.isFlashing ? BONE : HALO, { x: side * 0.16, y: -3 }, 0.09, 0.12);
+    const open = pose.blink ? 0.03 : 0.13;
+    fillOval(context, pose.isFlashing ? BONE : HALO, { x: side * 0.16, y: -3 }, 0.1, open);
   }
   // A pale stripe down the front.
   context.fillStyle = halo;

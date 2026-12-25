@@ -1,7 +1,7 @@
 /**
  * The air of the corridor: the molten light at the far end, and embers. Called by
- * corridor.ts after the stones,
- * and so before anything in play, which none of it ever dims or covers.
+ * corridor.ts after the stones, and so before anything in play, which none of it
+ * ever dims or covers.
  */
 import { project, type View } from './projection';
 import { embersAt } from './scenery';

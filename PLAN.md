@@ -123,7 +123,12 @@ the work that needs them and get a pull request of their own.
       slivers costs far more than the slivers filled one by one, and a
       full-screen vignette was too dear, so near walls are shaded instead. Stone
       courses on the walls hardly showed and cost too much, so they were left out
-- [ ] Finished original art, second half: characters, shots, gates and hit effects
+- [x] Finished original art, second half: characters, shots, gates and hit
+      effects. Learnt: making demons once as pictures and stamping them pays for
+      their outlines only if small ones are copied without resizing (resized they
+      blur, and lose contrast) and only a picture or so is made each frame;
+      otherwise a late crowd cost more than drawing it afresh. Particles cost more
+      than expected once shaped, so fewer are kept
 - [x] Sound and music, with a mute button. Synthesised in the browser, with
       limits on how much a heavy wave is heard. Levels were set from offline
       renders; nobody has listened to it yet, so the owner's ear decides

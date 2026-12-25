@@ -167,6 +167,19 @@ ornament under the title (`src/ornament.svg`). The corridor is drawn by
 its number, so that it scrolls past unchanged. Asking the system for less motion
 also stops the torches flickering and takes away the embers.
 
+Demons, the hero, shots, gates and the bits that fly off hits and kills are in
+`src/drawing/` too. A crowd is not drawn shape by shape: `demonSprites.ts` makes a
+picture of each pose once, gives it its edges, and stamps it from then on.
+`effects.ts` turns the game's events into short-lived marks; enemy shots are
+always drawn over them.
+
+    events --> effects.ts --> particles, pops, pulses, flashes --+
+    state  --> demons, shots, gates, hero -----------------------+--> renderer.ts
+
+Asking for less motion also holds demons, the hero and the marks still (they only
+fade), with no shake, flinch or muzzle flash. The frame shown when the hero is
+hurt keeps to the edges of the screen and comes at most three times a second.
+
 The letters are [Grenze](https://github.com/Omnibus-Type/Grenze) and
 [Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch), from the
 `@fontsource` packages, and are served with the game. Both are under the SIL Open

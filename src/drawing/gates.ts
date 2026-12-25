@@ -1,8 +1,8 @@
 /**
  * Gates: two see-through panels standing across the corridor, each showing its
- * offer, with a bar along the foot filling towards its next level. Teal for a
- * good upgrade, dark for a penalty, pale parchment with the weapon's silhouette
- * for another weapon, and violet for a special upgrade.
+ * offer in a frame (gateFrames.ts), with a bar along the foot filling towards its
+ * next level. Teal for a good upgrade, dark for a penalty, pale parchment with
+ * the weapon's silhouette for another weapon, and violet for a special upgrade.
  */
 import { gateAmount, isGateFull, type Gate, type GatePair } from '../rules/gates';
 import { amountAtLevel } from '../rules/upgrades';
@@ -10,29 +10,28 @@ import { WEAPONS } from '../rules/weapons';
 import { BONE, INK, TEAL, VIOLET } from './colours';
 import { TEXT_FONT } from './fonts';
 import { amountText, upgradeName } from './gateText';
+import { drawFillBar, drawFrame, type GateSort } from './gateFrames';
+import { GATE_HEIGHT, LEFT_EDGES, RIGHT_EDGES } from './gateShape';
 import { drawWeaponIcon } from './heldWeapons';
 import { project, type View } from './projection';
 import { fillPolygon } from './shapes';
 
-/** Where each panel's edges are, leaving a gap down the middle. */
-const LEFT_EDGES = [-1.08, -0.03] as const;
-const RIGHT_EDGES = [0.03, 1.08] as const;
-
-const GATE_HEIGHT = 0.8;
-
 /** The colours that tell the sorts of gate apart. */
 interface PanelColours {
+  sort: GateSort;
   fill: string;
+  /** A second, lighter shade across the top of the panel. */
+  lit: string;
   edge: string;
   bar: string;
   text: string;
 }
 
 const COLOURS = {
-  upgrade: { fill: '#12705f', edge: TEAL, bar: TEAL, text: BONE },
-  penalty: { fill: INK, edge: '#b98d7c', bar: BONE, text: BONE },
-  weapon: { fill: BONE, edge: '#ffb52e', bar: '#c2641a', text: INK },
-  special: { fill: VIOLET, edge: '#d7a8ff', bar: '#d7a8ff', text: BONE },
+  upgrade: { sort: 'upgrade', fill: '#12705f', lit: '#178571', edge: TEAL, bar: TEAL, text: BONE },
+  penalty: { sort: 'penalty', fill: INK, lit: '#3a1218', edge: '#d18b76', bar: '#ff8a6a', text: BONE },
+  weapon: { sort: 'weapon', fill: BONE, lit: '#fff8ec', edge: '#ffb52e', bar: '#c2641a', text: INK },
+  special: { sort: 'special', fill: VIOLET, lit: '#6c3299', edge: '#d7a8ff', bar: '#e3bfff', text: BONE },
 } satisfies Record<string, PanelColours>;
 
 /** Where on a panel its words go. */
@@ -53,7 +52,18 @@ function write(
 ): void {
   // Grenze runs small for its point size, so it is set a little larger.
   context.font = `700 ${panel.unit * size * 1.15}px ${TEXT_FONT}`;
-  context.fillText(words, panel.middle, panel.foot - panel.unit * height, panel.width * 0.94);
+  const y = panel.foot - panel.unit * height;
+
+  // A shadow under pale words, so that they stand off the panel.
+  if (context.fillStyle !== INK) {
+    const ink = context.fillStyle;
+    const drop = Math.max(1, panel.unit * 0.012);
+
+    context.fillStyle = INK;
+    context.fillText(words, panel.middle + drop, y + drop, panel.width * 0.94);
+    context.fillStyle = ink;
+  }
+  context.fillText(words, panel.middle, y, panel.width * 0.94);
 }
 
 /** The words (and, for a weapon, the picture) on a gate. */
@@ -123,17 +133,22 @@ function drawPanel(
   const middle = footLeft.x + width / 2;
   const colours = coloursOf(gate, pair);
 
-  context.globalAlpha = gate.kind === 'weapon' ? 0.92 : 0.82;
+  context.globalAlpha = gate.kind === 'weapon' ? 0.92 : 0.84;
   fillPolygon(context, colours.fill, [footLeft, footRight, topRight, topLeft]);
+  // The lit upper part, cut on a slant.
+  const height = footLeft.y - topLeft.y;
+  fillPolygon(context, colours.lit, [
+    topLeft,
+    topRight,
+    { x: topRight.x, y: topRight.y + height * 0.16 },
+    { x: topLeft.x, y: topLeft.y + height * 0.34 },
+  ]);
   context.globalAlpha = 1;
 
-  const progress = isGateFull(gate, pair.weapon) ? 1 : gate.hits / pair.hitsPerLevel;
-  context.fillStyle = colours.bar;
-  context.fillRect(footLeft.x, footLeft.y - unit * 0.07, width * progress, unit * 0.07);
-
-  context.strokeStyle = colours.edge;
-  context.lineWidth = Math.max(1.5, unit * 0.03);
-  context.strokeRect(topLeft.x, topLeft.y, width, footLeft.y - topLeft.y);
+  const isFull = isGateFull(gate, pair.weapon);
+  const panel = { left: footLeft.x, top: topLeft.y, width, foot: footLeft.y, unit };
+  drawFillBar(context, panel, isFull ? 1 : gate.hits / pair.hitsPerLevel, isFull, colours.bar);
+  drawFrame(context, panel, colours.sort, colours.edge);
 
   context.fillStyle = colours.text;
   context.textAlign = 'center';

@@ -7,8 +7,12 @@ import { DEMONS } from '../rules/demons';
 import type { GameEvent } from '../rules/game';
 import type { RandomSource } from '../rules/random';
 import type { FloorPoint } from '../rules/events';
-import { BONE, FIRE, INK, SLIME, TEAL, VENOM } from './colours';
+import { BONE, FIRE, INK, TEAL, VENOM } from './colours';
 import { offerText } from './gateText';
+import { HIT_STYLES } from './hitStyles';
+import { between, burst, moveParticles, type Particle, type ParticleShape } from './particleBursts';
+
+export { MAX_PARTICLES, type Particle } from './particleBursts';
 
 /** How fast the recoil dies away: fully gone in a ninth of a second. */
 const RECOIL_FADE_PER_SECOND = 9;
@@ -42,8 +46,13 @@ const CALM_HURT_FLASH_ALPHA = 0.1;
 /** How long the words naming a taken upgrade stay up. */
 export const NOTE_SECONDS = 1.2;
 
-/** No more particles than this at once, to bound the cost of a busy frame. */
-export const MAX_PARTICLES = 240;
+/** How long a kill's pop, a gate's pulse and a taken gate's flash last. */
+export const POP_SECONDS = 0.18;
+export const PULSE_SECONDS = 0.3;
+export const TAKE_SECONDS = 0.45;
+export const MAX_POPS = 10;
+export const MAX_PULSES = 6;
+export const MAX_TAKES = 2;
 
 /** How long the marks of a burst and of a jump stay, and the most of each. */
 export const BLAST_SECONDS = 0.35;
@@ -53,23 +62,6 @@ export const MAX_ARCS = 40;
 /** How long a splitter is seen coming apart, and the most such marks. */
 export const SPLIT_SECONDS = 0.4;
 export const MAX_SPLITS = 6;
-
-/** Height above the floor that bursts start from, and their downward pull. */
-const BURST_HEIGHT = 0.15;
-const GRAVITY = 3.5;
-
-/** A small square thrown out by a hit or a kill. All lengths are world units. */
-export interface Particle {
-  x: number;
-  distance: number;
-  /** Height above the floor. */
-  up: number;
-  velocityX: number;
-  velocityUp: number;
-  size: number;
-  secondsLeft: number;
-  colour: string;
-}
 
 /** Words floating up from where the hero took a gate. */
 export interface Note {
@@ -111,6 +103,32 @@ export interface Split {
   secondsLeft: number;
 }
 
+/** Where a demon has just died, with its size. */
+export interface Pop {
+  x: number;
+  distance: number;
+  radius: number;
+  colour: string;
+  secondsLeft: number;
+}
+
+/** A gate panel that has just gained a level: which side, and how far it was. */
+export interface GatePulse {
+  side: -1 | 1;
+  distance: number;
+  secondsLeft: number;
+}
+
+/** What sort of gate was taken, which colours its flash. */
+export type TakeSort = 'good' | 'penalty' | 'weapon' | 'special';
+
+/** A gate just taken, about where the hero was. */
+export interface Take {
+  x: number;
+  sort: TakeSort;
+  secondsLeft: number;
+}
+
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
@@ -129,6 +147,9 @@ export interface Effects {
   blasts: Blast[];
   arcs: Arc[];
   splits: Split[];
+  pops: Pop[];
+  pulses: GatePulse[];
+  takes: Take[];
   random: RandomSource;
 }
 
@@ -146,45 +167,64 @@ export function createEffects(random: RandomSource): Effects {
     blasts: [],
     arcs: [],
     splits: [],
+    pops: [],
+    pulses: [],
+    takes: [],
     random,
   };
-}
-
-/** A number somewhere from `lowest` to `highest`. */
-function between(random: RandomSource, lowest: number, highest: number): number {
-  return lowest + random() * (highest - lowest);
-}
-
-/** Throws out `count` particles from a spot in the corridor, up to the cap. */
-function burst(
-  effects: Effects,
-  at: { x: number; distance: number },
-  count: number,
-  colour: string,
-): void {
-  const { random } = effects;
-
-  for (let made = 0; made < count && effects.particles.length < MAX_PARTICLES; made += 1) {
-    effects.particles.push({
-      x: at.x,
-      distance: at.distance,
-      up: BURST_HEIGHT,
-      velocityX: between(random, -1.1, 1.1),
-      velocityUp: between(random, 0.25, 1.7),
-      size: between(random, 0.014, 0.038),
-      secondsLeft: between(random, 0.25, 0.55),
-      colour,
-    });
-  }
 }
 
 /** The big burst of a boss dying: a great many bits, a shake and a ring. */
 function fallOf(effects: Effects, at: { x: number; distance: number }): void {
   effects.falls.push({ x: at.x, distance: at.distance, secondsLeft: FALL_SECONDS });
   effects.shake = Math.max(effects.shake, BOSS_KILL_SHAKE);
-  for (const colour of [BONE, FIRE, INK]) {
-    burst(effects, at, 40, colour);
+  for (const bit of [
+    { shape: 'shard', colour: BONE },
+    { shape: 'spark', colour: FIRE },
+    { shape: 'splinter', colour: INK },
+  ] as const) {
+    burst(effects.particles, effects.random, at, 40, bit, 1.4);
   }
+}
+
+/** The burst of any other demon dying, bigger for a brute, in its kind's bits. */
+function killOf(effects: Effects, event: Extract<GameEvent, { type: 'demonKilled' }>): void {
+  const { particles, random, pops, splits } = effects;
+  const { kind, x, distance } = event;
+  const style = HIT_STYLES[kind];
+  const force = kind === 'brute' ? 1.35 : 1;
+
+  pops.push({
+    x,
+    distance,
+    radius: DEMONS[kind].radius,
+    colour: style.popColour,
+    secondsLeft: POP_SECONDS,
+  });
+  pops.splice(0, pops.length - MAX_POPS);
+
+  // A splitter comes apart in its own colour, and so do its pieces.
+  if (kind === 'splitter' || kind === 'splitling') {
+    burst(particles, random, event, kind === 'splitter' ? 26 : 9, style.body);
+    if (kind === 'splitter') {
+      splits.push({ x, distance, secondsLeft: SPLIT_SECONDS });
+      splits.splice(0, splits.length - MAX_SPLITS);
+    }
+    return;
+  }
+  burst(particles, random, event, kind === 'brute' ? 34 : 11, style.body, force);
+  burst(particles, random, event, 4, style.extra, force);
+  if (kind === 'brute') {
+    effects.shake = Math.max(effects.shake, BRUTE_KILL_SHAKE);
+  }
+}
+
+/** The sort of a taken gate, from what it offered. */
+function takeSortOf(event: Extract<GameEvent, { type: 'gateTaken' }>): TakeSort {
+  if (event.kind === 'weapon' || event.kind === 'special') {
+    return event.kind;
+  }
+  return event.amount < 0 ? 'penalty' : 'good';
 }
 
 /**
@@ -218,25 +258,23 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   }
   effects.falls = effects.falls.filter((fall) => fall.secondsLeft > 0);
 
-  for (const particle of effects.particles) {
-    particle.secondsLeft -= secondsPassed;
-    particle.velocityUp -= GRAVITY * secondsPassed;
-    particle.x += particle.velocityX * secondsPassed;
-    particle.up += particle.velocityUp * secondsPassed;
-  }
-  effects.particles = effects.particles.filter((particle) => particle.secondsLeft > 0);
+  effects.particles = moveParticles(effects.particles, secondsPassed);
 
   for (const note of effects.notes) {
     note.secondsLeft -= secondsPassed;
   }
   effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
 
-  for (const mark of [...effects.blasts, ...effects.arcs, ...effects.splits]) {
+  const marks = [effects.blasts, effects.arcs, effects.splits, effects.pops, effects.pulses, effects.takes];
+  for (const mark of marks.flat()) {
     mark.secondsLeft -= secondsPassed;
   }
   effects.blasts = effects.blasts.filter((blast) => blast.secondsLeft > 0);
   effects.arcs = effects.arcs.filter((arc) => arc.secondsLeft > 0);
   effects.splits = effects.splits.filter((split) => split.secondsLeft > 0);
+  effects.pops = effects.pops.filter((pop) => pop.secondsLeft > 0);
+  effects.pulses = effects.pulses.filter((pulse) => pulse.secondsLeft > 0);
+  effects.takes = effects.takes.filter((take) => take.secondsLeft > 0);
 }
 
 /**
@@ -249,6 +287,14 @@ export function updateEffects(
   secondsPassed: number,
 ): void {
   ageEffects(effects, secondsPassed);
+
+  /** Throws bits from a spot, up to the cap. */
+  const spray = (
+    at: { x: number; distance: number },
+    count: number,
+    shape: ParticleShape,
+    colour: string,
+  ): void => burst(effects.particles, effects.random, at, count, { shape, colour });
 
   for (const event of events) {
     switch (event.type) {
@@ -265,18 +311,20 @@ export function updateEffects(
           const { x, distance, radius } = event;
           effects.blasts.push({ x, distance, radius, secondsLeft: BLAST_SECONDS });
           effects.blasts.splice(0, effects.blasts.length - MAX_BLASTS);
-          burst(effects, event, 6, FIRE);
+          spray(event, 6, 'spark', FIRE);
         }
         break;
-      case 'demonHit':
+      case 'demonHit': {
         // A boss glows instead of flashing, which fast fire would make flicker.
         if (DEMONS[event.kind].boss) {
           effects.glows.set(event.demonId, GLOW_SECONDS);
         } else {
           effects.flashes.set(event.demonId, FLASH_SECONDS);
         }
-        burst(effects, event, 2, BONE);
+        const { shape, colour } = HIT_STYLES[event.kind].hit;
+        spray(event, 2, shape, colour);
         break;
+      }
       case 'bossArrived':
         effects.notes.push({
           text: DEMONS[event.kind].boss!.name,
@@ -286,40 +334,36 @@ export function updateEffects(
         });
         break;
       case 'demonScattered':
-        burst(effects, event, 6, BONE);
+        spray(event, 6, 'shard', BONE);
         break;
       case 'demonKilled':
         if (DEMONS[event.kind].boss) {
           fallOf(effects, event);
-          break;
-        }
-        // A splitter comes apart in its own colour, and so do its pieces.
-        if (event.kind === 'splitter' || event.kind === 'splitling') {
-          burst(effects, event, event.kind === 'splitter' ? 26 : 9, SLIME);
-          if (event.kind === 'splitter') {
-            const { x, distance } = event;
-            effects.splits.push({ x, distance, secondsLeft: SPLIT_SECONDS });
-            effects.splits.splice(0, effects.splits.length - MAX_SPLITS);
-          }
-          break;
-        }
-        burst(effects, event, event.kind === 'brute' ? 34 : 11, INK);
-        burst(effects, event, 4, BONE);
-        if (event.kind === 'brute') {
-          effects.shake = Math.max(effects.shake, BRUTE_KILL_SHAKE);
+        } else {
+          killOf(effects, event);
         }
         break;
       case 'enemyShotFired':
-        burst(effects, event, 5, VENOM);
+        spray(event, 5, 'spark', VENOM);
         break;
       // Getting hurt looks the same, whatever did it.
       case 'demonReachedHero':
       case 'enemyShotHitHero':
         effects.shake = BREAKTHROUGH_SHAKE;
-        effects.hurt = 1;
+        // A new flash only once the last has gone, so that there are never more
+        // than three in a second however often the hero is hit.
+        if (effects.hurt === 0) {
+          effects.hurt = 1;
+        }
         break;
       case 'gateLevelledUp':
-        burst(effects, event, 8, TEAL);
+        spray(event, 8, 'spark', TEAL);
+        effects.pulses.push({
+          side: event.x < 0 ? -1 : 1,
+          distance: event.distance,
+          secondsLeft: PULSE_SECONDS,
+        });
+        effects.pulses.splice(0, effects.pulses.length - MAX_PULSES);
         break;
       case 'gateTaken':
         effects.notes.push({
@@ -327,6 +371,8 @@ export function updateEffects(
           x: event.x,
           secondsLeft: NOTE_SECONDS,
         });
+        effects.takes.push({ x: event.x, sort: takeSortOf(event), secondsLeft: TAKE_SECONDS });
+        effects.takes.splice(0, effects.takes.length - MAX_TAKES);
         break;
     }
   }
@@ -358,7 +404,7 @@ export function shakeOffset(effects: Effects, calm: boolean): { x: number; y: nu
 }
 
 /**
- * How opaque to draw the pale wash over the picture after the hero is hurt.
+ * How opaque to draw the pale frame round the picture after the hero is hurt.
  * Much gentler for people who ask for less motion (`calm`). Called by
  * renderer.ts.
  */
