@@ -11,6 +11,10 @@
  *                      |              panel      drawing
  *                      +---------------------------->
  *
+ * Drawing does not show the state as it is but a picture blended between the
+ * last two steps (drawing/smoothMotion.ts), so that motion is smooth on screens
+ * faster than the rules.
+ *
  * The rules only run while the flow says `playing`. When a run ends, it is also
  * counted towards the best scores, which the panel then shows.
  */
@@ -25,6 +29,14 @@ import { toPanelText } from './app/panelText';
 import { parseBoss } from './bossChoice';
 import { createEffects, updateEffects } from './drawing/effects';
 import { createRenderer, viewOfCanvas } from './drawing/renderer';
+import {
+  blendPicture,
+  createMotionMemory,
+  holdParticles,
+  holdWorld,
+  rememberParticles,
+  rememberWorld,
+} from './drawing/smoothMotion';
 import { findHudElements, toHudText, writeHud } from './hud';
 import { createInputState, readInput, releaseEverything, resetInput } from './input/inputState';
 import { listenForInput } from './input/listeners';
@@ -46,6 +58,7 @@ const hud = findHudElements(document);
 const panel = findPanelElements(document);
 const input = createInputState();
 const render = createRenderer(canvas);
+const motion = createMotionMemory();
 let shotsFired = 0;
 
 /** A weapon the address asks to try; it replaces the loadout choice. */
@@ -128,6 +141,8 @@ startFrameLoop(
   // One step of time.
   () => {
     if (screen === 'playing') {
+      rememberWorld(motion, run.game);
+      rememberParticles(motion, run.effects);
       const events = advanceGame(run.game, readInput(input, run.game.hero.x), TICK_SECONDS);
       updateEffects(run.effects, events, TICK_SECONDS);
       shotsFired += events.filter((event) => event.type === 'shotFired').length;
@@ -145,12 +160,19 @@ startFrameLoop(
       }
     } else if (screen === 'over') {
       // Let the last flash and burst die away behind the panel.
+      holdWorld(motion);
+      rememberParticles(motion, run.effects);
       updateEffects(run.effects, [], TICK_SECONDS);
+    } else {
+      holdWorld(motion);
+      holdParticles(motion);
     }
   },
   // One picture.
-  () => {
-    render(run.game, run.effects, screen === 'paused');
+  (fraction) => {
+    const picture = blendPicture(motion, run.game, run.effects, fraction);
+    render(picture.game, picture.effects, screen === 'paused');
+    // The numbers, and what steering goes by, are the real ones, not blended.
     writeHud(hud, toHudText(run.game));
     writeTestView(canvas, toTestViewAttributes(run.game, shotsFired));
   },

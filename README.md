@@ -137,6 +137,14 @@ the arrow keys; Enter starts the run from there too.
 - **Mouse:** the hero heads for the pointer.
 - **Touch:** drag left or right anywhere on the screen.
 
+## Smooth movement
+
+The game moves in 60 steps a second whatever the screen. So that movement is
+smooth on 90 Hz and 144 Hz screens too, each picture is drawn partway between the
+last two steps (`src/drawing/smoothMotion.ts`), at most one step (17 ms) behind.
+Only the picture is blended: the rules, steering and the numbers on screen are
+not.
+
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) 22.12 or newer (22.x, 24.x, or 26 and later),
@@ -239,8 +247,8 @@ src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
 src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists them
 src/rules/bosses.ts  when each boss comes
 src/input/        keyboard, mouse and touch
-src/loop/         fixed 60-a-second steps from animation frames
-src/drawing/      perspective view, canvas drawing and effects
+src/loop/         fixed 60-a-second steps from animation frames, and the part step left over
+src/drawing/      perspective view, canvas drawing, effects and smooth movement
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
 src/app/bestScores*  the best scores and how they are remembered

@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: milestone 3 in progress
+Status: milestone 4 in progress
 
 ## What we are building
 
@@ -119,7 +119,7 @@ in their milestone and get a pull request of their own.
 ### 4. Look and feel
 - [ ] Finished original art and effects
 - [ ] Sound and music, with a mute button
-- [ ] Smooth movement on 90 Hz and 144 Hz screens
+- [x] Smooth movement on 90 Hz and 144 Hz screens
 - [ ] Final tuning of touch controls and difficulty
 - **Open PR: version 1**
 

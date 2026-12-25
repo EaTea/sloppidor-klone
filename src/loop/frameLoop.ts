@@ -1,11 +1,12 @@
 /** Connects `planFrame` to the browser's animation frames. */
-import { planFrame } from './fixedStep';
+import { planFrame, stepFraction } from './fixedStep';
 
 /**
  * Runs for as long as the page is open: each animation frame, calls `tick` once
- * per rules step that is due, then `draw` once. Started by src/main.ts.
+ * per rules step that is due, then `draw` once, telling it what fraction of a
+ * step is left over. Started by src/main.ts.
  */
-export function startFrameLoop(tick: () => void, draw: () => void): void {
+export function startFrameLoop(tick: () => void, draw: (fraction: number) => void): void {
   let previousTime = performance.now();
   let carriedSeconds = 0;
 
@@ -19,7 +20,7 @@ export function startFrameLoop(tick: () => void, draw: () => void): void {
       tick();
     }
 
-    draw();
+    draw(stepFraction(carriedSeconds));
     requestAnimationFrame(onFrame);
   };
 
