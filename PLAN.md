@@ -133,7 +133,9 @@ the work that needs them and get a pull request of their own.
       limits on how much a heavy wave is heard. Levels were set from offline
       renders; nobody has listened to it yet, so the owner's ear decides
 - [x] Smooth movement on 90 Hz and 144 Hz screens
-- [ ] Final tuning of touch controls and difficulty
+- [x] Final tuning of touch controls and difficulty: looked at again and left as
+      they are. The owner played both on a phone after milestone 3 and was happy
+      with them, and the prices of later unlocks rest on the present balance
 - **Open PR: version 1**
 
 ### 5. Unlocks between runs
