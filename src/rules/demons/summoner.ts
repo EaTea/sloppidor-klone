@@ -61,6 +61,7 @@ export const SUMMONER: DemonType = {
   health: SUMMONER_HEALTH,
   speed: 4,
   hurt: 12,
+  bones: 5,
   windUpSeconds: SUMMONER_PLAN.windUpSeconds,
   walk: walkToStand(SUMMONER_PLAN),
   act: (demon, moment) =>

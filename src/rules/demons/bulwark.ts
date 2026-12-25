@@ -42,6 +42,7 @@ export const BULWARK: DemonType = {
   health: 880,
   speed: 3.5,
   hurt: 45,
+  bones: 30,
   boss: { name: 'The Bulwark', isFinal: false },
   pushResistance: 1,
   windUpSeconds: ROWS.windUpSeconds,

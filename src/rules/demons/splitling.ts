@@ -7,5 +7,7 @@ export const SPLITLING: DemonType = {
   health: 9,
   speed: 6,
   hurt: 5,
+  // None: the splitter it came from has already paid for all its pieces.
+  bones: 0,
   walk: walkStraight,
 };

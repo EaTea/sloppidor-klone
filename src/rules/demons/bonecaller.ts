@@ -69,6 +69,7 @@ export const BONECALLER: DemonType = {
   health: BONECALLER_HEALTH,
   speed: 4,
   hurt: 45,
+  bones: 30,
   boss: { name: 'The Bonecaller', isFinal: false },
   pushResistance: 1,
   windUpSeconds: SPITTING.windUpSeconds,

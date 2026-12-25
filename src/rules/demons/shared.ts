@@ -140,6 +140,11 @@ export interface DemonType {
   /** Damage to the player if it reaches the hero's line. */
   hurt: number;
   /**
+   * The bones killing it gives, a whole number. game.ts adds them to the run's
+   * `bones` for every kill; one that gets through or is scattered gives none.
+   */
+  bones: number;
+  /**
    * Only a boss has this. No wave starts while one lives (see bosses.ts), and
    * the hero cannot survive the final one getting through.
    */

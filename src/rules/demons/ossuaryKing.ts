@@ -94,6 +94,7 @@ export const OSSUARY_KING: DemonType = {
   speed: 3.5,
   // Never used as a number: getting through is fatal whatever the loadout.
   hurt: 100,
+  bones: 300,
   boss: { name: 'The Ossuary King', isFinal: true },
   pushResistance: 1,
   windUpSeconds: ATTACKS.windUpSeconds,

@@ -43,6 +43,7 @@ export const SPLITTER: DemonType = {
   health: 45,
   speed: 3.6,
   hurt: 14,
+  bones: 3,
   walk: walkStraight,
   spawnsOnDeath: (parent, traits) =>
     splitPlaces(parent.x, parent.distance, traits.splitlingCount).map((place, index): NewDemon => ({

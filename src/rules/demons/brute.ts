@@ -6,5 +6,6 @@ export const BRUTE: DemonType = {
   health: 90,
   speed: 3.1,
   hurt: 25,
+  bones: 3,
   walk: walkStraight,
 };

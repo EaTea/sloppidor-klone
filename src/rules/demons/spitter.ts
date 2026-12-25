@@ -20,6 +20,7 @@ export const SPITTER: DemonType = {
   health: 25,
   speed: 4.2,
   hurt: 8,
+  bones: 3,
   windUpSeconds: SPITTER_PLAN.windUpSeconds,
   walk: walkToStand(SPITTER_PLAN),
   act: (demon, moment) =>
