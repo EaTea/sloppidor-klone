@@ -125,7 +125,7 @@ in their milestone and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: proposed, nothing built yet.
+Status: agreed with the owner; the groundwork is under way.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -184,8 +184,10 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - The unlock screen is a panel like the others, for keyboard, mouse and touch.
 
 **Steps**
-- [ ] Internal refactor: pass a run its weapon pool and its changes to demons and
-      hero, all empty for now
+- [x] Internal refactor: give each run its own weapon pool, standard for now
+- [ ] Internal refactor: give each run its own numbers for what demons do, standard
+      for now. Changes to the hero need no groundwork: a run's modifiers, which
+      loadouts already set, are the place for them
 - **Open PR: no change to how the game plays**
 - [ ] Bones: values, the count during a run, and keeping them when it ends
 - [ ] Bones flying to the hero, and the total on the game over and win panels

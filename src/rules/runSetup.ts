@@ -1,0 +1,26 @@
+/**
+ * What a run is given besides its seed and its loadout. Unlocks between runs
+ * will later fill this in; with nothing unlocked a run gets the standard setup.
+ *
+ *   createGame(seed, start, triedBoss, setup) --> GameState.setup --> gates.ts
+ */
+import type { WeaponKind } from './weapons';
+
+/** What a run is given from outside, fixed for the whole run. */
+export interface RunSetup {
+  /** The weapons its gates may offer. */
+  weaponPool: readonly WeaponKind[];
+}
+
+/**
+ * The setup of a run with nothing unlocked, used by `createGame` unless it is
+ * given another. The pool is listed by hand, so that a weapon added to
+ * `WEAPONS` later is not offered until it is unlocked.
+ *
+ * The order matters: a gate picks its weapon by a seeded random index into the
+ * pool, so reordering it changes what the same seed offers (and breaks replays).
+ * It is the order of the keys of `WEAPONS`.
+ */
+export const STANDARD_RUN_SETUP: Readonly<RunSetup> = {
+  weaponPool: ['crossbow', 'scattergun', 'lance', 'fireFlask', 'chainBolt'],
+};

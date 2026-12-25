@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { createGame } from '../../src/rules/game';
+import { createGatePair, rememberOffers } from '../../src/rules/gates';
+import { createSeededRandom } from '../../src/rules/random';
+import { STANDARD_RUN_SETUP, type RunSetup } from '../../src/rules/runSetup';
+import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
+
+/**
+ * The weapons offered to a run holding a crossbow, over many seeds, each making
+ * a run of pairs in turn as game.ts does.
+ */
+function weaponsOffered(setup: Readonly<RunSetup>): WeaponKind[] {
+  const offered: WeaponKind[] = [];
+
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const run = createGame(seed, 'crossbow', undefined, setup);
+    const random = createSeededRandom(seed);
+
+    for (let pairNumber = 1; pairNumber <= 20; pairNumber += 1) {
+      const pair = createGatePair(pairNumber, run, random);
+      rememberOffers(run, pairNumber, pair);
+
+      for (const gate of [pair.left, pair.right]) {
+        if (gate.kind === 'weapon') {
+          offered.push(gate.weapon);
+        }
+      }
+    }
+  }
+  return offered;
+}
+
+describe('run setup', () => {
+  it('has every weapon there is today in the standard pool, in order', () => {
+    expect(STANDARD_RUN_SETUP.weaponPool).toEqual(Object.keys(WEAPONS));
+  });
+
+  it('is the standard one unless createGame is given another', () => {
+    const setup: RunSetup = { weaponPool: ['lance'] };
+
+    expect(createGame(1).setup).toBe(STANDARD_RUN_SETUP);
+    expect(createGame(1, 'crossbow', undefined, setup).setup).toBe(setup);
+  });
+
+  it('limits weapon gates to the pool, never offering the weapon held', () => {
+    const offered = weaponsOffered({ weaponPool: ['crossbow', 'lance', 'chainBolt'] });
+
+    expect(new Set(offered)).toEqual(new Set(['lance', 'chainBolt']));
+  });
+
+  it('makes no weapon gates if the pool holds only the weapon held', () => {
+    expect(weaponsOffered({ weaponPool: ['crossbow'] })).toEqual([]);
+  });
+});

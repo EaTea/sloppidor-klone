@@ -35,6 +35,7 @@ import {
 import { advanceShot } from './hits';
 import { NEUTRAL_MODIFIERS, type Loadout, type RunModifiers } from './loadouts';
 import { createSeededRandom, type RandomSource } from './random';
+import { STANDARD_RUN_SETUP, type RunSetup } from './runSetup';
 import type { Arsenal } from './upgrades';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { behaviourOf, createVolley, WEAPONS, type Shot, type WeaponKind } from './weapons';
@@ -98,6 +99,8 @@ export interface GameState {
   loadoutName: string | null;
   /** The run's perk and drawback, as numbers. They outlast a weapon swap. */
   modifiers: Readonly<RunModifiers>;
+  /** What the run was given from outside, such as which weapons gates may offer. */
+  setup: Readonly<RunSetup>;
   /** The weapon held, with this run's own stats and upgrades. */
   weapon: Arsenal;
   /** What gates have offered so far. */
@@ -139,12 +142,15 @@ export interface GameState {
  * only if it is played the same way. Called by the entry point, once per run.
  *
  * `start` is a loadout, or just a weapon for a run with no perk or drawback.
- * `triedBoss` asks for a boss almost at once, to try it out.
+ * `triedBoss` asks for a boss almost at once, to try it out. `setup` is what the
+ * run is given besides these; without one it is that of a run with nothing
+ * unlocked.
  */
 export function createGame(
   seed: number,
   start: Loadout | WeaponKind = 'crossbow',
   triedBoss?: BossKind,
+  setup: Readonly<RunSetup> = STANDARD_RUN_SETUP,
 ): GameState {
   const loadout = typeof start === 'string' ? null : start;
   const weaponKind = typeof start === 'string' ? start : start.weapon;
@@ -160,6 +166,7 @@ export function createGame(
     dueBosses: createBossSchedule(bossRandom, triedBoss),
     loadoutName: loadout?.name ?? null,
     modifiers,
+    setup,
     weapon: {
       kind: weaponKind,
       stats: { ...WEAPONS[weaponKind].baseStats },
