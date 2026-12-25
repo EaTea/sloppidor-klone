@@ -87,14 +87,16 @@ function targetsFrom(
 
 /**
  * Damages a demon with a shot and reports it, unless it is already dead or this
- * shot has hit it before. Every hit on a demon goes through here.
+ * shot has hit it before. Every hit on a demon goes through here, so this is
+ * where its kind says how much of the damage gets through.
  */
 function damageDemon(shot: Shot, demon: Demon, events: GameEvent[]): void {
   if (!canBeHit(demon, shot)) {
     return;
   }
 
-  demon.health -= shot.damage;
+  // `??`, not `||`: a shield may let nothing through, which still uses the shot.
+  demon.health -= DEMONS[demon.kind].takeHit?.(demon, shot.damage) ?? shot.damage;
   shot.hitDemonIds.push(demon.id);
   events.push({
     type: demon.health > 0 ? 'demonHit' : 'demonKilled',
@@ -171,7 +173,8 @@ function strikeDemon(
   }
   // Last, so that jumps and bursts are measured from where it was struck.
   if (pushBack && demon.health > 0) {
-    demon.distance = Math.min(FAR_DISTANCE, demon.distance + pushBack);
+    const felt = pushBack * (1 - (DEMONS[demon.kind].pushResistance ?? 0));
+    demon.distance = Math.min(FAR_DISTANCE, demon.distance + felt);
   }
 
   if (shot.piercesLeft <= 0) {

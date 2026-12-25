@@ -19,7 +19,7 @@ export interface RunModifiers {
   healthPerWave: number;
   /** How many gate hits each hit on a gate counts, as a multiple. */
   gateStrengthFactor: number;
-  /** Multiplies the damage of a demon that gets through; rounded to a whole. */
+  /** Multiplies the damage of demons that get through and of their shots; rounded. */
   hurtFactor: number;
   /** Multiplies the fastest the hero can move. */
   speedFactor: number;

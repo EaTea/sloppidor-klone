@@ -10,7 +10,8 @@
  *                      |
  *                      +--> state --> drawing
  */
-import { moveDemons, removeFinishedDemons, type Demon } from './demons';
+import { moveDemons, removeFinishedDemons, type Demon, type NewDemon } from './demons';
+import { moveEnemyShots, type EnemyShot } from './enemyShots';
 import type { GameEvent } from './events';
 import {
   createGatePair,
@@ -28,7 +29,7 @@ import { createSeededRandom, type RandomSource } from './random';
 import type { Arsenal } from './upgrades';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { behaviourOf, createVolley, WEAPONS, type Shot, type WeaponKind } from './weapons';
-import { FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
+import { DEMON_MAX_X, FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
 
 export type { GameEvent };
 
@@ -76,6 +77,8 @@ export interface GameState {
   fireCooldownSeconds: number;
   shots: Shot[];
   demons: Demon[];
+  /** Shots the demons have fired at the hero. */
+  enemyShots: EnemyShot[];
   /** The id the next demon to appear will get. */
   nextDemonId: number;
   /** The number of the latest wave; 0 before the first. */
@@ -127,6 +130,7 @@ export function createGame(seed: number, start: Loadout | WeaponKind = 'crossbow
     fireCooldownSeconds: 0,
     shots: [],
     demons: [],
+    enemyShots: [],
     nextDemonId: 1,
     waveNumber: 0,
     nextWaveSeconds: FIRST_WAVE_SECONDS,
@@ -183,6 +187,27 @@ function startDueGates(state: GameState): void {
   state.nextGateSeconds += SECONDS_BETWEEN_GATES;
 }
 
+/**
+ * Puts a demon in the corridor under the next id. Every demon enters here,
+ * whether a wave sent it or another demon made it, and is kept off the walls.
+ */
+function addDemon(state: GameState, newDemon: Readonly<NewDemon>): void {
+  const { kind, distance, health, phase } = newDemon;
+  const x = clamp(newDemon.x, -DEMON_MAX_X, DEMON_MAX_X);
+
+  state.demons.push({
+    id: state.nextDemonId,
+    kind,
+    x,
+    laneX: x,
+    distance,
+    health,
+    fullHealth: health,
+    phase,
+  });
+  state.nextDemonId += 1;
+}
+
 /** Puts the demons whose time has come at the far end of the corridor. */
 function spawnDueDemons(state: GameState): void {
   const stillPending: Spawn[] = [];
@@ -193,17 +218,8 @@ function spawnDueDemons(state: GameState): void {
       continue;
     }
 
-    state.demons.push({
-      id: state.nextDemonId,
-      kind: spawn.kind,
-      x: spawn.x,
-      laneX: spawn.x,
-      distance: FAR_DISTANCE,
-      health: spawn.health,
-      fullHealth: spawn.health,
-      phase: spawn.phase,
-    });
-    state.nextDemonId += 1;
+    const { kind, x, health, phase } = spawn;
+    addDemon(state, { kind, x, distance: FAR_DISTANCE, health, phase });
   }
 
   state.pendingSpawns = stillPending;
@@ -255,14 +271,26 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
 }
 
 /**
- * Takes the hurt of every demon that got through this step off the hero's
- * health, and ends the run, reporting it, if none is left. The run's perk may
- * soften each hurt, rounded so that health stays a whole number. The events keep
- * the demon's own figure.
+ * Puts the shots demons fired this step in the corridor, and reports them. They
+ * are copied, since they are moved in place and a demon may hand out the same
+ * object again.
+ */
+function addEnemyShots(state: GameState, fired: readonly EnemyShot[], events: GameEvent[]): void {
+  for (const shot of fired) {
+    state.enemyShots.push({ ...shot });
+    events.push({ type: 'enemyShotFired', x: shot.x, distance: shot.distance });
+  }
+}
+
+/**
+ * Takes the hurt of every demon that got through this step, and of every enemy
+ * shot that hit, off the hero's health, and ends the run, reporting it, if none
+ * is left. The run's perk may soften each hurt, rounded so that health stays a
+ * whole number. The events keep the unsoftened figure.
  */
 function hurtHero(state: GameState, events: GameEvent[]): void {
   for (const event of events) {
-    if (event.type === 'demonReachedHero') {
+    if (event.type === 'demonReachedHero' || event.type === 'enemyShotHitHero') {
       const hurt = Math.round(event.hurt * state.modifiers.hurtFactor);
       state.hero.health = Math.max(0, state.hero.health - hurt);
     }
@@ -284,6 +312,13 @@ function hurtHero(state: GameState, events: GameEvent[]): void {
  * no harm and a last hit still counts; old shots move before firing so new ones
  * start at the hero; and a gate is taken before firing so it counts at once.
  *
+ * Demons walk and act together, but what they add waits until the hero's shots
+ * have landed and the finished demons are gone. So new demons, whether made by
+ * acting or left behind by a kill, and new enemy shots are first moved and hit
+ * in the next step. Enemy shots already flying move after the hero has, so a
+ * last-moment dodge counts, and before the hero is hurt, so their hits count in
+ * this step.
+ *
  * A fatal hit is final: the hero is hurt before gates are taken, and the run
  * ends there, so a health gate arriving in the same step cannot undo it.
  */
@@ -302,11 +337,20 @@ export function advanceGame(
   startDueWave(state);
   spawnDueDemons(state);
   startDueGates(state);
-  moveDemons(state.demons, state.elapsedSeconds, secondsPassed);
+  const added = moveDemons(state.demons, {
+    elapsedSeconds: state.elapsedSeconds,
+    secondsPassed,
+    heroX: state.hero.x,
+  });
   moveGates(state.gates, secondsPassed);
   moveShots(state, secondsPassed, events);
   state.kills += events.filter((event) => event.type === 'demonKilled').length;
-  state.demons = removeFinishedDemons(state.demons, events);
+  state.demons = removeFinishedDemons(state.demons, events, added.demons);
+  state.enemyShots = moveEnemyShots(state.enemyShots, state.hero.x, secondsPassed, events);
+  for (const newDemon of added.demons) {
+    addDemon(state, newDemon);
+  }
+  addEnemyShots(state, added.shots, events);
   hurtHero(state, events);
   if (state.isOver) {
     return events;

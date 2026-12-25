@@ -1,100 +1,104 @@
 /**
- * Demons are data (their numbers) plus a small behaviour function (how they
- * move from side to side). A new kind of demon is a new entry in `DEMONS`;
- * waves.ts decides when it appears and drawing/demons.ts how it looks.
+ * Demons are data (their numbers) plus small functions: how they walk and,
+ * if they need to, how they take a hit, what they do on the way and what they
+ * leave behind. `DEMONS` is the list; game.ts and hits.ts only ever go through
+ * the hooks, so a new demon is written in its own file in `demons/` and added
+ * here (and to `DemonKind`). waves.ts decides when it appears and
+ * drawing/demons.ts how it looks.
+ *
+ *   each step:  walk --> act (new shots or demons, next step's business)
+ *                 |
+ *               hit? --> takeHit --> push back, unless resisted
+ *                 |
+ *               removed: killed --> spawnsOnDeath
+ *                        or reached the hero --> hurt
  */
+import { BRUTE } from './demons/brute';
+import { GRUNT } from './demons/grunt';
+import { RUNNER } from './demons/runner';
+import type {
+  Demon,
+  DemonAction,
+  DemonKind,
+  DemonMoment,
+  DemonType,
+  NewDemon,
+} from './demons/shared';
 import type { DemonLocation, GameEvent } from './events';
-import { HERO_MAX_X, clamp } from './world';
 
-/** How far a runner swings either side of its lane, and how quickly. */
-const WEAVE_WIDTH = 0.22;
-const WEAVE_RADIANS_PER_SECOND = 3;
-
-/** One demon in the corridor. */
-export interface Demon {
-  /** Unique within a run, so shots and effects can tell demons apart. */
-  id: number;
-  kind: DemonKind;
-  x: number;
-  /** The x it walks around; `x` differs from it only for demons that weave. */
-  laneX: number;
-  distance: number;
-  health: number;
-  fullHealth: number;
-  /** Offsets this demon's motion, so that neighbours do not move as one. */
-  phase: number;
-}
-
-/** Everything that makes one kind of demon what it is. */
-export interface DemonType {
-  /** Half its width, in world units. */
-  radius: number;
-  /** Health in the first wave; later waves scale it up. */
-  health: number;
-  /** World units a second towards the hero. */
-  speed: number;
-  /** Damage to the player if it reaches the hero's line. */
-  hurt: number;
-  /** Where across the corridor the demon is at a moment in the run. */
-  sidewaysPosition: (demon: Readonly<Demon>, elapsedSeconds: number) => number;
-}
-
-/** Walks straight down its lane. */
-function keepToLane(demon: Readonly<Demon>): number {
-  return demon.laneX;
-}
-
-/** Swings from side to side around its lane, staying clear of the walls. */
-function weave(demon: Readonly<Demon>, elapsedSeconds: number): number {
-  const swing = Math.sin(elapsedSeconds * WEAVE_RADIANS_PER_SECOND + demon.phase);
-
-  return clamp(demon.laneX + swing * WEAVE_WIDTH, -HERO_MAX_X, HERO_MAX_X);
-}
+export type {
+  Demon,
+  DemonAction,
+  DemonKind,
+  DemonMoment,
+  DemonType,
+  NewDemon,
+} from './demons/shared';
 
 /** Every demon in the game, by name. */
-export const DEMONS = {
-  grunt: { radius: 0.13, health: 12, speed: 4.6, hurt: 8, sidewaysPosition: keepToLane },
-  runner: { radius: 0.11, health: 8, speed: 8, hurt: 8, sidewaysPosition: weave },
-  brute: { radius: 0.25, health: 90, speed: 3.1, hurt: 25, sidewaysPosition: keepToLane },
-} satisfies Record<string, DemonType>;
-
-/** The name of a demon in `DEMONS`. */
-export type DemonKind = keyof typeof DEMONS;
+export const DEMONS: Record<DemonKind, DemonType> = {
+  grunt: GRUNT,
+  runner: RUNNER,
+  brute: BRUTE,
+};
 
 /** The part of a demon that events carry, copied so later movement cannot change it. */
 export function locationOf(demon: Readonly<Demon>): DemonLocation {
   return { demonId: demon.id, kind: demon.kind, x: demon.x, distance: demon.distance };
 }
 
-/** Walks every demon one step towards the hero. Called by game.ts. */
+/**
+ * Walks every demon one step, and lets each living one act once it has. Returns
+ * what they added, which game.ts puts in the corridor later in the step, so
+ * that it first moves in the next one.
+ */
 export function moveDemons(
   demons: readonly Demon[],
-  elapsedSeconds: number,
-  secondsPassed: number,
-): void {
+  moment: Readonly<DemonMoment>,
+): Required<DemonAction> {
+  const added: Required<DemonAction> = { demons: [], shots: [] };
+
   for (const demon of demons) {
     const type = DEMONS[demon.kind];
 
-    demon.distance -= type.speed * secondsPassed;
-    demon.x = type.sidewaysPosition(demon, elapsedSeconds);
+    type.walk(demon, moment);
+    // One that is at the hero's line is about to be removed, and too late to act.
+    if (demon.health > 0 && demon.distance > 0 && type.act) {
+      const action = type.act(demon, moment);
+      added.demons.push(...(action.demons ?? []));
+      added.shots.push(...(action.shots ?? []));
+    }
   }
+
+  return added;
 }
 
 /**
- * Takes out the demons that are finished with: the dead, and those that have
- * reached the hero's line, which are reported. Returns the ones still walking.
- * Called by game.ts after shots have had their chance to kill.
+ * Takes out the demons that are finished with: the dead, whose leftovers are put
+ * in `born`, and those that have reached the hero's line, which are reported.
+ * Returns the ones still walking. Called by game.ts after shots have had their
+ * chance to kill.
  */
-export function removeFinishedDemons(demons: readonly Demon[], events: GameEvent[]): Demon[] {
+export function removeFinishedDemons(
+  demons: readonly Demon[],
+  events: GameEvent[],
+  born: NewDemon[],
+): Demon[] {
   return demons.filter((demon) => {
+    const type = DEMONS[demon.kind];
+
     if (demon.health <= 0) {
+      // Killed as it arrived, it leaves nothing, or that would do its harm for it.
+      if (demon.distance > 0) {
+        born.push(...(type.spawnsOnDeath?.(demon) ?? []));
+      }
       return false;
     }
     if (demon.distance > 0) {
       return true;
     }
 
-    events.push({ type: 'demonReachedHero', hurt: DEMONS[demon.kind].hurt, ...locationOf(demon) });
+    events.push({ type: 'demonReachedHero', hurt: type.hurt, ...locationOf(demon) });
     return false;
   });
 }

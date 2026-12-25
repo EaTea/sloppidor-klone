@@ -173,6 +173,7 @@ src/main.ts       entry point: connects input, rules and drawing
 src/app/          title, playing, paused and game over, and their panel
 src/rules/        game rules (demons, waves, gates, hits): no DOM access
 src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
+src/rules/demons/   one file for each demon; src/rules/demons.ts lists them
 src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
