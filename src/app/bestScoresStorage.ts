@@ -25,6 +25,13 @@ export const BEST_SCORES_STORAGE_KEY = 'ossuary-run:best-scores';
 
 const STORED_VERSION = 1;
 
+/**
+ * Far more than any run could reach. Anything past them is damage, which would
+ * otherwise stretch the panel and could never be beaten.
+ */
+const MOST_PLAUSIBLE_KILLS = 100_000;
+const LONGEST_PLAUSIBLE_WIN_SECONDS = 60 * 60;
+
 /** The stored form of the best scores. */
 interface StoredBestScores {
   version: typeof STORED_VERSION;
@@ -45,12 +52,21 @@ export function serialiseBestScores(bests: BestScores): string {
 
 /** A stored number of kills, if it is one that a run could have had. */
 function parseKills(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null;
+  const isPlausible =
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= MOST_PLAUSIBLE_KILLS;
+
+  return isPlausible ? value : null;
 }
 
 /** A stored length of time, if it is one that a run could have had. */
 function parseSeconds(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+  const isPlausible =
+    typeof value === 'number' && value > 0 && value <= LONGEST_PLAUSIBLE_WIN_SECONDS;
+
+  return isPlausible ? value : null;
 }
 
 /**

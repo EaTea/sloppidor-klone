@@ -44,7 +44,7 @@ export function drawEnemyShotLanes(
 
 /**
  * The lanes of an attack a boss is winding up, filled in the colour of its shots,
- * so that the clear floor shows where to stand. They do not blink. Called by
+ * strongly enough that the clear floor stands out as where to go. They do not blink. Called by
  * renderer.ts with the other lanes.
  */
 export function drawMarkedLanes(
@@ -66,7 +66,7 @@ export function drawMarkedLanes(
         project(view, left, 0),
       ];
 
-      fillPolygon(context, `${VENOM}59`, corners);
+      fillPolygon(context, `${VENOM}99`, corners);
       context.strokeStyle = VENOM;
       context.lineWidth = Math.max(1.5, view.halfWidth * 0.014);
       context.beginPath();

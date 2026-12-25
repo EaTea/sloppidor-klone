@@ -50,13 +50,13 @@ describe('the stored best scores', () => {
     expect(parseBestScores(text)).toEqual(NO_BEST_SCORES);
   });
 
-  it.each(['-1', '1.5', '"9"', 'null', '1e999', '{}'])('drop only kills of %s', (kills) => {
+  it.each(['-1', '1.5', '"9"', 'null', '1e300', '1e999', '{}'])('drop only kills of %s', (kills) => {
     const text = `{"version":1,"mostKills":${kills},"fastestWinSeconds":300}`;
 
     expect(parseBestScores(text)).toEqual({ mostKills: null, fastestWinSeconds: 300 });
   });
 
-  it.each(['-1', '"300"', '1e999', 'true'])('drop only a time of %s', (seconds) => {
+  it.each(['-1', '0', '"300"', '1e9', '1e999', 'true'])('drop only a time of %s', (seconds) => {
     const text = `{"version":1,"mostKills":7,"fastestWinSeconds":${seconds}}`;
 
     expect(parseBestScores(text)).toEqual({ mostKills: 7, fastestWinSeconds: null });

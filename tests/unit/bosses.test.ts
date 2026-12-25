@@ -16,6 +16,7 @@ import {
   type GameEvent,
   type GameState,
 } from '../../src/rules/game';
+import { createGatePair } from '../../src/rules/gates';
 import { LOADOUTS } from '../../src/rules/loadouts';
 import { createSeededRandom } from '../../src/rules/random';
 import { healthScaleOfWave } from '../../src/rules/waves';
@@ -196,6 +197,19 @@ describe.each(STEPS)('a boss’s stand, in steps of %f s', (step) => {
     expect(stoodAt(47)).toBeLessThan(14);
     expect(boss.secondsToNext).toBeUndefined();
   });
+
+  it.each(BOSSES)('%s gives up an attack it was winding up as it walks on', (kind) => {
+    const state = emptyRun();
+    const boss = standingBoss(state, kind, {
+      secondsToNext: 0.5,
+      boss: { attacks: 3, stoodSeconds: 44.8, markedLanes: [0] },
+    });
+    const events = runFor(state, 0.4, step, 0.9);
+
+    // No warning is left on the floor for shots that will not come.
+    expect(boss.boss!.markedLanes).toBeUndefined();
+    expect(events.map((event) => event.type)).not.toContain('enemyShotFired');
+  });
 });
 
 describe('a boss that reaches the hero', () => {
@@ -371,6 +385,8 @@ describe('a row of shots', () => {
       expect(to - from + 2 * HERO_HALF_WIDTH).toBeGreaterThanOrEqual(0.45);
       expect(to - from + 2 * HERO_HALF_WIDTH).toBeCloseTo(ROW_GAP_WIDTH);
       expect(Math.abs((from + to) / 2 - heroX)).toBeLessThanOrEqual(ROW_GAP_REACH + 1e-9);
+      // Never just where the hero stands already.
+      expect(Math.abs((from + to) / 2 - heroX)).toBeGreaterThan(0.3);
     }
   });
 
@@ -505,7 +521,8 @@ describe.each(STEPS)('winning, in steps of %f s', (step) => {
     standingBoss(state, 'ossuaryKing');
     addDemon(state, 'brute', 0.5);
     state.enemyShots.push({ x: 0, distance: 0.6, speed: 11, hurt: 100, radius: 0.06 });
-    state.pendingSpawns = [{ atSeconds: 0, kind: 'grunt', x: 0, health: 1, phase: 0 }];
+    state.pendingSpawns = [{ atSeconds: 9, kind: 'grunt', x: 0, health: 1, phase: 0 }];
+    state.gates = [createGatePair(1, state, createSeededRandom(1))];
     killingShot(state);
     const events = runFor(state, step, step);
     return { state, events };
@@ -527,6 +544,14 @@ describe.each(STEPS)('winning, in steps of %f s', (step) => {
     expect([state.outcome, state.hero.health]).toEqual(['won', HERO_MAX_HEALTH]);
     expect(later.map((event) => event.type)).toEqual(['runEnded']);
     expect(runFor(state, 1, step)).toEqual([]);
+  });
+
+  it('clears the corridor at once, so that nothing hangs in the air', () => {
+    const { state } = killed();
+
+    expect([state.demons, state.enemyShots, state.gates, state.pendingSpawns]).toEqual([
+      [], [], [], [],
+    ]);
   });
 
   it('lets the hero move while it is watched', () => {
