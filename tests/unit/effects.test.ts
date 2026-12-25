@@ -77,6 +77,21 @@ describe('demon effects', () => {
     expect(hurtFlashAlpha(effects, false)).toBe(0);
   });
 
+  it('treats a hit from an enemy shot like a demon getting through', () => {
+    const effects = createEffects(() => 1);
+    updateEffects(effects, [{ type: 'enemyShotHitHero', x: 0, hurt: 10 }], 1 / 60);
+
+    expect(shakeOffset(effects, false)).toEqual({ x: 10, y: 10 });
+    expect(hurtFlashAlpha(effects, false)).toBeCloseTo(0.35, 10);
+  });
+
+  it('shows nothing yet when an enemy shot is fired', () => {
+    const effects = createEffects(() => 1);
+    updateEffects(effects, [{ type: 'enemyShotFired', x: 0, distance: 20 }], 1 / 60);
+
+    expect(effects).toEqual(createEffects(effects.random));
+  });
+
   it('does not shake under reduced motion', () => {
     const effects = createEffects(() => 1);
     updateEffects(effects, [BREAKTHROUGH], 1 / 60);

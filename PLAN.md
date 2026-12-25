@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: milestone 2 ready for review
+Status: milestone 3 in progress
 
 ## What we are building
 
@@ -85,7 +85,7 @@ in their milestone and get a pull request of their own.
 - **Open PR: runs that play differently depending on what you pick**
 
 ### 3. Enemies and bosses
-- [ ] Internal refactor: let each demon decide how it walks, takes a hit and dies,
+- [x] Internal refactor: let each demon decide how it walks, takes a hit and dies,
       and let the corridor hold enemy shots
 - **Open PR: no change to how the game plays**
 - [ ] Four more demon types, each asking for a different response:

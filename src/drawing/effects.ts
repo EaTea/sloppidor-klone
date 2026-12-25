@@ -212,7 +212,10 @@ export function updateEffects(
           effects.shake = Math.max(effects.shake, BRUTE_KILL_SHAKE);
         }
         break;
+      // Getting hurt looks the same, whatever did it. An enemy shot being fired
+      // shows nothing yet: no demon fires one.
       case 'demonReachedHero':
+      case 'enemyShotHitHero':
         effects.shake = BREAKTHROUGH_SHAKE;
         effects.hurt = 1;
         break;
