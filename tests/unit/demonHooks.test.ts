@@ -92,7 +92,12 @@ describe('walking', () => {
 
     expect([demon.distance, demon.x]).toEqual([9, 0.4]);
     expect(moments).toEqual([
-      { elapsedSeconds: TICK_SECONDS, secondsPassed: TICK_SECONDS, heroX: state.hero.x },
+      {
+        elapsedSeconds: TICK_SECONDS,
+        secondsPassed: TICK_SECONDS,
+        heroX: state.hero.x,
+        random: state.bossRandom,
+      },
     ]);
     expect(state.hero.x).toBeGreaterThan(0);
   });

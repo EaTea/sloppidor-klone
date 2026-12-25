@@ -3,6 +3,8 @@
  * the hero's shots, growing as it nears. Its lane is marked on the floor, as wide
  * as the hero must get clear of. Nothing about them flickers or spins.
  */
+import type { Demon } from '../rules/demons';
+import { BOSS_SHOT } from '../rules/demons/bossShared';
 import { HERO_HALF_WIDTH, type EnemyShot } from '../rules/enemyShots';
 import { INK, VENOM } from './colours';
 import { project, type ScreenPoint, type View } from './projection';
@@ -35,6 +37,43 @@ export function drawEnemyShotLanes(
       context.beginPath();
       context.moveTo(far.x, far.y);
       context.lineTo(near.x, near.y);
+      context.stroke();
+    }
+  }
+}
+
+/**
+ * The lanes of an attack a boss is winding up, filled in the colour of its shots,
+ * so that the clear floor shows where to stand. They do not blink. Called by
+ * renderer.ts with the other lanes.
+ */
+export function drawMarkedLanes(
+  context: CanvasRenderingContext2D,
+  view: View,
+  demons: readonly Demon[],
+): void {
+  const reach = BOSS_SHOT.radius + HERO_HALF_WIDTH;
+
+  for (const demon of demons) {
+    for (const x of demon.boss?.markedLanes ?? []) {
+      // Kept inside the walls, which the lanes at the ends of a row go beyond.
+      const left = Math.max(-1, x - reach);
+      const right = Math.min(1, x + reach);
+      const corners = [
+        project(view, left, demon.distance),
+        project(view, right, demon.distance),
+        project(view, right, 0),
+        project(view, left, 0),
+      ];
+
+      fillPolygon(context, `${VENOM}59`, corners);
+      context.strokeStyle = VENOM;
+      context.lineWidth = Math.max(1.5, view.halfWidth * 0.014);
+      context.beginPath();
+      context.moveTo(corners[0]!.x, corners[0]!.y);
+      context.lineTo(corners[3]!.x, corners[3]!.y);
+      context.moveTo(corners[1]!.x, corners[1]!.y);
+      context.lineTo(corners[2]!.x, corners[2]!.y);
       context.stroke();
     }
   }

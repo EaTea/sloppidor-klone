@@ -97,11 +97,18 @@ in their milestone and get a pull request of their own.
   Learnt: a demon that stops must do so within the scattergun's reach, or that
   weapon can do nothing about it. A shield stops shots, but a flask's burst still
   reaches round it.
-- [ ] Two mid-run bosses, one picked at random at about two and a half minutes. Late
-      scattergun knockback can hold demons in place, so bosses should resist it
-- [ ] A final boss that ends the run at about five minutes
-- [ ] Retune how fast waves toughen. Simulated runs now end at about five
-      minutes, so about half would never meet a boss at five
+- [x] Two mid-run bosses, one picked at random at about two and a half minutes:
+      the Bonecaller and the Bulwark. They resist knockback. `?boss=` tries one
+- [x] A final boss, the Ossuary King, that ends the run at about five minutes;
+      a run is now won or lost
+- [x] Retune for runs that end: waves toughen a little faster late on, and boss
+      health is set from the simple bot's runs. No weapon needed changing
+
+  Learnt: how far runs get is very sensitive to late wave growth (a hundredth
+  moves it by some twenty points), and a longer mid boss fight makes runs easier,
+  since no waves come during it. Refusing every new weapon still does better than
+  taking them, as it did before this milestone; the balance checks only hold run
+  length, which hides it. Worth a look with the owner
 - [ ] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 

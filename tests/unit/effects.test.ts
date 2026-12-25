@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BOSS_NAME_SECONDS,
   createEffects,
+  FALL_SECONDS,
+  glowsOf,
   hurtFlashAlpha,
   MAX_PARTICLES,
   shakeOffset,
@@ -114,5 +117,60 @@ describe('a splitter dying', () => {
 
     updateEffects(effects, [], SPLIT_SECONDS);
     expect(effects.splits).toEqual([]);
+  });
+});
+
+describe('bosses', () => {
+  it('glow when hit instead of flashing, steadily under fast fire', () => {
+    const effects = createEffects(createSeededRandom(1));
+    for (let shot = 0; shot < 10; shot += 1) {
+      updateEffects(effects, [about('demonHit', 'bulwark')], 0.1);
+    }
+
+    expect(effects.flashes.size).toBe(0);
+    expect(glowsOf(effects).get(1)).toBe(1);
+    // Still at full strength when a slower weapon's next shot would land.
+    updateEffects(effects, [], 0.4);
+    expect(glowsOf(effects).get(1)).toBe(1);
+    updateEffects(effects, [], 0.15);
+    expect(glowsOf(effects).get(1)).toBeCloseTo(0.5);
+    updateEffects(effects, [], 0.2);
+    expect(effects.glows.size).toBe(0);
+  });
+
+  it('have their name written large as they arrive', () => {
+    const effects = createEffects(createSeededRandom(1));
+    updateEffects(
+      effects,
+      [{ type: 'bossArrived', kind: 'bonecaller', demonId: 1, x: 0, distance: 40 }],
+      0.01,
+    );
+
+    expect(effects.notes).toEqual([
+      { text: 'The Bonecaller', x: 0, secondsLeft: BOSS_NAME_SECONDS, isTitle: true },
+    ]);
+  });
+
+  it('die in a great burst with a shake, which less motion holds still', () => {
+    const effects = createEffects(() => 1);
+    updateEffects(effects, [about('demonKilled', 'ossuaryKing')], 0.01);
+
+    expect(effects.particles.length).toBeGreaterThan(100);
+    expect(effects.falls).toEqual([{ x: 0, distance: 5, secondsLeft: FALL_SECONDS }]);
+    expect(shakeOffset(effects, false)).toEqual({ x: 18, y: 18 });
+    expect(shakeOffset(effects, true)).toEqual({ x: 0, y: 0 });
+    updateEffects(effects, [], FALL_SECONDS);
+    expect(effects.falls).toEqual([]);
+  });
+
+  it('scatter the demons left when the run is won', () => {
+    const effects = createEffects(createSeededRandom(1));
+    updateEffects(
+      effects,
+      [{ type: 'demonScattered', demonId: 2, kind: 'grunt', x: 0, distance: 5 }],
+      0.01,
+    );
+
+    expect(effects.particles).toHaveLength(6);
   });
 });

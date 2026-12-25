@@ -4,8 +4,8 @@ A small corridor shooter for the browser, played on desktop or phone. See
 [PLAN.md](PLAN.md) for what is being built. So far the hero moves along a
 scrolling corridor, firing a weapon (that of the loadout you pick) automatically at
 waves of demons that get harder (see below), and takes gates on the way. A
-demon that reaches the hero, or a shot one spits, costs health; at none left the
-run is over. Runs have no end otherwise yet.
+demon that reaches the hero, or a shot one spits, costs health. A run lasts about
+five or six minutes and ends one of two ways (see "Bosses").
 
 ## Loadouts
 
@@ -82,6 +82,36 @@ and change how the weapon you hold behaves (see the table above). Each weapon's
 special is offered once in a run. It stays with its weapon: swap away and back and
 it is still there. A special gate cannot be strengthened, so shots go through it.
 
+## Bosses
+
+Two bosses come in a run. About two and a half minutes in there is one of the two
+mid bosses, picked by the seed; at five minutes, the final one. While a boss lives
+no new wave starts (demons already on their way still come, and so do gates), and
+waves resume a couple of seconds after it dies. A boss due while another lives
+waits for it to go. Its health is that of the wave the run has reached, and its
+name and health show under the top row while it lives.
+
+Every boss walks in, stops at the same distance, which all weapons reach, and
+ignores knockback. If it still lives 45 seconds later it walks on: a mid boss that
+reaches the hero hurts 45 and is gone; the final boss reaching the hero ends the
+run, whatever the loadout. Boss shots hurt 10. The floor shows where an attack is
+going before it is fired, and every one can be dodged by the slowest loadout.
+
+| Boss                   | Looks like                                   | What it does                                                                                             | What it asks of you |
+| ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------- |
+| The Bonecaller (mid)   | Branching antlers, skull mask, rust robe.    | Sways from side to side, calls three grunts every 5 s and spits down its own lane every 3.2 s.           | Follow it, and choose between it and its grunts. |
+| The Bulwark (mid)      | A great grey wall with battlements.          | Its shield stops shots and grows back 8 s after breaking. Every 3.5 s it sends a row of shots with one gap. | Find the gap. |
+| The Ossuary King (end) | Crown of skulls, violet cloak; the biggest.  | Above 60% health, three shots aimed around you. From 60%, rows with a gap, and two splitters, once. Below 30%, both in turn, faster, as it creeps forward. | Everything at once. |
+
+Killing the Ossuary King wins the run: after a moment to watch it fall, in which
+nothing can hurt you, the panel gives your kills and time. At no health left, or
+when the King gets through, the run is lost. Either way **Run again** starts anew.
+
+To try a boss without playing up to it, add `?boss=` and `bonecaller`, `bulwark`
+or `ossuaryKing` to the address, for example `?boss=bulwark&weapon=lance`. It
+comes after three seconds, with health to suit the start of a run; after a mid
+boss the final one still comes at five minutes. Other names are ignored.
+
 ## Controls
 
 A run starts from the title panel. A panel's button has the focus, so Enter or
@@ -143,15 +173,17 @@ npm run typecheck
 npm test
 ```
 
-One of them, `tests/unit/balance.test.ts`, has a simple bot play ten seeded runs
-starting with each weapon, taking weapon and special gates as they come. It checks
-that a typical crossbow run lasts 3.5 to 6 minutes, that runs starting with other
-weapons, or taking every weapon offered, are 75% to 130% as long, and that a player
-who does nothing is typically overrun within two minutes. `loadoutBalance.test.ts` does the same for the
-three loadouts, holding each within 80% to 125% of their mean, and
-`swapBalance.test.ts` checks that refusing every new weapon is not the best way to
-play, and that no weapon stands out when kept for a whole run. They share a bot
-(`bot.ts`) and take about half a minute, side by side.
+Some of them have a simple bot (`tests/unit/bot.ts`) play seeded runs, to guard
+the balance numbers. There is a file for each weapon and each loadout in
+`tests/unit/balance/`, holding it to the same limits (`balanceChecks.ts` says
+which): that nearly every run meets a mid boss, how many meet the final boss and
+how many win, how long those fights and a won run last, and that a player who does
+nothing is soon overrun and never wins. `balance.test.ts` holds a player who takes
+every weapon to the same, and `swapBalance.test.ts` checks that no weapon kept for
+a whole run lasts much longer or shorter than the others, and that refusing every
+new weapon does not make runs much longer. The whole suite takes about a minute on
+four cores.
+
 Another, `replay.test.ts`, replays recorded runs and fails if anything in them
 happens differently; its header says what to do when that is intended.
 
@@ -189,9 +221,10 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 index.html        the page
 src/main.ts       entry point: connects input, rules and drawing
 src/app/          title, playing, paused and game over, and their panel
-src/rules/        game rules (demons, waves, gates, hits): no DOM access
+src/rules/        game rules (demons, bosses, waves, gates, hits): no DOM access
 src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
-src/rules/demons/   one file for each demon; src/rules/demons.ts lists them
+src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists them
+src/rules/bosses.ts  when each boss comes
 src/input/        keyboard, mouse and touch
 src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
@@ -199,6 +232,7 @@ src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
 src/seed.ts       reads the seed from the page address
 src/weaponChoice.ts  reads the weapon from the page address
+src/bossChoice.ts  reads a boss to try from the page address
 src/testView.ts   data attributes on the canvas, for the end-to-end tests
 tests/unit/       Vitest
 tests/e2e/        Playwright, against the built site

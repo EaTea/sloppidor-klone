@@ -9,6 +9,7 @@
  * `Shot`.
  */
 import type { EnemyShot } from '../enemyShots';
+import type { RandomSource } from '../random';
 import { TIME_TOLERANCE_SECONDS } from '../world';
 
 /** The name of a demon in `DEMONS`. */
@@ -20,7 +21,27 @@ export type DemonKind =
   | 'splitter'
   | 'splitling'
   | 'spitter'
-  | 'summoner';
+  | 'summoner'
+  | BossKind;
+
+/** The name of a boss, which is a demon too: see `DemonType.boss`. */
+export type BossKind = 'bonecaller' | 'bulwark' | 'ossuaryKing';
+
+/** What a boss remembers from step to step (see bossShared.ts). */
+export interface BossState {
+  /** Time since it stopped to fight; absent while it is still walking in. */
+  stoodSeconds?: number;
+  /** Where the shots of the attack being wound up will fly: the x of each. */
+  markedLanes?: number[];
+  /** Attacks made so far. */
+  attacks: number;
+  /** Time until it next calls helpers, for one that does so on a clock. */
+  secondsToCall?: number;
+  /** True once a boss that calls helpers only once has done so. */
+  hasCalled?: boolean;
+  /** Time until a broken shield grows back. */
+  secondsToRegrow?: number;
+}
 
 /** One demon in the corridor. */
 export interface Demon {
@@ -44,6 +65,8 @@ export interface Demon {
   secondsToNext?: number;
   /** How many times such a demon has acted; after the last it walks on. */
   timesActed?: number;
+  /** Only bosses have it, from their first step. */
+  boss?: BossState;
 }
 
 /**
@@ -66,6 +89,8 @@ export interface DemonMoment {
   secondsPassed: number;
   /** Where the hero stands, after moving this step. */
   heroX: number;
+  /** Chance for bosses alone, apart from that of waves and gates. */
+  random: RandomSource;
 }
 
 /**
@@ -87,6 +112,11 @@ export interface DemonType {
   speed: number;
   /** Damage to the player if it reaches the hero's line. */
   hurt: number;
+  /**
+   * Only a boss has this. No wave starts while one lives (see bosses.ts), and
+   * the hero cannot survive the final one getting through.
+   */
+  boss?: { name: string; isFinal: boolean };
   /**
    * Moves a demon on by one step, changing its `distance` and `x` in place.
    * `this` is the kind's own entry, so that a walk shared between kinds can use

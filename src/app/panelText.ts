@@ -17,10 +17,19 @@ function countOf(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+/** A length of time as minutes and seconds, such as 5:07. */
+function timeOf(seconds: number): string {
+  const whole = Math.floor(seconds);
+
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 /** The panel for a screen, with the run's numbers in it; null while playing. */
 export function toPanelText(
   screen: Screen,
-  run: Readonly<Pick<GameState, 'kills' | 'waveNumber' | 'loadoutName'>>,
+  run: Readonly<
+    Pick<GameState, 'kills' | 'waveNumber' | 'loadoutName' | 'outcome' | 'elapsedSeconds'>
+  >,
 ): PanelText | null {
   // As in the display, never "wave 0".
   const wave = Math.max(1, run.waveNumber);
@@ -46,6 +55,16 @@ export function toPanelText(
       };
     }
     case 'over':
+      if (run.outcome === 'won') {
+        return {
+          title: 'The King is dust',
+          message:
+            `You broke the Ossuary King and walked out alive in ${timeOf(run.elapsedSeconds)}, ` +
+            `with ${countOf(run.kills, 'demon')} killed.`,
+          button: 'Run again',
+          offersLoadouts: true,
+        };
+      }
       return {
         title: 'You fell',
         message: `You killed ${countOf(run.kills, 'demon')} and reached wave ${wave}.`,

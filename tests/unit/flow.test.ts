@@ -27,9 +27,12 @@ describe('transition', () => {
   });
 });
 
+/** What a panel is told of a run that has hardly begun. */
+const START = { kills: 0, waveNumber: 1, loadoutName: null, outcome: null, elapsedSeconds: 0 };
+
 describe('toPanelText', () => {
   it('has no panel while playing', () => {
-    expect(toPanelText('playing', { kills: 0, waveNumber: 0, loadoutName: null })).toBeNull();
+    expect(toPanelText('playing', START)).toBeNull();
   });
 
   it.each([
@@ -37,7 +40,7 @@ describe('toPanelText', () => {
     ['paused', 'Carry on'],
     ['over', 'Run again'],
   ] as const)('gives the %s panel its button', (screen, button) => {
-    expect(toPanelText(screen, { kills: 0, waveNumber: 1, loadoutName: null })?.button).toBe(button);
+    expect(toPanelText(screen, START)?.button).toBe(button);
   });
 
   it.each([
@@ -45,12 +48,18 @@ describe('toPanelText', () => {
     [1, 1, 'You killed 1 demon and reached wave 1.'],
     [12, 3, 'You killed 12 demons and reached wave 3.'],
   ])('words %i kills at wave %i', (kills, waveNumber, message) => {
-    expect(toPanelText('over', { kills, waveNumber, loadoutName: null })?.message).toBe(message);
+    expect(toPanelText('over', { ...START, kills, waveNumber })?.message).toBe(message);
   });
 });
 
 describe('toPanelText and loadouts', () => {
-  const run = { kills: 2, waveNumber: 3, loadoutName: 'Butcher' };
+  const run = {
+    kills: 2,
+    waveNumber: 3,
+    loadoutName: 'Butcher',
+    outcome: null,
+    elapsedSeconds: 0,
+  };
 
   it('names the loadout when paused', () => {
     expect(toPanelText('paused', run)?.message).toBe('Butcher. Wave 3, 2 demons killed.');
@@ -62,5 +71,24 @@ describe('toPanelText and loadouts', () => {
     ['over', true],
   ] as const)('says whether the %s panel offers loadouts', (screen, offers) => {
     expect(toPanelText(screen, run)?.offersLoadouts).toBe(offers);
+  });
+});
+
+describe('toPanelText after a run', () => {
+  const run = { kills: 812, waveNumber: 24, loadoutName: null, elapsedSeconds: 323.9 };
+
+  it('says a won run was won, with its kills and time', () => {
+    const text = toPanelText('over', { ...run, outcome: 'won' });
+
+    expect(text?.title).toBe('The King is dust');
+    expect(text?.message).toBe(
+      'You broke the Ossuary King and walked out alive in 5:23, with 812 demons killed.',
+    );
+    expect(text?.button).toBe('Run again');
+    expect(text?.offersLoadouts).toBe(true);
+  });
+
+  it('keeps the words of a fall for a lost one', () => {
+    expect(toPanelText('over', { ...run, outcome: 'fell' })?.title).toBe('You fell');
   });
 });

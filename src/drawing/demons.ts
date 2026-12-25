@@ -1,7 +1,7 @@
 /**
  * Demons seen from the front, pale all over for a moment when hit. The first
  * three are a hooded figure with horns, arms, glowing eyes and teeth; the others
- * are in specialDemons.ts. Each kind has an outline of its own
+ * are in specialDemons.ts and the bosses in bossLooks.ts. Each kind has an outline of its own
  * as well as a colour, so it can be told far off and without seeing colour:
  *
  *      grunt: \_/   two short horns       runner:  |   one tall spike, thin
@@ -12,7 +12,8 @@
 import { DEMONS, type Demon, type DemonKind } from '../rules/demons';
 import { GRUNT } from '../rules/demons/grunt';
 import { summonPlaces } from '../rules/demons/summoner';
-import { BONE, INK, TEAL } from './colours';
+import { BOSS_LOOKS } from './bossLooks';
+import { BONE, INK, paler, TEAL } from './colours';
 import type { DemonLook } from './demonPose';
 import { project, type View } from './projection';
 import { fillOval, fillPolygon } from './shapes';
@@ -148,7 +149,11 @@ const LOOKS: Record<DemonKind, DemonLook> = {
     healthBarHeight: 3.1,
   },
   ...SPECIAL_LOOKS,
+  ...BOSS_LOOKS,
 };
+
+/** The most a boss's colours go towards bone while it is being hit. */
+const BOSS_PALING = 0.22;
 
 /** What drawing needs besides the demons themselves. */
 export interface DemonMotion {
@@ -156,6 +161,8 @@ export interface DemonMotion {
   walkSeconds: number;
   /** Demons showing a hit, by id (from effects.ts). */
   flashes: ReadonlyMap<number, number>;
+  /** How strongly a boss shows the hits on it, 0 to 1, by id. */
+  glows?: ReadonlyMap<number, number>;
   /** True for people who ask for less motion: a wind-up shows without swelling. */
   calm?: boolean;
 }
@@ -223,6 +230,9 @@ export function drawDemon(
     drawSummonMarks(context, view, demon, windUp);
   }
 
+  // A boss has no flash, only its own colours a little paler: see effects.ts.
+  const paling = (motion.glows?.get(demon.id) ?? 0) * BOSS_PALING;
+
   context.save();
   context.translate(feet.x, feet.y - Math.abs(step) * radius * 0.16);
   context.scale(radius, radius);
@@ -231,7 +241,12 @@ export function drawDemon(
     isFlashing,
     step,
     windUp,
-    tint: (colour) => (isFlashing ? BONE : colour),
+    tint: (colour) => {
+      if (isFlashing) {
+        return BONE;
+      }
+      return paling > 0 ? paler(colour, paling) : colour;
+    },
   });
   context.restore();
 

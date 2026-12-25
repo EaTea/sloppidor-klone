@@ -36,3 +36,14 @@ export function mixColours(from: Colour, to: Colour, amount: number): string {
 
   return `rgb(${channels.join(',')})`;
 }
+
+/**
+ * A colour written as `#rrggbb`, part of the way to bone: 0 leaves it, 1 makes
+ * it bone. For a boss being hit.
+ */
+export function paler(colour: string, amount: number): string {
+  const channelsOf = (hex: string): Colour =>
+    [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as unknown as Colour;
+
+  return mixColours(channelsOf(colour), channelsOf(BONE), amount);
+}

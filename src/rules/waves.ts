@@ -28,7 +28,7 @@ export const SECONDS_BETWEEN_WAVES = 11;
  * some of its limits and grows more slowly itself.
  */
 const HEALTH_GROWTH_PER_WAVE = 1.24;
-const LATE_HEALTH_GROWTH_PER_WAVE = 1.2;
+const LATE_HEALTH_GROWTH_PER_WAVE = 1.212;
 const LAST_STEEP_WAVE = 9;
 
 const FIRST_RUNNER_WAVE = 2;
@@ -156,6 +156,17 @@ function replaceWithSpecials(
 }
 
 /**
+ * How many times their first health the demons of a wave have. Bosses go by it
+ * too (bosses.ts); before the first wave it is that of the first.
+ */
+export function healthScaleOfWave(waveNumber: number): number {
+  return (
+    HEALTH_GROWTH_PER_WAVE ** (Math.max(1, Math.min(waveNumber, LAST_STEEP_WAVE)) - 1) *
+    LATE_HEALTH_GROWTH_PER_WAVE ** Math.max(0, waveNumber - LAST_STEEP_WAVE)
+  );
+}
+
+/**
  * Makes the schedule of one wave (numbered from 1) starting at `startSeconds`.
  * Later waves have more and bigger groups, tougher demons and more brutes.
  * Called by game.ts when a wave is due.
@@ -166,9 +177,7 @@ export function createWave(
   random: RandomSource,
 ): Spawn[] {
   const spawns: Spawn[] = [];
-  const healthScale =
-    HEALTH_GROWTH_PER_WAVE ** (Math.min(waveNumber, LAST_STEEP_WAVE) - 1) *
-    LATE_HEALTH_GROWTH_PER_WAVE ** Math.max(0, waveNumber - LAST_STEEP_WAVE);
+  const healthScale = healthScaleOfWave(waveNumber);
 
   /** Adds one demon, `delaySeconds` into the wave. */
   const add = (kind: DemonKind, x: number, delaySeconds: number): void => {

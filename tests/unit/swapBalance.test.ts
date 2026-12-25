@@ -22,7 +22,7 @@ describe('swap balance', () => {
   it.each(ALL_WEAPONS)('plays runs that keep the %s throughout', (kind) => {
     keeping.set(kind, typicalRun(kind, neverSwap));
     expect(keeping.get(kind)).toBeGreaterThan(3.5 * 60);
-  }, 30_000);
+  }, 60_000);
 
   it('has no weapon that stands out when it is kept for a whole run', () => {
     expect(keeping.size).toBe(ALL_WEAPONS.length);
@@ -39,5 +39,5 @@ describe('swap balance', () => {
     const swapping = typicalRun('crossbow', alwaysSwap);
 
     expect(mean([...keeping.values()]) / swapping).toBeLessThan(1.3);
-  }, 30_000);
+  }, 60_000);
 });

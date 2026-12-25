@@ -19,6 +19,7 @@ import { createLoadoutPicker } from './app/loadoutPicker';
 import { loadLoadoutChoice, saveLoadoutChoice } from './app/loadoutStorage';
 import { findPanelElements, showScreen } from './app/panel';
 import { toPanelText } from './app/panelText';
+import { parseBoss } from './bossChoice';
 import { createEffects, updateEffects } from './drawing/effects';
 import { createRenderer, viewOfCanvas } from './drawing/renderer';
 import { findHudElements, toHudText, writeHud } from './hud';
@@ -49,6 +50,8 @@ const tryWeapon = parseWeapon(window.location.search);
 const weaponNote =
   tryWeapon &&
   `Trying the ${WEAPONS[tryWeapon].name} from the address: no loadout, perk or drawback.`;
+/** A boss the address asks to try, which then comes almost at once. */
+const tryBoss = parseBoss(window.location.search) ?? undefined;
 // A function, because a browser that blocks storage may throw on this access.
 const storage = () => window.localStorage;
 let chosenLoadout = loadLoadoutChoice(storage);
@@ -59,6 +62,7 @@ function createRun() {
     game: createGame(
       chooseSeed(window.location.search, Math.random),
       tryWeapon ?? LOADOUTS[chosenLoadout],
+      tryBoss,
     ),
     // Particles and shake are decoration, so their chance needs no seed.
     effects: createEffects(Math.random),

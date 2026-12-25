@@ -4,7 +4,8 @@
  * leave behind. `DEMONS` is the list; game.ts and hits.ts only ever go through
  * the hooks, so a new demon is written in its own file in `demons/` and added
  * here (and to `DemonKind`). waves.ts decides when it appears and
- * drawing/demons.ts how it looks.
+ * drawing/demons.ts how it looks. The bosses are demons too, marked with
+ * `boss`; rules/bosses.ts decides when they come.
  *
  *   each step:  walk --> act (new shots or demons, next step's business)
  *                 |
@@ -13,8 +14,11 @@
  *               removed: killed --> spawnsOnDeath
  *                        or reached the hero --> hurt
  */
+import { BONECALLER } from './demons/bonecaller';
 import { BRUTE } from './demons/brute';
+import { BULWARK } from './demons/bulwark';
 import { GRUNT } from './demons/grunt';
+import { OSSUARY_KING } from './demons/ossuaryKing';
 import { RUNNER } from './demons/runner';
 import { SHIELD_BEARER } from './demons/shieldBearer';
 import type {
@@ -32,6 +36,7 @@ import { SUMMONER } from './demons/summoner';
 import type { DemonLocation, GameEvent } from './events';
 
 export type {
+  BossKind,
   Demon,
   DemonAction,
   DemonKind,
@@ -50,6 +55,9 @@ export const DEMONS: Record<DemonKind, DemonType> = {
   splitling: SPLITLING,
   spitter: SPITTER,
   summoner: SUMMONER,
+  bonecaller: BONECALLER,
+  bulwark: BULWARK,
+  ossuaryKing: OSSUARY_KING,
 };
 
 /** The part of a demon that events carry, copied so later movement cannot change it. */

@@ -9,9 +9,11 @@ import { BONE, FIRE, SLIME, TEAL } from './colours';
 import {
   ARC_SECONDS,
   BLAST_SECONDS,
+  FALL_SECONDS,
   SPLIT_SECONDS,
   type Arc,
   type Blast,
+  type Fall,
   type Split,
 } from './effects';
 import { project, type View } from './projection';
@@ -159,6 +161,36 @@ export function drawSplits(
       context.quadraticCurveTo((from.x + at.x) / 2, at.y - size, at.x, at.y);
       context.stroke();
       fillOval(context, SLIME, at, size * 0.8, size * 0.7);
+    }
+  }
+  context.globalAlpha = 1;
+}
+
+/**
+ * A boss's death: two rings spreading from where it stood, and a light that
+ * fades. For people who ask for less motion they are at full size from the start.
+ */
+export function drawFalls(
+  context: CanvasRenderingContext2D,
+  view: View,
+  falls: readonly Fall[],
+  calm: boolean,
+): void {
+  for (const fall of falls) {
+    const left = fall.secondsLeft / FALL_SECONDS;
+    const spread = calm ? 1 : Math.min(1, 0.3 + (1 - left) * 1.4);
+    const centre = project(view, fall.x, fall.distance, 0.8);
+    const size = view.halfWidth * centre.scale * 2.2 * spread;
+
+    context.globalAlpha = left * 0.5;
+    fillOval(context, BONE, centre, size * 0.7, size * 0.7);
+    context.globalAlpha = Math.min(1, left * 1.5);
+    context.lineWidth = Math.max(2, view.halfWidth * 0.03 * left);
+    for (const [colour, reach] of [[BONE, 1], [FIRE, 0.65]] as const) {
+      context.strokeStyle = colour;
+      context.beginPath();
+      context.ellipse(centre.x, centre.y, size * reach, size * reach * 0.8, 0, 0, Math.PI * 2);
+      context.stroke();
     }
   }
   context.globalAlpha = 1;

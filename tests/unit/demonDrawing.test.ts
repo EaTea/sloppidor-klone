@@ -3,9 +3,14 @@
  * stand-in for the canvas that only notes what it is asked to draw.
  */
 import { describe, expect, it } from 'vitest';
-import { SLIME, VENOM } from '../../src/drawing/colours';
+import { WALL_SHIELD } from '../../src/drawing/bossLooks';
+import { paler, SLIME, VENOM } from '../../src/drawing/colours';
 import { drawDemon } from '../../src/drawing/demons';
-import { drawEnemyShotLanes, drawEnemyShots } from '../../src/drawing/enemyShots';
+import {
+  drawEnemyShotLanes,
+  drawEnemyShots,
+  drawMarkedLanes,
+} from '../../src/drawing/enemyShots';
 import { drawGatePair } from '../../src/drawing/gates';
 import { computeView } from '../../src/drawing/projection';
 import { drawShots } from '../../src/drawing/shots';
@@ -138,6 +143,65 @@ describe('demons', () => {
     expect(widest(0.5, false)).toBeGreaterThan(widest(2, false));
     expect(widest(0.1, true)).toBe(widest(0.6, true));
     expect(widest(0.6, true)).toBeGreaterThan(widest(2, true));
+  });
+});
+
+describe('bosses', () => {
+  const BOSSES = ['bonecaller', 'bulwark', 'ossuaryKing'] as const;
+
+  it.each(BOSSES)('turn the %s a little paler while it is hit, its outline kept', (kind) => {
+    const glowing = record((context) =>
+      drawDemon(context, VIEW, demonOf(kind), {
+        walkSeconds: 0,
+        flashes: new Map(),
+        glows: new Map([[1, 1]]),
+      }),
+    );
+
+    expect(glowing.outlines).toEqual(drawn(kind).outlines);
+    expect(glowing.colours).not.toEqual(drawn(kind).colours);
+  });
+
+  it('pales a colour part of the way to bone', () => {
+    expect(paler('#000000', 0)).toBe('rgb(0,0,0)');
+    expect(paler('#000000', 1)).toBe('rgb(246,231,207)');
+  });
+
+  it('stand taller than any other demon', () => {
+    /** How high above its feet a demon's outline goes, in pixels. */
+    const heightOf = (kind: DemonKind): number => {
+      const radius = DEMONS[kind].radius;
+      const rises = drawn(kind).outlines.map((line) => -Number(line.split(' ').at(-1)));
+      return Math.max(...rises) * radius;
+    };
+    const others = KINDS.filter((kind) => !DEMONS[kind].boss);
+
+    for (const boss of BOSSES) {
+      expect(heightOf(boss)).toBeGreaterThan(Math.max(...others.map(heightOf)));
+    }
+    expect(heightOf('ossuaryKing')).toBeGreaterThan(heightOf('bulwark'));
+    expect(heightOf('ossuaryKing')).toBeGreaterThan(heightOf('bonecaller'));
+  });
+
+  it('show the Bulwark’s shield cracking and then gone', () => {
+    const shield = (shieldHealth: number): Drawing =>
+      drawn('bulwark', false, { fullHealth: 100, health: 100, shieldHealth });
+
+    expect(shield(10).outlines.length).toBeGreaterThan(shield(35).outlines.length);
+    expect(shield(35).colours).toContain(WALL_SHIELD);
+    expect(shield(0).colours).not.toContain(WALL_SHIELD);
+  });
+
+  it('have the lanes of the next attack marked on the floor', () => {
+    const marked = record((context) =>
+      drawMarkedLanes(context, VIEW, [
+        demonOf('bulwark', { boss: { attacks: 0, markedLanes: [-0.5, 0.5] } }),
+      ]),
+    );
+    const unmarked = record((context) => drawMarkedLanes(context, VIEW, [demonOf('bulwark')]));
+
+    expect(marked.outlines.filter((line) => line.startsWith('moveTo'))).toHaveLength(4);
+    expect(unmarked.outlines).toEqual([]);
   });
 });
 

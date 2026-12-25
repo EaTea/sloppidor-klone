@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
+import type { BossKind } from '../../src/rules/demons';
 import type { WeaponStats } from '../../src/rules/weapons';
 import { HERO_MAX_HEALTH, TICK_SECONDS } from '../../src/rules/world';
 
@@ -45,15 +46,23 @@ function snapshot(state: GameState): string {
       d.shieldHealth,
       d.secondsToNext,
       d.timesActed,
+      d.boss,
     ]),
     enemyShots.map((s) => [s.x, s.distance, s.speed, s.hurt, s.radius]),
     gates,
+    [state.dueBosses, state.nextWaveSeconds, state.celebrationSecondsLeft, state.outcome],
   ]);
 }
 
 /** Plays one run and boils it down to a few numbers and a 32-bit FNV-1a hash. */
-function replay(seed: number, steer: Steering, upgrades: Partial<WeaponStats>) {
-  const state = createGame(seed);
+function replay(
+  seed: number,
+  steer: Steering,
+  upgrades: Partial<WeaponStats>,
+  boss?: BossKind,
+  steps = STEPS_PER_RUN,
+) {
+  const state = createGame(seed, 'crossbow', boss);
   Object.assign(state.weapon.stats, upgrades);
   let digest = 0x811c9dc5;
   let eventCount = 0;
@@ -65,7 +74,7 @@ function replay(seed: number, steer: Steering, upgrades: Partial<WeaponStats>) {
     }
   };
 
-  for (let step = 0; step < STEPS_PER_RUN; step += 1) {
+  for (let step = 0; step < steps; step += 1) {
     // Topped up when low, so that every run goes the full length.
     if (state.hero.health < 60) {
       state.hero.health = HERO_MAX_HEALTH;
@@ -78,23 +87,40 @@ function replay(seed: number, steer: Steering, upgrades: Partial<WeaponStats>) {
     }
   }
   add(snapshot(state));
-  // A run cut short would guard less than it seems to.
-  expect(state.isOver).toBe(false);
+  // A run cut short would guard less than it seems to. One against a boss tried
+  // by name may be won or lost, which its outcome records.
+  if (!boss) {
+    expect(state.isOver).toBe(false);
+  }
 
-  return { kills: state.kills, events: eventCount, digest: digest.toString(16) };
+  const summary = { kills: state.kills, events: eventCount, digest: digest.toString(16) };
+  return boss ? { ...summary, outcome: state.outcome } : summary;
 }
 
 const UPGRADED = { shotsPerVolley: 5, pierce: 3, shotsPerSecond: 9 };
 
 describe('replayed runs started with the crossbow', () => {
   it.each([
-    ['sweeping', 1, sweep, {}, { kills: 566, events: 4210, digest: '6df944e0' }],
-    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 563, events: 4697, digest: 'f3da11f6' }],
-    ['aiming', 3, aim, {}, { kills: 581, events: 5325, digest: 'daaee1eb' }],
-    ['aiming', 4, aim, {}, { kills: 599, events: 7359, digest: 'b55a7008' }],
-    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 574, events: 5024, digest: 'd4446022' }],
-    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 580, events: 3850, digest: '30dd38c2' }],
+    ['sweeping', 1, sweep, {}, { kills: 461, events: 3755, digest: '500e175f' }],
+    ['sweeping, upgraded', 2, sweep, UPGRADED, { kills: 450, events: 4022, digest: '4bac5de8' }],
+    ['aiming', 3, aim, {}, { kills: 538, events: 5273, digest: '8fa47fb4' }],
+    ['aiming', 4, aim, {}, { kills: 513, events: 5910, digest: '294f6bba' }],
+    ['aiming, upgraded', 5, aim, UPGRADED, { kills: 546, events: 5074, digest: 'cb2c585a' }],
+    ['aiming, upgraded', 6, aim, UPGRADED, { kills: 538, events: 3820, digest: '6baacc01' }],
   ] as const)('%s, seed %i, plays as recorded', (_name, seed, steer, upgrades, recorded) => {
     expect(replay(seed, steer, upgrades)).toEqual(recorded);
+  }, 30_000);
+});
+
+/** Long enough for a boss tried by name to arrive and fight. */
+const BOSS_STEPS = 45 * 60;
+
+describe('replayed boss fights', () => {
+  it.each([
+    ['bonecaller', 7, {}, { kills: 27, events: 324, digest: 'e3ac8e76', outcome: null }],
+    ['bulwark', 8, {}, { kills: 12, events: 420, digest: '5755624b', outcome: null }],
+    ['ossuaryKing', 9, UPGRADED, { kills: 4, events: 122, digest: 'cb82060a', outcome: 'won' }],
+  ] as const)('%s, seed %i, plays as recorded', (boss, seed, upgrades, recorded) => {
+    expect(replay(seed, aim, upgrades, boss, BOSS_STEPS)).toEqual(recorded);
   }, 30_000);
 });
