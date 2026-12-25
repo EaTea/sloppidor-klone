@@ -1,11 +1,13 @@
 /**
- * That the kinds of demon look different, in shape and in colour. Drawn on a
- * stand-in for the canvas that only notes what it is asked to draw.
+ * That the kinds of demon look different, in shape and in colour, and are kept
+ * apart as stored pictures. Drawn on a stand-in for the canvas
+ * (recordingCanvas.ts) that only notes what it is asked to draw.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { WALL_SHIELD } from '../../src/drawing/bossLooks';
 import { paler, SLIME, VENOM } from '../../src/drawing/colours';
 import { drawDemon } from '../../src/drawing/demons';
+import type { SpriteRecipe } from '../../src/drawing/demonSprites';
 import {
   drawEnemyShotLanes,
   drawEnemyShots,
@@ -17,6 +19,7 @@ import { drawShots } from '../../src/drawing/shots';
 import { DEMONS, type Demon, type DemonKind } from '../../src/rules/demons';
 import type { GatePair } from '../../src/rules/gates';
 import { createVolley, WEAPONS, type WeaponKind } from '../../src/rules/weapons';
+import { recordCalls } from './recordingCanvas';
 
 const KINDS = Object.keys(DEMONS) as DemonKind[];
 const VIEW = computeView(390, 780);
@@ -30,30 +33,15 @@ interface Drawing {
 
 /** Runs some drawing code and notes what it draws. */
 function record(draw: (context: CanvasRenderingContext2D) => void): Drawing {
-  const drawing: Drawing = { outlines: [], colours: new Set(), words: [] };
-  const context = new Proxy({} as Record<string, unknown>, {
-    get: (properties, name: string) =>
-      name in properties
-        ? properties[name]
-        : (...values: unknown[]) => {
-            if (name === 'fillText') {
-              drawing.words.push(String(values[0]));
-            } else if (['moveTo', 'lineTo', 'quadraticCurveTo'].includes(name)) {
-              drawing.outlines.push(`${name} ${values.join(' ')}`);
-            }
-            return { width: 10 };
-          },
-    set: (properties, name: string, value) => {
-      if (name === 'fillStyle') {
-        drawing.colours.add(value);
-      }
-      properties[name] = value;
-      return true;
-    },
-  });
+  const { calls, fills } = recordCalls(draw);
 
-  draw(context as unknown as CanvasRenderingContext2D);
-  return drawing;
+  return {
+    colours: fills,
+    words: calls.filter(({ name }) => name === 'fillText').map(({ values }) => String(values[0])),
+    outlines: calls
+      .filter(({ name }) => ['moveTo', 'lineTo', 'quadraticCurveTo'].includes(name))
+      .map(({ name, values }) => `${name} ${values.join(' ')}`),
+  };
 }
 
 /** A demon of a kind, ten ahead. */
@@ -119,23 +107,17 @@ describe('demons', () => {
   it('shows a spitter’s wind-up, all at once if less motion is asked for', () => {
     /** The widest circle drawn: the glow of the mouth. */
     const widest = (secondsToNext: number, calm: boolean): number => {
-      const radii: number[] = [];
-      const context = new Proxy({} as Record<string, unknown>, {
-        get: (properties, name: string) =>
-          name in properties
-            ? properties[name]
-            : (...values: number[]) => {
-                if (name === 'ellipse' && values[0] === 0) {
-                  radii.push(values[2]!);
-                }
-              },
-      });
-      drawDemon(
-        context as unknown as CanvasRenderingContext2D,
-        VIEW,
-        demonOf('spitter', { secondsToNext }),
-        { walkSeconds: 0, flashes: new Map(), calm },
+      const { calls } = recordCalls((context) =>
+        drawDemon(context, VIEW, demonOf('spitter', { secondsToNext }), {
+          walkSeconds: 0,
+          flashes: new Map(),
+          calm,
+        }),
       );
+      const radii = calls
+        .filter(({ name, values }) => name === 'ellipse' && values[0] === 0)
+        .map(({ values }) => Number(values[2]));
+
       return Math.max(...radii);
     };
 
@@ -143,6 +125,39 @@ describe('demons', () => {
     expect(widest(0.5, false)).toBeGreaterThan(widest(2, false));
     expect(widest(0.1, true)).toBe(widest(0.6, true));
     expect(widest(0.6, true)).toBeGreaterThan(widest(2, true));
+  });
+});
+
+describe('the stored pictures of demons', () => {
+  /** The key that a demon's picture is kept under. */
+  const keyOf = (kind: DemonKind, isHit = false, changes: Partial<Demon> = {}): string => {
+    const stamp = vi.fn();
+    recordCalls((context) =>
+      drawDemon(context, VIEW, demonOf(kind, changes), {
+        walkSeconds: 0,
+        flashes: new Map(isHit ? [[1, 0.1]] : []),
+        sprites: { newFrame: () => {}, stamp },
+      }),
+    );
+    return (stamp.mock.calls[0]![1] as SpriteRecipe).key;
+  };
+
+  it('are never shared between kinds', () => {
+    const stamped = KINDS.filter((kind) => !DEMONS[kind].boss);
+
+    expect(new Set(stamped.map((kind) => keyOf(kind))).size).toBe(stamped.length);
+  });
+
+  it.each(KINDS.filter((kind) => !DEMONS[kind].boss))('show a hit %s apart', (kind) => {
+    expect(keyOf(kind, true)).not.toBe(keyOf(kind));
+  });
+
+  it('differ for a shield whole, cracked and gone', () => {
+    const keys = [36, 17, 0].map((shieldHealth) =>
+      keyOf('shieldBearer', false, { fullHealth: 30, health: 30, shieldHealth }),
+    );
+
+    expect(new Set(keys).size).toBe(3);
   });
 });
 

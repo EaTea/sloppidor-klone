@@ -8,8 +8,11 @@
  * halves teal, knocking pellets are bigger and teal, the lance's echo is faint, a
  * kindling flask trails embers, a bursting chain bolt carries a spark, and
  * burning ground lies flat on the floor, drawn apart, under the demons.
+ *
+ * Each leaves a faint trail of its own behind it (nearer the hero), and grows
+ * bolder as damage is upgraded.
  */
-import { BURST_STRETCH, type Shot, type WeaponKind } from '../rules/weapons';
+import { BURST_STRETCH, WEAPONS, type Shot, type WeaponKind } from '../rules/weapons';
 import { FAR_DISTANCE, SHOT_START_DISTANCE } from '../rules/world';
 import { BONE, FIRE, INK, TEAL } from './colours';
 import { project, type ScreenPoint, type View } from './projection';
@@ -25,6 +28,10 @@ const JAG_WIDTH = 0.05;
 const EDGE = '#1c050988';
 /** How solid the echo of a lance is. */
 const ECHO_ALPHA = 0.55;
+/** The most a shot is drawn thicker for doing more damage. */
+const BOLDEST = 1.7;
+/** How solid a trail is. */
+const TRAIL_ALPHA = 0.42;
 /** Points round a patch of burning ground, and flames standing in it. */
 const PATCH_POINTS = 18;
 const FLAMES = 5;
@@ -70,13 +77,56 @@ function stroke(brush: Brush, points: readonly ScreenPoint[], colour: string, wi
   }
 }
 
+/**
+ * How much thicker to draw a shot than one of a weapon that has had no damage
+ * upgrade: it grows with the damage, more and more slowly, up to a limit.
+ */
+export function boldnessOf(shot: Readonly<Shot>): number {
+  const usual = WEAPONS[shot.weapon].baseStats.damage;
+
+  return Math.max(1, Math.min(BOLDEST, Math.pow(shot.damage / usual, 0.3)));
+}
+
+/**
+ * A faint streak left behind a shot, `length` long, towards the hero. One plain
+ * line, which costs little.
+ */
+function trail(
+  brush: Brush,
+  shot: Readonly<Shot>,
+  colour: string,
+  length: number,
+  width: number,
+): void {
+  const { context, view } = brush;
+  const head = along(brush, shot, 0);
+  const tail = along(brush, shot, -Math.min(length, shot.distance));
+
+  context.globalAlpha = TRAIL_ALPHA;
+  context.lineCap = 'butt';
+  context.strokeStyle = colour;
+  context.lineWidth = Math.max(1, view.halfWidth * width * boldnessOf(shot) * head.scale);
+  context.beginPath();
+  context.moveTo(head.x, head.y);
+  context.lineTo(tail.x, tail.y);
+  context.stroke();
+  context.globalAlpha = 1;
+}
+
 /** A crossbow bolt: a short pale streak, forked if it will split. */
 function drawBolt(brush: Brush, shot: Readonly<Shot>): void {
+  const bold = boldnessOf(shot);
+
   if (shot.form === 'splinter') {
     stroke(brush, [along(brush, shot, 0), along(brush, shot, STREAK_LENGTH * 1.6)], TEAL, 0.045);
     return;
   }
-  stroke(brush, [along(brush, shot, 0), along(brush, shot, STREAK_LENGTH)], BONE, 0.026);
+  trail(brush, shot, BONE, 2, 0.022);
+  stroke(brush, [along(brush, shot, 0), along(brush, shot, STREAK_LENGTH)], BONE, 0.028 * bold);
+  // A barbed head.
+  const barb = along(brush, shot, STREAK_LENGTH * 0.72, 0.028 * bold);
+  const other = along(brush, shot, STREAK_LENGTH * 0.72, -0.028 * bold);
+  stroke(brush, [barb, along(brush, shot, STREAK_LENGTH * 1.05), other], BONE, 0.016 * bold);
   if (shot.form === 'splitting') {
     const neck = along(brush, shot, STREAK_LENGTH * 0.6);
 
@@ -86,24 +136,60 @@ function drawBolt(brush: Brush, shot: Readonly<Shot>): void {
   }
 }
 
-/** A pellet: a round dot with a dark ring; bigger and teal if it knocks back. */
-function drawPellet(brush: Brush, shot: Readonly<Shot>): void {
-  const isKnocking = shot.form === 'knocking';
-  const centre = along(brush, shot, 0);
-  const size = isKnocking ? 0.036 : 0.024;
-  const radius = Math.max(2, brush.view.halfWidth * size * centre.scale);
+/**
+ * The pellets: a volley is many of them, so their trails are stroked as one
+ * shape, which costs less and does not pile up into a solid block. Each is then
+ * a round dot with a dark ring, bigger and teal if it knocks back.
+ */
+function drawPellets(brush: Brush, pellets: readonly Readonly<Shot>[]): void {
+  const { context, view } = brush;
+  const dots = pellets.map((shot) => {
+    const isKnocking = shot.form === 'knocking';
+    const centre = along(brush, shot, 0);
+    const size = (isKnocking ? 0.036 : 0.025) * boldnessOf(shot);
 
-  fillOval(brush.context, INK, centre, radius * 1.5, radius * 1.5);
-  fillOval(brush.context, isKnocking ? TEAL : BONE, centre, radius, radius);
+    return {
+      shot,
+      centre,
+      isKnocking,
+      radius: Math.max(2, view.halfWidth * size * centre.scale),
+    };
+  });
+  // Short sparks of trails, in one stroke, as wide as the first pellet.
+  context.globalAlpha = TRAIL_ALPHA;
+  context.lineCap = 'butt';
+  context.strokeStyle = FIRE;
+  context.lineWidth = Math.max(1, (dots[0]?.radius ?? 0) * 0.9);
+  context.beginPath();
+  for (const { shot, centre } of dots) {
+    const tail = along(brush, shot, -Math.min(0.7, shot.distance));
+    context.moveTo(centre.x, centre.y);
+    context.lineTo(tail.x, tail.y);
+  }
+  context.stroke();
+  context.globalAlpha = 1;
+
+  // Ring and dot for one pellet at a time, so that pellets flying shoulder to
+  // shoulder stay separate beads and do not run together into a bar.
+  for (const { centre, radius, isKnocking } of dots) {
+    fillOval(context, INK, centre, radius * 1.5, radius * 1.5);
+    fillOval(context, isKnocking ? TEAL : BONE, centre, radius, radius);
+  }
 }
 
 /** A lance: a long thick shaft with a broad teal head. */
 function drawLance(brush: Brush, shot: Readonly<Shot>): void {
   const neck = along(brush, shot, LANCE_LENGTH * 0.75);
-  const headHalfWidth = 0.075;
+  const headHalfWidth = 0.075 * boldnessOf(shot);
 
+  const bold = boldnessOf(shot);
+
+  // A broad wake, as of something heavy going fast.
+  if (shot.form !== 'echo') {
+    trail(brush, shot, BONE, 3.5, 0.07);
+  }
   brush.context.globalAlpha = shot.form === 'echo' ? ECHO_ALPHA : 1;
-  stroke(brush, [along(brush, shot, 0), neck], shot.form === 'echo' ? TEAL : BONE, 0.045);
+  stroke(brush, [along(brush, shot, 0), neck], shot.form === 'echo' ? TEAL : BONE, 0.045 * bold);
   fillPolygon(brush.context, TEAL, [
     along(brush, shot, LANCE_LENGTH * 0.68, -headHalfWidth),
     along(brush, shot, LANCE_LENGTH),
@@ -117,8 +203,9 @@ function drawLance(brush: Brush, shot: Readonly<Shot>): void {
 function drawFlask(brush: Brush, shot: Readonly<Shot>): void {
   const { context, view, calm } = brush;
   const centre = project(view, shot.x, shot.distance, SHOT_HEIGHT);
-  const size = Math.max(4, view.halfWidth * 0.07 * centre.scale);
+  const size = Math.max(4, view.halfWidth * 0.07 * boldnessOf(shot) * centre.scale);
 
+  trail(brush, shot, FIRE, 1.6, 0.06);
   if (shot.form === 'kindling') {
     // Embers left behind it.
     for (const [back, part] of [[0.7, 0.55], [1.4, 0.4], [2.1, 0.28]] as const) {
@@ -149,7 +236,18 @@ function drawChain(brush: Brush, shot: Readonly<Shot>): void {
     along(brush, shot, (step * BOLT_LENGTH) / 4, step % 2 === 0 ? 0 : JAG_WIDTH * (step - 2)),
   );
 
-  stroke(brush, points, TEAL, 0.032);
+  const bold = boldnessOf(shot);
+
+  trail(brush, shot, TEAL, 1.8, 0.07);
+  stroke(brush, points, TEAL, 0.034 * bold);
+  // A white-hot core.
+  brush.context.strokeStyle = BONE;
+  brush.context.lineWidth = Math.max(1, brush.view.halfWidth * 0.012 * bold * points[0]!.scale);
+  brush.context.beginPath();
+  for (const point of points) {
+    brush.context.lineTo(point.x, point.y);
+  }
+  brush.context.stroke();
   if (shot.form === 'bursting') {
     const head = along(brush, shot, BOLT_LENGTH);
     const radius = Math.max(3, brush.view.halfWidth * 0.04 * head.scale);
@@ -159,9 +257,12 @@ function drawChain(brush: Brush, shot: Readonly<Shot>): void {
   }
 }
 
-const DRAWINGS: Record<WeaponKind, (brush: Brush, shot: Readonly<Shot>) => void> = {
+/** How the shots that are drawn one by one look; pellets go all together. */
+const DRAWINGS: Record<
+  Exclude<WeaponKind, 'scattergun'>,
+  (brush: Brush, shot: Readonly<Shot>) => void
+> = {
   crossbow: drawBolt,
-  scattergun: drawPellet,
   lance: drawLance,
   fireFlask: drawFlask,
   chainBolt: drawChain,
@@ -223,9 +324,19 @@ export function drawShots(
 ): void {
   const brush = { context, view, calm };
 
+  const pellets: Shot[] = [];
+
   for (const shot of shots) {
-    if (shot.form !== 'patch') {
+    if (shot.form === 'patch') {
+      continue;
+    }
+    if (shot.weapon === 'scattergun') {
+      pellets.push(shot);
+    } else {
       DRAWINGS[shot.weapon](brush, shot);
     }
+  }
+  if (pellets.length > 0) {
+    drawPellets(brush, pellets);
   }
 }

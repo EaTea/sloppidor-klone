@@ -1,189 +1,8 @@
-:root {
-  /* Fonts every system has; nothing is downloaded. */
-  --font: Georgia, 'Times New Roman', serif;
-}
-
-html,
-body {
-  margin: 0;
-  height: 100%;
-  overflow: hidden;
-  /* Matches the canvas background, so nothing flashes white before it draws. */
-  background: #4a0a18;
-  /* Dragging to steer must not select text or show a callout. */
-  user-select: none;
-  -webkit-user-select: none;
-  /* Pulling down must not reload the page and lose the run. */
-  overscroll-behavior: none;
-}
-
-/* The game canvas always covers the whole window. */
-canvas {
-  position: fixed;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  /* A finger drag steers the hero; it must not scroll or zoom the page. */
-  touch-action: none;
-}
-
 /*
- * The top of the screen: health, then kills over wave, then Pause, and on a row
- * of its own a boss's name and health while one lives.
+ * The overlay with its panel: the title, pause and end screens and the loadout
+ * cards. The media queries at the end fit them to small screens; where two can
+ * match at once, the later one wins, so keep their order.
  */
-.hud {
-  position: fixed;
-  inset: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  max-width: 42rem;
-  margin: auto;
-  padding: 0.5rem 0.75rem;
-  color: #f3e6d0;
-  font-family: var(--font);
-  font-size: 1rem;
-  font-weight: bold;
-  /* A dark edge keeps the words readable over the glow and pale effects. */
-  text-shadow: 0 0 4px #1c0509, 0 1px 2px #1c0509;
-  pointer-events: none;
-}
-
-.hud p {
-  margin: 0;
-}
-
-.life {
-  flex: 1;
-  max-width: 15rem;
-}
-
-.life-track {
-  height: 0.75rem;
-  background: #1c0509;
-  border: 2px solid #f6e7cf;
-}
-
-#health-bar {
-  width: 100%;
-  height: 100%;
-  background: #f6e7cf;
-}
-
-.counts {
-  line-height: 1.25;
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* A whole row under the others, so it can cover nothing in the top one. */
-#boss {
-  flex-basis: 100%;
-  text-align: center;
-  line-height: 1.2;
-}
-
-#boss[hidden] {
-  display: none;
-}
-
-#boss-track {
-  height: 0.7rem;
-  margin: 0.15rem auto 0;
-  max-width: 24rem;
-  background: #1c0509;
-  border: 2px solid #f6e7cf;
-}
-
-#boss-bar {
-  height: 100%;
-  background: #ff2fa0;
-}
-
-/*
- * A phone on its side or a short window: there is width to spare in the top row,
- * and a row underneath would cover the boss itself.
- */
-@media (max-height: 30rem) and (min-width: 35rem) {
-  #boss {
-    flex: 1;
-  }
-
-  #pause {
-    order: 1;
-  }
-
-  .life {
-    max-width: 12rem;
-  }
-}
-
-button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.25rem 0.9rem;
-  border: 0;
-  background: #f6e7cf;
-  color: #1c0509;
-  font: bold 1rem var(--font);
-  cursor: pointer;
-  /* As for .overlay: no zooming in, since a run cannot be zoomed back out. */
-  touch-action: pan-y;
-}
-
-button:focus-visible,
-/* The panel's button is focused by script, which some browsers would not show. */
-#panel button:focus {
-  outline: 3px solid #3fd0b4;
-  outline-offset: 3px;
-}
-
-#pause {
-  pointer-events: auto;
-}
-
-/* Kept in place while unused, so the health bar does not change width. */
-body:not([data-screen='playing']) #pause {
-  visibility: hidden;
-}
-
-/* The weapon and its numbers along the bottom, on one line even on a small phone. */
-.stats {
-  position: fixed;
-  inset: auto 0 0;
-  display: flex;
-  justify-content: center;
-  /* Five items must fit 360 px, at no less than 14 px of text. */
-  gap: 0.5rem;
-  padding: 0.5rem 0.25rem;
-  color: #f3e6d0;
-  font-family: var(--font);
-  font-size: 0.875rem;
-  white-space: nowrap;
-  text-shadow: 0 0 4px #1c0509, 0 1px 2px #1c0509;
-  pointer-events: none;
-}
-
-/* Room to spare on anything wider than a small phone. */
-@media (min-width: 30rem) {
-  .stats {
-    gap: 1rem;
-    font-size: 1rem;
-  }
-}
-
-.stats p {
-  margin: 0;
-}
-
-/* Before and after a run the numbers would only clutter the choice. */
-body[data-screen='title'] :is(.hud, .stats),
-body[data-screen='over'] :is(.hud, .stats) {
-  visibility: hidden;
-}
 
 /* Dims the game and holds the panel in the middle. */
 .overlay {
@@ -203,10 +22,12 @@ body[data-screen='over'] :is(.hud, .stats) {
   touch-action: pan-y;
   padding: 1rem;
   box-sizing: border-box;
-  background: #1c0509c7;
+  background: radial-gradient(ellipse at 50% 30%, #3a0812b8 0%, #1c0509d9 75%);
   color: #f6e7cf;
   font-family: var(--font);
+  font-weight: 500;
   text-align: center;
+  text-shadow: 0 1px 2px var(--ink);
 }
 
 body[data-screen='playing'] .overlay {
@@ -214,10 +35,31 @@ body[data-screen='playing'] .overlay {
   pointer-events: none;
 }
 
+/* Bone letters with a blood-red and ink shadow, as if cut and painted. */
+h1,
+#panel h2 {
+  color: var(--bone);
+  text-shadow:
+    0 2px 0 var(--blood),
+    0 4px 0 var(--blood),
+    0 6px 0 var(--ink),
+    0 0 22px #ff5c3080;
+}
+
 h1 {
   margin: 0 0 1rem;
-  font-size: clamp(2.5rem, 11vw, 4.5rem);
+  /* Narrow enough on a small phone to clear the mute button. */
+  font-size: clamp(2.5rem, 12vw, 5.5rem);
   line-height: 1;
+}
+
+h1::after {
+  content: '';
+  display: block;
+  width: min(15rem, 70vw);
+  aspect-ratio: 240 / 28;
+  margin: 0.4rem auto 0;
+  background: url('../ornament.svg') center / contain no-repeat;
 }
 
 /*
@@ -234,8 +76,11 @@ body:not([data-screen='title']) h1 {
 }
 
 #panel h2 {
-  margin: 0 0 0.75rem;
-  font-size: 2.25rem;
+  /* Only as wide as its words, leaving the corner to #sound. */
+  width: fit-content;
+  margin: 0 auto 0.75rem;
+  font-size: 2.75rem;
+  line-height: 1.1;
 }
 
 #panel h2:empty {
@@ -245,8 +90,8 @@ body:not([data-screen='title']) h1 {
 #panel p {
   max-width: 24rem;
   margin: 0 auto 1.25rem;
-  font-size: 1.0625rem;
-  line-height: 1.4;
+  font-size: 1.1875rem;
+  line-height: 1.3;
 }
 
 /* The best scores belong with the message above them, not apart from it. */
@@ -262,7 +107,7 @@ body:not([data-screen='title']) h1 {
 #panel button {
   min-height: 48px;
   padding: 0.4rem 1.75rem;
-  font-size: 1.25rem;
+  font-size: 1.4rem;
 }
 
 #panel {
@@ -321,13 +166,28 @@ body:not([data-screen='title']) h1 {
   min-height: 44px;
   padding: 0.5rem 0.6rem;
   border: 3px solid #f6e7cf59;
+  border-radius: 4px;
   background: #1c0509e6;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 18px #a1122a40;
   pointer-events: none;
+}
+
+.loadout:hover input:not(:checked) + .loadout-card {
+  border-color: #f6e7cfb0;
+}
+
+.loadout:active .loadout-card {
+  transform: translateY(1px);
 }
 
 .loadout input:checked + .loadout-card {
   border-color: #ffb52e;
-  background: #5a2410;
+  background: linear-gradient(#6a2c12, #4a190c);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 14px #ffb52e66;
 }
 
 .loadout input:focus-visible + .loadout-card {
@@ -340,17 +200,18 @@ body:not([data-screen='title']) h1 {
   flex: none;
   width: 64px;
   height: 36px;
+  border-radius: 2px;
   background: #f6e7cf;
 }
 
 .loadout-words {
   display: grid;
-  font-size: 0.9375rem;
-  line-height: 1.3;
+  font-size: 1.0625rem;
+  line-height: 1.2;
 }
 
 .loadout-name {
-  font-size: 1.125rem;
+  font-size: 1.3125rem;
 }
 
 /* The chosen card says so in more than colour. */
@@ -359,7 +220,7 @@ body:not([data-screen='title']) h1 {
 }
 
 .loadout-weapon {
-  font-style: italic;
+  color: #d9c3a2;
 }
 
 .loadout-perk {
@@ -392,18 +253,15 @@ body:not([data-screen='title']) h1 {
 
   h1 {
     margin-bottom: 0.4rem;
-    font-size: 2.25rem;
   }
 
   #panel h2 {
     margin-bottom: 0.25rem;
-    font-size: 1.75rem;
   }
 
   #panel p {
     max-width: 40rem;
     margin-bottom: 0.6rem;
-    font-size: 1rem;
   }
 
   #loadout-cards {
@@ -416,36 +274,66 @@ body:not([data-screen='title']) h1 {
   .overlay {
     padding: 0.5rem 1rem;
   }
+}
 
+/* A phone held upright with little to spare: cards a little tighter. */
+@media (max-height: 45rem) and (max-width: 39.99rem) {
   h1 {
     margin-bottom: 0.5rem;
-    font-size: 2.25rem;
+  }
+
+  h1::after {
+    margin-top: 0.25rem;
   }
 
   #panel p {
     margin-bottom: 0.75rem;
-    font-size: 1rem;
-    line-height: 1.3;
+    font-size: 1.0625rem;
   }
 
   #loadout-cards {
-    gap: 0.4rem;
+    gap: 0.5rem;
     margin-bottom: 0.75rem;
   }
 
   .loadout-card {
-    padding: 0.25rem 0.6rem;
+    padding-block: 0.3rem;
+  }
+}
+
+/* Short screens: smaller words, and no ornament, so that all still fits. */
+@media (max-height: 38rem) {
+  h1 {
+    font-size: 2.5rem;
+  }
+
+  h1::after {
+    display: none;
+  }
+
+  #panel h2 {
+    font-size: 2rem;
+  }
+
+  #panel p {
+    font-size: 1.0625rem;
+    line-height: 1.25;
   }
 
   .loadout-words {
-    line-height: 1.2;
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+
+  .loadout-name {
+    font-size: 1.1875rem;
   }
 }
 
 /* A small phone on its side: narrow cards side by side, without the pictures. */
 @media (max-height: 30rem) and (min-width: 30rem) and (max-width: 39.99rem) {
   h1 {
-    font-size: 1.75rem;
+    font-size: 2rem;
   }
 
   #loadout-cards {
@@ -455,12 +343,12 @@ body:not([data-screen='title']) h1 {
 
   .loadout-card {
     justify-content: center;
-    padding: 0.25rem;
+    padding: 0.3rem 0.25rem;
     text-align: center;
   }
 
   .loadout-words {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   .loadout-picture {

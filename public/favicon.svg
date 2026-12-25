@@ -1,0 +1,8 @@
+<!-- A skull on the corridor's red. Our own drawing. apple-touch-icon.png is rendered from this. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" fill="#8f1421"/>
+  <circle cx="32" cy="30" r="27" fill="#ff5c30" opacity=".55"/>
+  <path fill="#f6e7cf" stroke="#1c0509" stroke-width="3" stroke-linejoin="round" d="M32 7C18 7 9 16 9 28c0 8 4 12 9 15v12h9v-6h2v6h6v-6h2v6h9V43c5-3 9-7 9-15C55 16 46 7 32 7z"/>
+  <g fill="#1c0509"><ellipse cx="22" cy="30" rx="6.500" ry="7"/><ellipse cx="42" cy="30" rx="6.500" ry="7"/><path d="m32 35 4 8h-8z"/></g>
+  <g fill="#3fd0b4"><circle cx="23" cy="31" r="2"/><circle cx="41" cy="31" r="2"/></g>
+</svg>

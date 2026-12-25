@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: milestone 3 in progress
+Status: milestone 4 in progress
 
 ## What we are building
 
@@ -117,10 +117,26 @@ the work that needs them and get a pull request of their own.
 - **Open PR: a run with a middle, an end and a reason to replay**
 
 ### 4. Look and feel
-- [ ] Finished original art and effects
-- [ ] Sound and music, with a mute button
-- [ ] Smooth movement on 90 Hz and 144 Hz screens
-- [ ] Final tuning of touch controls and difficulty
+- [x] Finished original art, first half: lettering, page and corridor. Our own
+      skull icon, self-hosted fonts, a corridor of slabs, ribs, niches
+      and torches. Learnt: on a software canvas one large shape made of many
+      slivers costs far more than the slivers filled one by one, and a
+      full-screen vignette was too dear, so near walls are shaded instead. Stone
+      courses on the walls hardly showed and cost too much, so they were left out
+- [x] Finished original art, second half: characters, shots, gates and hit
+      effects. Learnt: making demons once as pictures and stamping them pays for
+      their outlines only if small ones are copied without resizing (resized they
+      blur, and lose contrast) and only a picture or so is made each frame;
+      otherwise a late crowd cost more than drawing it afresh. Particles cost more
+      than expected once shaped, so fewer are kept
+- [x] Sound and music, with a mute button. Synthesised in the browser, with
+      limits on how much a heavy wave is heard. Levels were set from offline
+      renders; nobody has listened to it yet, so the owner's ear decides. Muting
+      stops the audio clock, and a sound set-up that fails is made afresh
+- [x] Smooth movement on 90 Hz and 144 Hz screens
+- [x] Final tuning of touch controls and difficulty: looked at again and left as
+      they are. The owner played both on a phone after milestone 3 and was happy
+      with them, and the prices of later unlocks rest on the present balance
 - **Open PR: version 1**
 
 ### 5. Unlocks between runs

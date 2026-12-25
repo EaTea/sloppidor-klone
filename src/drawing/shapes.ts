@@ -33,3 +33,13 @@ export function fillOval(
   context.ellipse(centre.x, centre.y, radiusX, radiusY, 0, 0, Math.PI * 2);
   context.fill();
 }
+
+/**
+ * Two legs, swinging with the walk, for the figures of specialDemons.ts and
+ * slimeDemons.ts.
+ */
+export function drawLegs(context: CanvasRenderingContext2D, colour: string, step: number): void {
+  context.fillStyle = colour;
+  context.fillRect(-0.55, -0.5 + step * 0.1, 0.35, 0.5);
+  context.fillRect(0.2, -0.5 - step * 0.1, 0.35, 0.5);
+}

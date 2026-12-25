@@ -119,6 +119,8 @@ for (const [width, height] of [
     });
     await page.goto('./?seed=1');
     await expect(page.getByRole('dialog')).toContainText('Best: 12,345 kills.');
+    // Measured in the game's own letters, not the stand-ins shown before them.
+    await page.evaluate(() => document.fonts.ready);
 
     /** Nothing scrolls, leaves the screen, overlaps, or is too small. */
     const expectToFit = async (): Promise<void> => {
@@ -126,6 +128,8 @@ for (const [width, height] of [
         const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, button')]
           // The heading is kept, unseen, for screen readers off the title.
           .filter((part) => part.getBoundingClientRect().height > 1)
+          // The mute button lies over every panel, so it must keep clear too.
+          .concat(document.getElementById('sound')!)
           .map((part) => part.getBoundingClientRect().toJSON() as DOMRect);
         const texts = [...overlay.querySelectorAll('p, .loadout span, .loadout b, button')];
 

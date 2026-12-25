@@ -134,8 +134,67 @@ the arrow keys; Enter starts the run from there too.
 - **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
   window or tab pauses too.
 - **Keyboard:** left and right arrows, or A and D.
+- **Sound off and on:** the speaker button, or M.
 - **Mouse:** the hero heads for the pointer.
 - **Touch:** drag left or right anywhere on the screen.
+
+## Sound
+
+All sound and music is made in the browser with Web Audio; there are no sound
+files. The music is our own loop in D minor that plays during a run, with more
+layers as the waves and bosses get harder, and stops when the game is paused or
+over. The speaker button at the end of the row at the top of the screen, or M,
+turns everything off and on; the choice is remembered (local storage, key
+`ossuary-run:sound`, on at first). Turned off, the sound fades and the browser's
+audio clock is then stopped, to spare the battery.
+
+Browsers only allow sound after a press or key, so there is none before that. In
+a browser without Web Audio the game plays silently. If the sound fails, the next
+press or key starts it afresh, up to three times. An iPhone's silent switch may
+silence the game too.
+
+In `src/sound/`, `soundCues.ts` decides which events are heard (and holds back
+most of them in a heavy wave), `music.ts` writes the music, `soundBank.ts` says
+what each sound is made of and `soundPlayer.ts` makes it audible:
+
+    game events --> soundCues --------------+
+                                            +--> soundPlayer --> speakers
+    screen, wave --> music + musicScheduler +
+
+## Look
+
+The game's art is our own and drawn in code, but for the skull icon
+(`public/favicon.svg`, from which `apple-touch-icon.png` was rendered) and the
+ornament under the title (`src/ornament.svg`). The corridor is drawn by
+`src/drawing/corridor.ts`; `scenery.ts` decides what each stretch of it holds, by
+its number, so that it scrolls past unchanged. Asking the system for less motion
+also stops the torches flickering and takes away the embers.
+
+Demons, the hero, shots, gates and the bits that fly off hits and kills are in
+`src/drawing/` too. A crowd is not drawn shape by shape: `demonSprites.ts` makes a
+picture of each pose once, gives it its edges, and stamps it from then on.
+`effects.ts` turns the game's events into short-lived marks (their shapes are in
+`effectShapes.ts`); enemy shots are always drawn over them.
+
+    events --> effects.ts --> particles, pops, pulses, flashes --+
+    state  --> demons, shots, gates, hero -----------------------+--> renderer.ts
+
+Asking for less motion also holds demons, the hero and the marks still (they only
+fade), with no shake, flinch or muzzle flash. The frame shown when the hero is
+hurt keeps to the edges of the screen and comes at most three times a second.
+
+The letters are [Grenze](https://github.com/Omnibus-Type/Grenze) and
+[Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch), from the
+`@fontsource` packages, and are served with the game. Both are under the SIL Open
+Font License 1.1, whose text is published with them, from `public/licences/`.
+
+## Smooth movement
+
+The game moves in 60 steps a second whatever the screen. So that movement is
+smooth on 90 Hz and 144 Hz screens too, each picture is drawn partway between the
+last two steps (`src/drawing/smoothMotion.ts`), at most one step (17 ms) behind.
+Only the picture is blended: the rules, steering and the numbers on screen are
+not.
 
 ## Prerequisites
 
@@ -240,8 +299,12 @@ src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists 
 src/rules/bosses.ts  when each boss comes
 src/rules/runSetup.ts  what a run is given besides its loadout, standard for now
 src/input/        keyboard, mouse and touch
-src/loop/         fixed 60-a-second steps from animation frames
-src/drawing/      perspective view, canvas drawing and effects
+src/sound/        sound effects and music, synthesised with Web Audio
+src/app/sound*    the mute button, M key and how the choice is remembered
+src/loop/         fixed 60-a-second steps from animation frames, and the part step left over
+src/drawing/      perspective view, canvas drawing, effects and smooth movement
+src/styles/       the page's styles: base, what shows in a run, and the panel
+public/           icons and font licences, copied into the site as they are
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
 src/app/bestScores*  the best scores and how they are remembered

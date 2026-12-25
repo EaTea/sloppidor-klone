@@ -1,0 +1,112 @@
+/*
+ * The game's own letters, served with the site (licence: public/licences/).
+ * Only the Latin letters and the weights used, as woff2. Until a face arrives
+ * the text shows in a system serif. drawing/fonts.ts names the same faces.
+ */
+@font-face {
+  font-family: 'Grenze';
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/grenze/files/grenze-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Grenze';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/grenze/files/grenze-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/grenze-gotisch/files/grenze-gotisch-latin-700-normal.woff2')
+    format('woff2');
+}
+
+:root {
+  --font: Grenze, Georgia, 'Times New Roman', serif;
+  --font-display: 'Grenze Gotisch', Georgia, serif;
+  --ink: #1c0509;
+  --bone: #f6e7cf;
+  --blood: #a1122a;
+  --teal: #3fd0b4;
+  --molten: #ffb52e;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  /* Matches the canvas background, so nothing flashes white before it draws. */
+  background: #4a0a18;
+  /* Dragging to steer must not select text or show a callout. */
+  user-select: none;
+  -webkit-user-select: none;
+  /* Pulling down must not reload the page and lose the run. */
+  overscroll-behavior: none;
+}
+
+/* The game canvas always covers the whole window. */
+canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* A finger drag steers the hero; it must not scroll or zoom the page. */
+  touch-action: none;
+}
+
+/* The display face, for headings and a boss's name. */
+h1,
+#panel h2,
+#boss-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* A slab of bone with a cut lower edge, which sinks when pressed. */
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.9rem;
+  border: 0;
+  border-radius: 3px;
+  background: #f6e7cf;
+  color: #1c0509;
+  font: 700 1.125rem var(--font);
+  text-shadow: none;
+  box-shadow:
+    inset 0 -4px 0 #c9a982,
+    0 0 0 2px var(--ink);
+  cursor: pointer;
+  /* As for .overlay: no zooming in, since a run cannot be zoomed back out. */
+  touch-action: pan-y;
+}
+
+button:hover {
+  background: #fff6e4;
+  box-shadow:
+    inset 0 -4px 0 var(--molten),
+    0 0 0 2px var(--ink),
+    0 0 14px #ffb52e80;
+}
+
+button:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 #c9a982,
+    0 0 0 2px var(--ink);
+}
+
+/* The focus ring stays outside the ink edge, over dark. */
+button:focus-visible,
+/* The panel's button is focused by script, which some browsers would not show. */
+#panel button:focus {
+  outline: 3px solid var(--teal);
+  outline-offset: 4px;
+}

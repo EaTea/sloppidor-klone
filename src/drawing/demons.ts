@@ -1,156 +1,58 @@
 /**
- * Demons seen from the front, pale all over for a moment when hit. The first
- * three are a hooded figure with horns, arms, glowing eyes and teeth; the others
- * are in specialDemons.ts and the bosses in bossLooks.ts. Each kind has an outline of its own
- * as well as a colour, so it can be told far off and without seeing colour:
- *
- *      grunt: \_/   two short horns       runner:  |   one tall spike, thin
- *             (_)                                  (|)  violet
- *
- *      brute: <(___)>   spiked shoulders of bone, horns out sideways, blue
+ * Draws one demon where it stands: its shadow, its look (from a stored picture
+ * where there is one, see demonSprites.ts) and its health bar. Demons are seen
+ * from the front, pale all over for a moment when hit. The looks of the first
+ * three kinds are in hoodedDemons.ts, the other small ones in specialDemons.ts
+ * (the splitter's family in slimeDemons.ts) and the bosses in bossLooks.ts. Each kind has an outline of its own as well as
+ * a colour, so it can be told far off and without seeing colour.
  */
 import { DEMONS, type Demon, type DemonKind } from '../rules/demons';
 import { GRUNT } from '../rules/demons/grunt';
 import { summonPlaces } from '../rules/demons/summoner';
 import { BOSS_LOOKS } from './bossLooks';
-import { BONE, INK, paler, TEAL } from './colours';
-import type { DemonLook } from './demonPose';
+import { shieldLeft, SHIELD_SHARE } from '../rules/demons/shieldBearer';
+import { BONE, INK, paler } from './colours';
+import type { DemonLook, DemonPose } from './demonPose';
+import type { DemonSprites, Outline } from './demonSprites';
+import { drawHealthBar } from './healthBar';
+import { HOODED_LOOKS } from './hoodedDemons';
 import { project, type View } from './projection';
-import { fillOval, fillPolygon } from './shapes';
+import { fillOval } from './shapes';
 import { SPECIAL_LOOKS } from './specialDemons';
 
-/** Two short upright horns: a grunt's. */
-function drawHorns(context: CanvasRenderingContext2D, tall: number, colour: string): void {
-  context.fillStyle = colour;
-  for (const side of [-1, 1]) {
-    context.beginPath();
-    context.moveTo(side * 0.3, -tall + 0.15);
-    context.quadraticCurveTo(side * 1.05, -tall - 0.05, side * 0.85, -tall - 0.8);
-    context.quadraticCurveTo(side * 1.4, -tall + 0.1, side * 0.7, -tall + 0.5);
-    context.fill();
-  }
-}
-
-/** One tall spike on the crown, and streamers to the sides: a runner's. */
-function drawSpike(context: CanvasRenderingContext2D, tall: number, colour: string): void {
-  fillPolygon(context, colour, [
-    { x: -0.32, y: -tall + 0.3 },
-    { x: 0, y: -tall - 1.3 },
-    { x: 0.32, y: -tall + 0.3 },
-  ]);
-  for (const side of [-1, 1]) {
-    fillPolygon(context, colour, [
-      { x: side * 0.4, y: -tall + 0.9 },
-      { x: side * 1.5, y: -tall + 0.6 },
-      { x: side * 0.5, y: -tall + 1.4 },
-    ]);
-  }
-}
-
-/** Horns straight out to the sides and spiked bone shoulders: a brute's. */
-function drawShoulders(context: CanvasRenderingContext2D, tall: number, colour: string): void {
-  for (const side of [-1, 1]) {
-    fillPolygon(context, colour, [
-      { x: side * 0.35, y: -tall + 0.1 },
-      { x: side * 1.45, y: -tall - 0.35 },
-      { x: side * 0.6, y: -tall + 0.5 },
-    ]);
-    fillPolygon(context, BONE, [
-      { x: side * 0.6, y: -1.35 },
-      { x: side * 0.95, y: -1.75 },
-      { x: side * 1.1, y: -1.4 },
-      { x: side * 1.55, y: -1.45 },
-      { x: side * 1.25, y: -0.9 },
-      { x: side * 0.75, y: -0.85 },
-    ]);
-  }
-}
-
-/** What sets the first three kinds apart on their shared hooded body. */
-interface HoodedLook {
-  /** Height of the body, in radii. */
-  tall: number;
-  /** Width of the body, as a multiple of the usual. */
-  wide: number;
-  bodyColour: string;
-  eyeColour: string;
-  /** Draws what stands out from the body, behind it, in `colour`. */
-  drawOutline: (context: CanvasRenderingContext2D, tall: number, colour: string) => void;
-}
-
-/** The hooded figure: what stands out, legs, body, arms, eyes and teeth. */
-function hooded(look: Readonly<HoodedLook>): DemonLook['draw'] {
-  return (context, { step, isFlashing, tint }) => {
-    const { tall, wide, drawOutline } = look;
-    const body = tint(look.bodyColour);
-    const eyes = isFlashing ? INK : look.eyeColour;
-
-    // What stands out, then the legs and the hooded body.
-    drawOutline(context, tall, body);
-    context.fillStyle = body;
-    context.fillRect(-0.55, -0.5 + step * 0.1, 0.35, 0.5);
-    context.fillRect(0.2, -0.5 - step * 0.1, 0.35, 0.5);
-    context.beginPath();
-    context.moveTo(-0.8 * wide, -0.3);
-    context.quadraticCurveTo(-1.05 * wide, -tall, 0, -tall);
-    context.quadraticCurveTo(1.05 * wide, -tall, 0.8 * wide, -0.3);
-    context.fill();
-
-    // An arm and an eye on each side.
-    for (const side of [-1, 1]) {
-      fillPolygon(context, body, [
-        { x: side * 0.75, y: -1.25 },
-        { x: side * 1.35, y: -0.75 + step * side * 0.2 },
-        { x: side * 0.75, y: -0.7 },
-      ]);
-      fillPolygon(context, eyes, [
-        { x: side * 0.14, y: -tall + 0.72 },
-        { x: side * 0.58, y: -tall + 0.45 },
-        { x: side * 0.5, y: -tall + 0.85 },
-      ]);
-    }
-
-    // A jagged row of teeth.
-    const teeth = Array.from({ length: 7 }, (_unused, index) => ({
-      x: -0.4 + index * 0.133,
-      y: -tall + (index % 2 === 0 ? 1.08 : 1.32),
-    }));
-    fillPolygon(context, eyes, teeth);
-  };
-}
-
 const LOOKS: Record<DemonKind, DemonLook> = {
-  grunt: {
-    draw: hooded({
-      tall: 1.9,
-      wide: 1,
-      bodyColour: INK,
-      eyeColour: '#ffd34d',
-      drawOutline: drawHorns,
-    }),
-  },
-  runner: {
-    draw: hooded({
-      tall: 2.5,
-      wide: 0.8,
-      bodyColour: '#6230a8',
-      eyeColour: '#ffffff',
-      drawOutline: drawSpike,
-    }),
-  },
-  brute: {
-    draw: hooded({
-      tall: 1.9,
-      wide: 1.15,
-      bodyColour: '#17384f',
-      eyeColour: TEAL,
-      drawOutline: drawShoulders,
-    }),
-    healthBarHeight: 3.1,
-  },
+  ...HOODED_LOOKS,
   ...SPECIAL_LOOKS,
   ...BOSS_LOOKS,
 };
+
+/** A dark edge, and a light along the top of a dark body. */
+const lit = (rim: string): Outline => ({ isEdged: true, rim });
+/** A dark edge alone, for a pale body. */
+const EDGED: Outline = { isEdged: true };
+
+/**
+ * The edges of each kind that is stamped from a stored picture, and the room its
+ * picture needs, in radii. Bosses are not here: they are drawn afresh.
+ */
+const SPRITES: Partial<Record<DemonKind, { side: number; top: number; outline: Outline }>> = {
+  grunt: { side: 1.45, top: 2.75, outline: lit('#ffd2b0') },
+  runner: { side: 1.6, top: 3.9, outline: lit('#d9a8ff') },
+  brute: { side: 1.6, top: 2.4, outline: lit('#c4e8f8') },
+  shieldBearer: { side: 1.6, top: 3.45, outline: EDGED },
+  splitter: { side: 2, top: 2.6, outline: EDGED },
+  splitling: { side: 1.4, top: 2.4, outline: EDGED },
+  spitter: { side: 2.05, top: 3.15, outline: lit('#ff9ac4') },
+  summoner: { side: 2.1, top: 4.85, outline: lit('#c2f7da') },
+};
+
+/** The legs and arms are shown in this many places each side of standing, so pictures repeat. */
+const WALK_FRAMES = 1;
+/** A wind-up is shown in this many steps. */
+const WIND_UP_FRAMES = 6;
+/** Each demon blinks this often, for this long. */
+const BLINK_EVERY_SECONDS = 3.7;
+const BLINK_SECONDS = 0.13;
 
 /** The most a boss's colours go towards bone while it is being hit. */
 const BOSS_PALING = 0.22;
@@ -165,6 +67,8 @@ export interface DemonMotion {
   glows?: ReadonlyMap<number, number>;
   /** True for people who ask for less motion: a wind-up shows without swelling. */
   calm?: boolean;
+  /** Stored pictures to stamp; absent, every demon is drawn shape by shape. */
+  sprites?: DemonSprites;
 }
 
 /** How far a demon's wind-up has got: see `DemonPose.windUp`. */
@@ -193,20 +97,42 @@ function drawSummonMarks(
   }
 }
 
-/** A bar over a tough demon that has been hurt, showing what health is left. */
-function drawHealthBar(
-  context: CanvasRenderingContext2D,
-  demon: Readonly<Demon>,
-  left: number,
-  top: number,
-  width: number,
-): void {
-  const height = Math.max(3, width * 0.08);
+/** How much of a shield bearer's shield shows: 2 whole, 1 cracked, 0 gone. */
+function shieldStage(demon: Readonly<Demon>): number {
+  if (demon.kind !== 'shieldBearer') {
+    return 0;
+  }
+  const left = shieldLeft(demon);
+  if (left <= 0) {
+    return 0;
+  }
+  return left < (demon.fullHealth * SHIELD_SHARE) / 2 ? 1 : 2;
+}
 
-  context.fillStyle = INK;
-  context.fillRect(left, top, width, height);
-  context.fillStyle = BONE;
-  context.fillRect(left, top, width * (demon.health / demon.fullHealth), height);
+/** How a demon stands, with its walk and wind-up rounded so that pictures repeat. */
+function poseOf(demon: Readonly<Demon>, motion: DemonMotion, step: number): DemonPose {
+  const isFlashing = motion.flashes.has(demon.id);
+  // A boss has no flash, only its own colours a little paler: see effects.ts.
+  const paling = (motion.glows?.get(demon.id) ?? 0) * BOSS_PALING;
+  const windUp = windUpOf(demon, motion.calm ?? false);
+  // Time held still (less motion) means no blinking either.
+  const blink =
+    motion.walkSeconds > 0 &&
+    (motion.walkSeconds + demon.phase) % BLINK_EVERY_SECONDS < BLINK_SECONDS;
+
+  return {
+    demon,
+    isFlashing,
+    step: Math.round(step * WALK_FRAMES) / WALK_FRAMES,
+    windUp: Math.ceil(windUp * WIND_UP_FRAMES) / WIND_UP_FRAMES,
+    blink,
+    tint: (colour) => {
+      if (isFlashing) {
+        return BONE;
+      }
+      return paling > 0 ? paler(colour, paling) : colour;
+    },
+  };
 }
 
 /** Draws one demon. Called by renderer.ts in depth order. */
@@ -222,36 +148,51 @@ export function drawDemon(
   // One that has stopped to act stands still.
   const isStanding = demon.secondsToNext !== undefined;
   const step = isStanding ? 0 : Math.sin(motion.walkSeconds * 9 + demon.phase);
-  const isFlashing = motion.flashes.has(demon.id);
-  const windUp = windUpOf(demon, motion.calm ?? false);
+  const pose = poseOf(demon, motion, step);
 
   fillOval(context, '#1c050955', feet, radius * 1.05, radius * 0.28); // shadow
-  if (demon.kind === 'summoner' && windUp > 0) {
-    drawSummonMarks(context, view, demon, windUp);
+  if (demon.kind === 'summoner' && pose.windUp > 0) {
+    drawSummonMarks(context, view, demon, pose.windUp);
   }
 
-  // A boss has no flash, only its own colours a little paler: see effects.ts.
-  const paling = (motion.glows?.get(demon.id) ?? 0) * BOSS_PALING;
+  // A hop with each step, and a slow breath while standing.
+  const lift = Math.abs(step) * radius * 0.16;
+  const breath =
+    isStanding && motion.walkSeconds > 0
+      ? Math.sin(motion.walkSeconds * 3 + demon.phase) * 0.025
+      : 0;
+  const stored = SPRITES[demon.kind];
 
-  context.save();
-  context.translate(feet.x, feet.y - Math.abs(step) * radius * 0.16);
-  context.scale(radius, radius);
-  look.draw(context, {
-    demon,
-    isFlashing,
-    step,
-    windUp,
-    tint: (colour) => {
-      if (isFlashing) {
-        return BONE;
-      }
-      return paling > 0 ? paler(colour, paling) : colour;
-    },
-  });
-  context.restore();
+  if (motion.sprites && stored) {
+    const key = [
+      demon.kind,
+      pose.step,
+      pose.windUp,
+      Number(pose.isFlashing),
+      Number(pose.blink),
+      shieldStage(demon),
+    ].join('|');
+
+    motion.sprites.stamp(
+      context,
+      {
+        key,
+        bounds: stored,
+        outline: stored.outline,
+        draw: (picture) => look.draw(picture, pose),
+      },
+      { x: feet.x, y: feet.y - lift, radius, wide: 1 - breath, tall: 1 + breath },
+    );
+  } else {
+    context.save();
+    context.translate(feet.x, feet.y - lift);
+    context.scale(radius * (1 - breath), radius * (1 + breath));
+    look.draw(context, pose);
+    context.restore();
+  }
 
   if (look.healthBarHeight !== undefined && demon.health < demon.fullHealth) {
     const top = feet.y - radius * look.healthBarHeight;
-    drawHealthBar(context, demon, feet.x - radius, top, radius * 2);
+    drawHealthBar(context, demon.health / demon.fullHealth, feet.x - radius, top, radius * 2);
   }
 }

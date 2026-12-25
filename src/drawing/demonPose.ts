@@ -19,6 +19,8 @@ export interface DemonPose {
    * for less motion it is 1 for the whole wind-up, so that nothing swells.
    */
   windUp: number;
+  /** True for the moment its eyes are shut. */
+  blink: boolean;
   /** A colour of the demon's own, or pale while it shows a hit. */
   tint: (colour: string) => string;
 }

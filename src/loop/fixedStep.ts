@@ -33,3 +33,12 @@ export function planFrame(carriedSeconds: number, frameSeconds: number): FramePl
 
   return { ticks, carriedSeconds: Math.max(0, availableSeconds - ticks * TICK_SECONDS) };
 }
+
+/**
+ * How far into the next step the game is, from 0 to 1, given the time a frame
+ * plan left over. Drawing blends between the last two steps by it (see
+ * drawing/smoothMotion.ts). Used by `startFrameLoop`.
+ */
+export function stepFraction(carriedSeconds: number): number {
+  return Math.min(1, carriedSeconds / TICK_SECONDS);
+}

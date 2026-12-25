@@ -19,6 +19,12 @@ import { fillOval, fillPolygon } from './shapes';
 /** The Bonecaller's robe, and the darker folds in it. */
 export const CALLER_ROBE = '#a4511c';
 const CALLER_FOLD = '#6c300d';
+/** Each boss's second shade, on the side the light falls. */
+const CALLER_LIT = '#b45d22';
+const WALL_LIT = '#6e6a82';
+const SHIELD_LIT = '#cbe3e6';
+const KING_LIT = '#31105c';
+const GOLD_LIT = '#ffdc6a';
 /** The Bulwark's stone, its shield and the fire inside it. */
 export const WALL_STONE = '#4d4a5c';
 export const WALL_SHIELD = '#a9c4c9';
@@ -157,6 +163,14 @@ function drawBonecaller(context: CanvasRenderingContext2D, pose: Readonly<DemonP
     [-0.35, 0],
     [-0.7, -0.35],
   ]);
+  fillPolygon(context, pose.tint(CALLER_LIT), corners([
+    [-1.25, -0.12],
+    [-0.68, -1.6],
+    [-0.72, -3.05],
+    [-0.3, -3.3],
+    [-0.35, -1.6],
+    [-0.75, -0.35],
+  ]));
   for (const side of [-1, 1]) {
     fillPolygon(context, CALLER_FOLD, corners([
       [side * 0.25, -2.2],
@@ -169,7 +183,8 @@ function drawBonecaller(context: CanvasRenderingContext2D, pose: Readonly<DemonP
     fillOval(context, BONE, { x, y: -2.2 + Math.abs(x) * -0.3 + 0.2 }, 0.11, 0.2);
   }
 
-  drawSkull(context, 0, -3.2, 0.66, '#ffb52e');
+  // The skull nods as it walks.
+  drawSkull(context, 0, -3.2 + Math.abs(pose.step) * 0.09, 0.66, '#ffb52e');
   drawWindUp(context, 0, -1.55, pose.windUp, 0.5);
 }
 
@@ -218,6 +233,21 @@ function drawBulwark(context: CanvasRenderingContext2D, pose: Readonly<DemonPose
     [1.55, -3.6],
     [1.45, -0.3],
   ]);
+  // The lit face of the stone, and the joints between its blocks.
+  fillPolygon(context, pose.tint(WALL_LIT), corners([
+    [-1.38, -0.4],
+    [-1.46, -3.5],
+    [-1.12, -3.5],
+    [-1.12, -3.05],
+    [-0.54, -3.05],
+    [-0.54, -3.76],
+    [-0.2, -3.76],
+    [-0.55, -0.4],
+  ]));
+  context.fillStyle = INK;
+  for (const [x, y, width] of [[-1.45, -3, 0.9], [0.55, -3, 0.9], [-1.45, -0.55, 2.9]] as const) {
+    context.fillRect(x, y, width, 0.07);
+  }
   // Eyes in a dark slot, high above the shield.
   context.fillStyle = INK;
   context.fillRect(-0.5, -3.55, 1, 0.45);
@@ -239,6 +269,12 @@ function drawBulwark(context: CanvasRenderingContext2D, pose: Readonly<DemonPose
       [0, -0.1],
       [-1.35, -0.7],
     ]);
+    fillPolygon(context, pose.tint(SHIELD_LIT), corners([
+      [-1.25, -2.65],
+      [-0.13, -2.65],
+      [-0.13, -0.3],
+      [-1.25, -0.75],
+    ]));
     context.fillStyle = SHIELD_DARK;
     context.fillRect(-0.13, -2.65, 0.26, 2.35);
     context.fillRect(-1.25, -1.85, 2.5, 0.24);
@@ -278,6 +314,16 @@ function drawOssuaryKing(context: CanvasRenderingContext2D, pose: Readonly<Demon
     [-0.7, 0],
     [-1.35, -0.4 + sway],
   ]);
+  // The cloak's second shade, down one side.
+  fillPolygon(context, pose.tint(KING_LIT), corners([
+    [-2.05, -0.12],
+    [-1.48, -1.8],
+    [-1.72, -3.15],
+    [-1.0, -2.85],
+    [-0.72, -3.45],
+    [-0.95, -1.7],
+    [-1.35, -0.55],
+  ]));
   // A ribcage down the front.
   context.fillStyle = BONE;
   context.fillRect(-0.1, -3, 0.2, 2.2);
@@ -297,6 +343,13 @@ function drawOssuaryKing(context: CanvasRenderingContext2D, pose: Readonly<Demon
     [1.35, -5.55],
     [1.15, -4.55],
   ]);
+  fillPolygon(context, pose.tint(GOLD_LIT), corners([
+    [-1.05, -4.65],
+    [-1.2, -5.3],
+    [-0.65, -4.88],
+    [-0.1, -5.55],
+    [-0.45, -4.65],
+  ]));
   drawSkull(context, -1.35, -5.65, 0.3, eyes);
   drawSkull(context, 0, -6, 0.36, eyes);
   drawSkull(context, 1.35, -5.65, 0.3, eyes);

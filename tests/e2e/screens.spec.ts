@@ -72,14 +72,19 @@ test('losing focus pauses', async ({ page }) => {
 test('the display fits a 360 px wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await startRun(page);
+  await page.evaluate(() => document.fonts.ready);
 
   const boxes = await page
-    .locator('.life, .counts, #pause, .stats p')
+    .locator('.life, .counts, #pause, #sound, .stats p')
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
-  const [life, counts, pause, ...stats] = boxes as DOMRect[];
+  const [life, counts, pause, sound, ...stats] = boxes as DOMRect[];
 
   expect(life!.right).toBeLessThanOrEqual(counts!.left);
   expect(counts!.right).toBeLessThanOrEqual(pause!.left);
+  expect(pause!.right).toBeLessThanOrEqual(sound!.left);
+  expect(sound!.right).toBeLessThanOrEqual(360);
+  expect(sound!.width).toBeGreaterThanOrEqual(44);
+  expect(sound!.height).toBeGreaterThanOrEqual(44);
   expect(pause!.right).toBeLessThanOrEqual(360);
   expect(pause!.height).toBeGreaterThanOrEqual(44);
   // All the stats on one line, inside the screen.

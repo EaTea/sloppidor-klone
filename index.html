@@ -4,8 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ossuary Run</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/src/style.css" />
+    <meta name="theme-color" content="#1c0509" />
+    <meta
+      name="description"
+      content="Ossuary Run: a small corridor shooter. Hold back the demons and break the Ossuary King."
+    />
+    <meta property="og:title" content="Ossuary Run" />
+    <meta
+      property="og:description"
+      content="A small corridor shooter for phone and desktop. Hold back the demons and break the Ossuary King."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/hud.css" />
+    <link rel="stylesheet" href="/src/styles/panel.css" />
   </head>
   <body>
     <canvas
@@ -23,6 +37,14 @@
         <p>Wave <span id="wave">1</span></p>
       </div>
       <button id="pause" type="button">Pause</button>
+      <!-- At the end of the top row (the corner on narrow screens), clear of the panels. A speaker: with waves while sound is on, crossed out while off. -->
+      <button id="sound" type="button" aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor" />
+          <path class="sound-waves" d="M16 8.5q2.5 3.5 0 7M18.5 6q4.5 6 0 12" />
+          <path class="sound-cross" d="M15.5 9l6 6M21.5 9l-6 6" />
+        </svg>
+      </button>
       <div id="boss" hidden>
         <p id="boss-name"></p>
         <div

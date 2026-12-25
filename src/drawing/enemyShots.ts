@@ -89,6 +89,35 @@ function spikedCorners(centre: ScreenPoint, radius: number): { x: number; y: num
   });
 }
 
+/** How far behind a shot, up the corridor, its tail reaches. */
+const TAIL_LENGTH = 1.8;
+
+/**
+ * The tail of a shot: a wedge of its own colour thinning away behind it, which
+ * makes it plain which way it is coming.
+ */
+function drawTail(
+  context: CanvasRenderingContext2D,
+  view: View,
+  shot: Readonly<EnemyShot>,
+  centre: ScreenPoint,
+  radius: number,
+): void {
+  const end = project(view, shot.x, shot.distance + TAIL_LENGTH, HEIGHT);
+
+  // Dark outside and its own colour within, as the glob is.
+  for (const [colour, width, past] of [
+    [INK, 1.25, radius * 0.5],
+    [VENOM, 0.75, 0],
+  ] as const) {
+    fillPolygon(context, colour, [
+      { x: centre.x - radius * width, y: centre.y },
+      { x: end.x, y: end.y - radius * 0.3 - past },
+      { x: centre.x + radius * width, y: centre.y },
+    ]);
+  }
+}
+
 /** Draws every demon's shot in flight, with its shadow. Called by renderer.ts. */
 export function drawEnemyShots(
   context: CanvasRenderingContext2D,
@@ -102,6 +131,7 @@ export function drawEnemyShots(
     const floor = project(view, shot.x, shot.distance);
 
     fillOval(context, '#1c0509aa', floor, radius * 1.2, radius * 0.45);
+    drawTail(context, view, shot, centre, radius);
     fillPolygon(context, INK, spikedCorners(centre, radius * 1.35));
     fillPolygon(context, VENOM, spikedCorners(centre, radius));
     fillOval(context, '#ffe3f4', centre, radius * 0.4, radius * 0.4);
