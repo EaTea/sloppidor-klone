@@ -110,7 +110,7 @@ function createRun() {
       tryBoss,
     ),
     // Particles and shake are decoration, so their chance needs no seed.
-    effects: createEffects(Math.random),
+    effects: createEffects(Math.random, givesBones),
   };
 }
 

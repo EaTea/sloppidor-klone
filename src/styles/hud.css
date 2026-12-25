@@ -1,7 +1,7 @@
 /* What is on screen during a run: the top row, a boss's bar and the weapon line. */
 
 /*
- * The top of the screen: health, then kills over wave, then Pause, and on a row
+ * The top of the screen: health, then kills, wave and bones, then Pause, and on a row
  * of its own a boss's name and health while one lives.
  */
 .hud {

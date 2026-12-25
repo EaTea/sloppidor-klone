@@ -155,7 +155,7 @@ before the next run. "Run again" is always there too.
   so steering stays about demons and gates.
 - Grunts and runners give 1; brutes, shield bearers, splitters and spitters 3;
   summoners 5; a mid boss 30; the King 300. Splitlings give none.
-- They are kept whether the run is won or lost, so no finished run is wasted. A
+- They are kept whether the run is won or lost, so a lost run is worth playing. A
   run left unfinished gives none, as with best scores, nor does one started with
   `?weapon=` or `?boss=`, or with `?seed=`, since a good seed could be played over
   and over.
@@ -199,7 +199,8 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
   changes from the run, not from altered entries in `DEMONS`.
 - What is saved is a type of its own with a version, as for best scores, and is
   read again before each write so that two open tabs do not lose bones or spend
-  them twice. Damaged data counts as nothing unlocked.
+  them twice. New fields can be added to version 1: a page still open from before
+  an update keeps those it does not know. Damaged data counts as nothing unlocked.
 - The unlock screen is a panel like the others, for keyboard, mouse and touch.
 
 **Steps**

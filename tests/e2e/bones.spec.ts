@@ -27,38 +27,41 @@ async function gatheredBones(page: Page): Promise<number> {
   return Number(await page.locator('#bones').textContent());
 }
 
-test('bones are saved, shown, kept over a reload and added to', async ({ page }) => {
+/** Puts a text in storage before the game first reads it. */
+async function storeBeforeVisit(page: Page, text: string): Promise<void> {
+  await page.goto('./');
+  await page.evaluate(([key, value]) => window.localStorage.setItem(key!, value!), [KEY, text]);
+}
+
+// One run only: playing a second to see it added would take too long on a busy
+// computer, so the earlier savings are put in place instead.
+test('bones are added to those saved, shown, and kept over a reload', async ({ page }) => {
   await page.clock.install();
+  await storeBeforeVisit(page, '{"version":1,"bones":1200,"hasBeatenKing":false}');
   await startRun(page);
   await expect(page.locator('#bones-line')).toBeVisible();
   await playToGameOver(page);
-  const first = await gatheredBones(page);
-  expect(first).toBeGreaterThan(1);
+  const gathered = await gatheredBones(page);
+  expect(gathered).toBeGreaterThan(1);
 
+  const total = 1200 + gathered;
+  const totalShown = total.toLocaleString('en-US');
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText(`${first} bones gathered, ${first} saved.`);
+  await expect(dialog).toContainText(`${gathered} bones gathered, ${totalShown} saved.`);
   expect(await storedProgress(page)).toBe(
-    `{"version":1,"bones":${first},"hasBeatenKing":false}`,
+    `{"version":1,"bones":${total},"hasBeatenKing":false}`,
   );
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Start run' })).toBeVisible();
-  await expect(dialog).toContainText(`${first} bones saved.`);
-
-  await startRun(page);
-  await playToGameOver(page);
-  const second = await gatheredBones(page);
-  await expect(dialog).toContainText(
-    `${second} bones gathered, ${(first + second).toLocaleString('en-US')} saved.`,
-  );
+  await expect(dialog).toContainText(`${totalShown} bones saved.`);
 });
 
 for (const query of ['?seed=1', '?weapon=lance']) {
   test(`a run with ${query} gives no bones and leaves storage alone`, async ({ page }) => {
     const stored = '{"version":1,"bones":50,"hasBeatenKing":false}';
     await page.clock.install();
-    await page.goto('./');
-    await page.evaluate(([key, value]) => window.localStorage.setItem(key!, value!), [KEY, stored]);
+    await storeBeforeVisit(page, stored);
 
     await startRun(page, query);
     await expect(page.locator('#bones-line')).toBeHidden();

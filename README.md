@@ -139,12 +139,12 @@ Until the Ossuary King has been beaten for the first time, no more than 3,000 ar
 saved. The run that first beats him adds all of its bones, and there is no such
 cap afterwards. A fastest win already remembered counts as having beaten him.
 
-Runs with `?weapon=`, `?boss=` or a `?seed=` save no bones and show no count.
+Runs with `?weapon=`, `?boss=` or a `?seed=` give no bones and show none.
 
 They are kept in local storage, apart from the best scores, under the key
-`ossuary-run:progress`. To clear them, delete that key as above (while a fastest
-win is remembered, the King still counts as beaten). If the browser blocks
-storage, they are held only until the page is closed.
+`ossuary-run:progress`. To clear them, delete that key as above and reload
+(while a fastest win is remembered, the King still counts as beaten). If the
+browser blocks storage, they are held only until the page is closed.
 
 ## Controls
 

@@ -104,7 +104,10 @@ function bonesSeenFor({ bones, boss }: (typeof DEMONS)[keyof typeof DEMONS]): nu
 
 /** Sends a dead demon's bones on their way to the hero, newest kept at the cap. */
 function sendBones(effects: Effects, event: Extract<GameEvent, { type: 'demonKilled' }>): void {
-  const { boneFlights, random } = effects;
+  const { boneFlights, random, showsBones } = effects;
+  if (!showsBones) {
+    return;
+  }
   const count = bonesSeenFor(DEMONS[event.kind]);
 
   for (let made = 0; made < count; made += 1) {

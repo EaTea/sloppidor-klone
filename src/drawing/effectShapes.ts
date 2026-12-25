@@ -112,11 +112,16 @@ export interface Effects {
   pulses: GatePulse[];
   takes: Take[];
   boneFlights: BoneFlight[];
+  /** False for a run whose bones will not be kept: none are then seen to fly. */
+  showsBones: boolean;
   random: RandomSource;
 }
 
-/** No effects showing. */
-export function createEffects(random: RandomSource): Effects {
+/**
+ * No effects showing. Called by src/main.ts for each run; `showsBones` is false
+ * if the run's bones will not be kept.
+ */
+export function createEffects(random: RandomSource, showsBones = true): Effects {
   return {
     recoil: 0,
     shake: 0,
@@ -133,6 +138,7 @@ export function createEffects(random: RandomSource): Effects {
     pulses: [],
     takes: [],
     boneFlights: [],
+    showsBones,
     random,
   };
 }

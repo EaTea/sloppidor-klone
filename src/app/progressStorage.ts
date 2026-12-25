@@ -35,24 +35,45 @@ interface StoredProgress {
   hasBeatenKing: boolean;
 }
 
-/** What the page holds: the progress, the last run's part in it, and its safety. */
+/** What the page holds: the progress, the last run's part in it, and what is unsaved. */
 export interface ProgressRecord extends ProgressUpdate {
   /**
-   * False if the last write failed. Storage then lags behind the page, which
-   * must go by its own count or it would lose that run's bones.
+   * Bones counted in `progress` that no write has yet put in storage, because
+   * the browser refused. They are added to what is stored when it next allows.
    */
-  isStored: boolean;
+  unsavedBones: number;
 }
 
-/** The text to store for the progress. */
-export function serialiseProgress(progress: Progress): string {
+/** A stored text as an object, with whatever fields it has; null if it is not one. */
+function parseFields(text: string | null): Record<string, unknown> | null {
+  if (text === null) {
+    return null;
+  }
+
+  try {
+    const stored: unknown = JSON.parse(text);
+    return typeof stored === 'object' && stored !== null
+      ? (stored as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The text to store for the progress. `replaced` is the text it takes the place
+ * of: fields of it that this version of the game does not know are kept, since a
+ * page left open from before an update must not wipe what a newer one stored.
+ */
+export function serialiseProgress(progress: Progress, replaced: string | null = null): string {
   const stored: StoredProgress = {
     version: STORED_VERSION,
     bones: progress.bones,
     hasBeatenKing: progress.hasBeatenKing,
   };
+  const before = parseFields(replaced);
 
-  return JSON.stringify(stored);
+  return JSON.stringify(before?.['version'] === STORED_VERSION ? { ...before, ...stored } : stored);
 }
 
 /**
@@ -60,33 +81,26 @@ export function serialiseProgress(progress: Progress): string {
  * is of another version. A damaged field counts as none, keeping the other.
  */
 export function parseProgress(text: string | null): Progress | null {
-  if (text === null) {
+  const fields = parseFields(text);
+  if (fields?.['version'] !== STORED_VERSION) {
     return null;
   }
 
-  let stored: unknown;
-  try {
-    stored = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (typeof stored !== 'object' || stored === null) {
-    return null;
-  }
-
-  const fields = stored as Partial<Record<keyof StoredProgress, unknown>>;
-  if (fields.version !== STORED_VERSION) {
-    return null;
-  }
-
-  const { bones } = fields;
+  const bones = fields['bones'];
   const areBonesPlausible =
     typeof bones === 'number' && Number.isInteger(bones) && bones >= 0 && bones <= MOST_BONES;
 
   return {
     bones: areBonesPlausible ? bones : 0,
-    hasBeatenKing: fields.hasBeatenKing === true,
+    hasBeatenKing: fields['hasBeatenKing'] === true,
   };
+}
+
+/** True for a text stored by a newer version of the game, which is not ours to replace. */
+function isFromNewerGame(text: string | null): boolean {
+  const version = parseFields(text)?.['version'];
+
+  return typeof version === 'number' && version > STORED_VERSION;
 }
 
 /** What is stored, or null if there is nothing or storage is blocked. */
@@ -98,27 +112,48 @@ function readProgress(storage: StorageSource): Progress | null {
   }
 }
 
+/** Stores the progress. False if the browser or a newer record does not allow it. */
+function writeProgress(storage: StorageSource, progress: Progress): boolean {
+  try {
+    const replaced = storage().getItem(PROGRESS_STORAGE_KEY);
+    if (isFromNewerGame(replaced)) {
+      return false;
+    }
+
+    storage().setItem(PROGRESS_STORAGE_KEY, serialiseProgress(progress, replaced));
+    return true;
+  } catch {
+    // Blocked or full.
+    return false;
+  }
+}
+
 /**
- * The stored progress over what the page knows: stored bones replace the page's,
- * while a beaten King stays beaten whoever says so. A remembered fastest win
- * says so too, for players who won before bones were kept.
+ * The progress as it stands: what is stored, plus the bones this page could not
+ * store; or what the page knows, if nothing can be read. A beaten King stays
+ * beaten whoever says so. A remembered fastest win says so too, for players who
+ * won before bones were kept.
  */
-function currentProgress(storage: StorageSource, known: Progress): Progress {
+function currentProgress(
+  storage: StorageSource,
+  known: Pick<ProgressRecord, 'progress' | 'unsavedBones'>,
+): Progress {
   const stored = readProgress(storage);
   const hasRememberedWin = loadBestScores(storage).fastestWinSeconds !== null;
 
   return {
-    bones: stored?.bones ?? known.bones,
-    hasBeatenKing: known.hasBeatenKing || stored?.hasBeatenKing === true || hasRememberedWin,
+    bones: stored ? stored.bones + known.unsavedBones : known.progress.bones,
+    hasBeatenKing:
+      known.progress.hasBeatenKing || stored?.hasBeatenKing === true || hasRememberedWin,
   };
 }
 
 /** The remembered progress. Called by src/main.ts as it starts. */
 export function loadProgress(storage: StorageSource): ProgressRecord {
   return {
-    progress: currentProgress(storage, NO_PROGRESS),
+    progress: currentProgress(storage, { progress: NO_PROGRESS, unsavedBones: 0 }),
     gathered: 0,
-    isStored: true,
+    unsavedBones: 0,
   };
 }
 
@@ -127,22 +162,20 @@ export function loadProgress(storage: StorageSource): ProgressRecord {
  * when a run that gives bones ends.
  *
  * Storage is read again just before it is written, so that what another open tab
- * has saved since is added to and not overwritten.
+ * has saved since is added to and not overwritten. Bones that cannot be stored
+ * are still held until the page is closed.
  */
 export function recordRunBones(
   storage: StorageSource,
   known: ProgressRecord,
   run: FinishedRunBones,
 ): ProgressRecord {
-  const before = known.isStored ? currentProgress(storage, known.progress) : known.progress;
+  const before = currentProgress(storage, known);
   const update = addFinishedRun(before, run);
+  const isStored = writeProgress(storage, update.progress);
 
-  try {
-    storage().setItem(PROGRESS_STORAGE_KEY, serialiseProgress(update.progress));
-  } catch {
-    // Blocked or full: the bones are still held until the page is closed.
-    return { ...update, isStored: false };
-  }
-
-  return { ...update, isStored: true };
+  return {
+    ...update,
+    unsavedBones: isStored ? 0 : known.unsavedBones + update.progress.bones - before.bones,
+  };
 }

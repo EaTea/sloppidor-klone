@@ -64,6 +64,13 @@ describe('bone flights', () => {
     expect(after(reached, death('brute', 'demonScattered')).boneFlights).toEqual([]);
   });
 
+  it('sends none in a run whose bones are not kept', () => {
+    const effects = createEffects(createSeededRandom(1), false);
+    updateEffects(effects, [death('brute')], TICK_SECONDS);
+
+    expect(effects.boneFlights).toEqual([]);
+  });
+
   it('keeps only the newest at the cap', () => {
     const effects = after(...Array.from({ length: 30 }, () => death('grunt')));
     expect(effects.boneFlights).toHaveLength(MAX_BONE_FLIGHTS);

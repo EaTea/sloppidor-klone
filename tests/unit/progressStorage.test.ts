@@ -95,6 +95,56 @@ describe('the stored progress', () => {
     expect(update.progress.bones).toBe(140);
   });
 
+  it('adds bones it could not store to what another tab has stored since', () => {
+    const storage = memoryStorage();
+    const blocked: ChoiceStorage = { getItem: storage.getItem, setItem: refuse };
+    const failed = recordRunBones(() => blocked, loadProgress(() => storage), LOST);
+    recordRunBones(() => storage, loadProgress(() => storage), { bones: 900, outcome: 'won' });
+
+    const update = recordRunBones(() => storage, failed, { bones: 10, outcome: 'fell' });
+
+    expect(update).toMatchObject({
+      progress: { bones: 950, hasBeatenKing: true },
+      unsavedBones: 0,
+    });
+    // Once stored they are not added again.
+    expect(recordRunBones(() => storage, update, LOST).progress.bones).toBe(990);
+  });
+
+  it('keeps fields that a later version of the game may add', () => {
+    const items = new Map([
+      [PROGRESS_STORAGE_KEY, '{"version":1,"bones":10,"hasBeatenKing":true,"unlocked":["x"]}'],
+    ]);
+    const storage = memoryStorage(items);
+
+    recordRunBones(() => storage, loadProgress(() => storage), LOST);
+
+    expect(JSON.parse(items.get(PROGRESS_STORAGE_KEY)!)).toEqual({
+      version: 1,
+      bones: 50,
+      hasBeatenKing: true,
+      unlocked: ['x'],
+    });
+  });
+
+  it('never writes over what a newer version stored, but still counts', () => {
+    const newer = '{"version":2,"bones":500,"unlocked":["x"]}';
+    const items = new Map([[PROGRESS_STORAGE_KEY, newer]]);
+    const storage = memoryStorage(items);
+
+    const first = recordRunBones(() => storage, loadProgress(() => storage), LOST);
+    const second = recordRunBones(() => storage, first, LOST);
+
+    expect(items.get(PROGRESS_STORAGE_KEY)).toBe(newer);
+    expect(second.progress.bones).toBe(80);
+  });
+
+  it('remembers a win of this visit when storage is blocked', () => {
+    const won = recordRunBones(refuse, loadProgress(refuse), { bones: 2990, outcome: 'won' });
+
+    expect(recordRunBones(refuse, won, LOST).progress).toEqual({ bones: 3030, hasBeatenKing: true });
+  });
+
   it('goes by what is stored when another tab has less, never the larger', () => {
     const storage = memoryStorage();
     const known = recordRunBones(() => storage, loadProgress(() => storage), LOST);
