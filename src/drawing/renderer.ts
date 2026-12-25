@@ -1,6 +1,7 @@
 /** Puts one frame of the game on the canvas. */
 import type { GameState } from '../rules/game';
 import { drawArcs, drawBlasts, drawFalls, drawSplits } from './blasts';
+import { drawBoneFlights } from './boneFlights';
 import { computeCanvasSize } from './canvasSize';
 import { drawCorridor, SCROLL_SPEED } from './corridor';
 import { drawDemon } from './demons';
@@ -61,10 +62,11 @@ export function createRenderer(
    * Draws back to front: corridor, then on the floor burning ground, bursts and
    * the lanes of enemy shots and of a boss's next attack; demons and gates by
    * distance; splitters breaking apart and bosses falling, shots, the hero
-   * nearest the eye and the marks of hits, kills and gates, then enemy shots
-   * over all of those so that no effect ever hides one, and last the notes and
-   * the frame of a hurt, which do not shake. A frozen (paused) picture does not
-   * shake either, or it would jitter on the spot.
+   * nearest the eye, the marks of hits, kills and gates and the bones flying to
+   * the hero, then enemy shots over all of those so that no effect ever hides
+   * one, and last the notes and the frame of a hurt, which do not shake. A
+   * frozen (paused) picture does not shake either, or it would jitter on the
+   * spot.
    */
   return (state, effects, isFrozen) => {
     fitCanvas(canvas, context);
@@ -111,6 +113,7 @@ export function createRenderer(
     });
     drawTakes(context, view, effects.takes, calm);
     drawParticles(context, view, effects.particles, calm);
+    drawBoneFlights(context, view, effects.boneFlights, state.hero.x, calm);
     drawEnemyShots(context, view, state.enemyShots);
     context.translate(-shake.x, -shake.y);
     drawNotes(context, view, effects.notes, calm);

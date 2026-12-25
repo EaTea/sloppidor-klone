@@ -129,15 +129,17 @@ storage the game still plays, and remembers them only until the page is closed.
 
 Demons give bones: a grunt or runner 1; a brute, shield bearer, splitter or
 spitter 3; a summoner 5; a mid boss 30; the Ossuary King 300. Splitlings give
-none. The run's count shows under the wave. When a run ends, won or lost, its
-bones are saved, and the panel shows what it gathered and how many are saved. A
-run you leave unfinished gives none. They cannot be spent yet.
+none. The run's count shows under the wave, and little bones are seen flying to
+the hero from each demon that gives some (not if the system asks for less
+motion). When a run ends, won or lost, its bones are saved, and the panel shows
+what it gathered and how many are saved. A run you leave unfinished gives none.
+They cannot be spent yet.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such
 cap afterwards. A fastest win already remembered counts as having beaten him.
 
-Runs with `?weapon=`, `?boss=` or a `?seed=` give no bones and show none.
+Runs with `?weapon=`, `?boss=` or a `?seed=` save no bones and show no count.
 
 They are kept in local storage, apart from the best scores, under the key
 `ossuary-run:progress`. To clear them, delete that key as above (while a fastest

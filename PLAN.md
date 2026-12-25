@@ -211,7 +211,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - **Open PR: no change to how the game plays**
 - [x] Bones: what each demon is worth, and the count during a run
 - [x] Keeping them when a run ends, and showing the count and the total
-- [ ] Bones flying to the hero
+- [x] Bones flying to the hero
 - **Open PR: bones are earned and kept, with nothing to buy yet**
 - [ ] Unlock screen, opened by the first win. Until then the game over panel says
       that beating the King opens it, which would have promised too much before

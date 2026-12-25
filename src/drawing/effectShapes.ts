@@ -73,6 +73,23 @@ export interface Take {
   secondsLeft: number;
 }
 
+/**
+ * A bone on its way from where a demon died to the hero, drawn by
+ * boneFlights.ts. Decoration only: the rules counted it when the demon died.
+ */
+export interface BoneFlight {
+  /** Where the demon died. The other end is wherever the hero is drawn. */
+  x: number;
+  distance: number;
+  /** Counts down to 0, when it has arrived. */
+  secondsLeft: number;
+  /**
+   * How far its path bows to one side, as a fraction of the corridor's half
+   * width, negative for the left. It also sets how the bone turns.
+   */
+  bow: number;
+}
+
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
@@ -94,6 +111,7 @@ export interface Effects {
   pops: Pop[];
   pulses: GatePulse[];
   takes: Take[];
+  boneFlights: BoneFlight[];
   random: RandomSource;
 }
 
@@ -114,6 +132,7 @@ export function createEffects(random: RandomSource): Effects {
     pops: [],
     pulses: [],
     takes: [],
+    boneFlights: [],
     random,
   };
 }

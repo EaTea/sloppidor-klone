@@ -15,6 +15,7 @@ export { createEffects } from './effectShapes';
 export type {
   Arc,
   Blast,
+  BoneFlight,
   Effects,
   Fall,
   GatePulse,
@@ -74,6 +75,48 @@ export const MAX_ARCS = 40;
 /** How long a splitter is seen coming apart, and the most such marks. */
 export const SPLIT_SECONDS = 0.4;
 export const MAX_SPLITS = 6;
+
+/**
+ * How long a bone takes to reach the hero, and the longest it may wait before
+ * setting off, so that several from one demon string out. A little over half a
+ * second in all.
+ */
+export const BONE_TRAVEL_SECONDS = 0.45;
+export const BONE_DELAY_SECONDS = 0.12;
+/** The furthest a bone's path bows to either side: see `BoneFlight.bow`. */
+const BONE_BOW = 0.3;
+/** Late waves kill many demons a second, and a boss alone sends ten. */
+export const MAX_BONE_FLIGHTS = 24;
+
+/**
+ * How many bones are seen for a demon's worth: a hint of it rather than a count,
+ * which the number under the wave already gives.
+ */
+function bonesSeenFor({ bones, boss }: (typeof DEMONS)[keyof typeof DEMONS]): number {
+  if (bones === 0) {
+    return 0;
+  }
+  if (boss) {
+    return 10;
+  }
+  return bones >= 3 ? 3 : 1;
+}
+
+/** Sends a dead demon's bones on their way to the hero, newest kept at the cap. */
+function sendBones(effects: Effects, event: Extract<GameEvent, { type: 'demonKilled' }>): void {
+  const { boneFlights, random } = effects;
+  const count = bonesSeenFor(DEMONS[event.kind]);
+
+  for (let made = 0; made < count; made += 1) {
+    boneFlights.push({
+      x: event.x,
+      distance: event.distance,
+      secondsLeft: BONE_TRAVEL_SECONDS + between(random, 0, BONE_DELAY_SECONDS),
+      bow: between(random, -BONE_BOW, BONE_BOW),
+    });
+  }
+  boneFlights.splice(0, Math.max(0, boneFlights.length - MAX_BONE_FLIGHTS));
+}
 
 /** The big burst of a boss dying: a great many bits, a shake and a ring. */
 function fallOf(effects: Effects, at: { x: number; distance: number }): void {
@@ -166,7 +209,15 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   }
   effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
 
-  const marks = [effects.blasts, effects.arcs, effects.splits, effects.pops, effects.pulses, effects.takes];
+  const marks = [
+    effects.blasts,
+    effects.arcs,
+    effects.splits,
+    effects.pops,
+    effects.pulses,
+    effects.takes,
+    effects.boneFlights,
+  ];
   for (const mark of marks.flat()) {
     mark.secondsLeft -= secondsPassed;
   }
@@ -176,6 +227,7 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   effects.pops = effects.pops.filter((pop) => pop.secondsLeft > 0);
   effects.pulses = effects.pulses.filter((pulse) => pulse.secondsLeft > 0);
   effects.takes = effects.takes.filter((take) => take.secondsLeft > 0);
+  effects.boneFlights = effects.boneFlights.filter((flight) => flight.secondsLeft > 0);
 }
 
 /**
@@ -243,6 +295,7 @@ export function updateEffects(
         } else {
           killOf(effects, event);
         }
+        sendBones(effects, event);
         break;
       case 'enemyShotFired':
         spray(event, 5, 'spark', VENOM);
