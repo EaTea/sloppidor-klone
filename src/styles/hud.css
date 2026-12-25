@@ -52,8 +52,10 @@
   background: linear-gradient(#fff6e4 0 55%, #d9c3a2 55%);
 }
 
+/* Three lines, kept small and close so that the top row hardly grows. */
 .counts {
-  line-height: 1.25;
+  font-size: 1rem;
+  line-height: 1.1;
   text-align: center;
   white-space: nowrap;
 }

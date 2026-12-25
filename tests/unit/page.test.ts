@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toHudText } from '../../src/hud';
+import { findHudElements, toHudText, writeHud } from '../../src/hud';
 import { createGame } from '../../src/rules/game';
 import { chooseSeed, parseSeed } from '../../src/seed';
 
@@ -36,5 +36,39 @@ describe('toHudText', () => {
     state.kills = 12;
     state.waveNumber = 4;
     expect(toHudText(state)).toMatchObject({ kills: '12', wave: '4' });
+  });
+});
+
+describe('the bones in the display', () => {
+  /** A page of stand-ins with just what the display writes to, by id. */
+  function fakePage() {
+    const elements = new Map<string, { textContent: string; hidden: boolean }>();
+    const getElementById = (id: string) => {
+      const element = elements.get(id) ?? {
+        textContent: '',
+        hidden: false,
+        style: { width: '' },
+        getAttribute: () => null,
+        setAttribute: () => {},
+      };
+      elements.set(id, element);
+      return element;
+    };
+
+    return { elements, page: { getElementById } as unknown as Document };
+  }
+
+  it('counts the run\'s bones, and hides them for a run that gives none', () => {
+    const { elements, page } = fakePage();
+    const hud = findHudElements(page);
+    const state = createGame(1);
+    state.bones = 37;
+
+    writeHud(hud, toHudText(state));
+    expect(elements.get('bones')?.textContent).toBe('37');
+    expect(elements.get('bones-line')?.hidden).toBe(false);
+
+    writeHud(hud, toHudText(state, false));
+    expect(elements.get('bones-line')?.hidden).toBe(true);
   });
 });

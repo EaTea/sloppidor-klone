@@ -133,3 +133,44 @@ describe('toPanelText and best scores', () => {
     );
   });
 });
+
+describe('toPanelText and bones', () => {
+  const lost = { ...START, outcome: 'fell' as const };
+
+  /** What the page knows after a run that gathered and saved these. */
+  function record(bones: number, gathered = 0, hasBeatenKing = false) {
+    return { progress: { bones, hasBeatenKing }, gathered };
+  }
+
+  /** The line about bones on a screen. */
+  function lineOn(screen: Screen, savings: ReturnType<typeof record> | null) {
+    return toPanelText(screen, lost, null, savings)?.bones;
+  }
+
+  it('shows the total on the title, if there is any', () => {
+    expect(lineOn('title', record(1204))).toBe('1,204 bones saved.');
+    expect(lineOn('title', record(1))).toBe('1 bone saved.');
+    expect(lineOn('title', record(0))).toBe('');
+  });
+
+  it('shows what a run gathered and the total, won or lost', () => {
+    expect(lineOn('over', record(1204, 512))).toBe('512 bones gathered, 1,204 saved.');
+    expect(lineOn('over', record(1, 1))).toBe('1 bone gathered, 1 saved.');
+    expect(toPanelText('over', { ...lost, outcome: 'won' }, null, record(1204, 512))?.bones).toBe(
+      '512 bones gathered, 1,204 saved.',
+    );
+  });
+
+  it('says why no more is saved at the cap, until the King has been beaten', () => {
+    expect(lineOn('over', record(3000, 512))).toBe(
+      '512 bones gathered. 3,000 saved, the most you can keep until the King falls.',
+    );
+    expect(lineOn('over', record(3000, 512, true))).toBe('512 bones gathered, 3,000 saved.');
+  });
+
+  it('says nothing while paused, or when runs give no bones', () => {
+    expect(lineOn('paused', record(1204))).toBe('');
+    expect(lineOn('title', null)).toBe('');
+    expect(lineOn('over', null)).toBe('');
+  });
+});

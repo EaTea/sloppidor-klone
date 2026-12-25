@@ -157,7 +157,10 @@ before the next run. "Run again" is always there too.
   summoners 5; a mid boss 30; the King 300. Splitlings give none.
 - They are kept whether the run is won or lost, so no finished run is wasted. A
   run left unfinished gives none, as with best scores, nor does one started with
-  `?weapon=` or `?boss=`.
+  `?weapon=` or `?boss=`, or with `?seed=`, since a good seed could be played over
+  and over.
+- Until the first win at most 3,000 are kept, or ten long losing runs could buy
+  most of the list at once. The first win adds all of its own on top.
 - Before the first win, the game over panel shows the bones saved and says that
   beating the King opens the unlocks. A fastest win already remembered counts as
   having beaten him.
@@ -207,10 +210,11 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       Second breath has to remember that it was used
 - **Open PR: no change to how the game plays**
 - [x] Bones: what each demon is worth, and the count during a run
-- [ ] Keeping them when a run ends, and showing the count and the total
+- [x] Keeping them when a run ends, and showing the count and the total
 - [ ] Bones flying to the hero
 - **Open PR: bones are earned and kept, with nothing to buy yet**
-- [ ] Unlock screen, opened by the first win
+- [ ] Unlock screen, opened by the first win. Until then the game over panel says
+      that beating the King opens it, which would have promised too much before
 - [ ] Lancer and Stormcaller, the first things to buy
 - **Open PR: a reason to beat the King**
 - [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared
@@ -243,11 +247,8 @@ they touch:
   both (50%) as with none (48%, give or take five points), so the extra bones would
   be free. They should be made harsher.
 - Hollow bones and Faint call make little difference either (48% and 54% won).
-- Bones saved up before the first win could buy most of the list at once: ten long
-  losing runs save about 15,000. Either cap what is saved until then, or accept it.
 - With different unlocks the same `?seed=` no longer gives two players the same
-  gates, and a good seed could be played over and over for bones. Proposed: seeded
-  runs give no bones.
+  gates. Proposed: seeded runs ignore unlocks, as they already give no bones.
 - Second breath does not help when the King reaches the hero. Proposed: it does
   help against his shots.
 

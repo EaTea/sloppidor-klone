@@ -1,5 +1,5 @@
 /**
- * The numbers shown over the game: health, kills and wave at the top, a boss's
+ * The numbers shown over the game: health, kills, wave and bones at the top, a boss's
  * name and health under them while one lives, and the weapon's name and stats at
  * the bottom. Plain HTML rather than canvas, so it stays
  * sharp, can be read by assistive technology and tested.
@@ -14,6 +14,7 @@ const ELEMENT_IDS = {
   health: 'health',
   kills: 'kills',
   wave: 'wave',
+  bones: 'bones',
   weapon: 'weapon-name',
   shotsLabel: 'shots-label',
   specialLabel: 'special-label',
@@ -29,17 +30,21 @@ type HudName = keyof typeof ELEMENT_IDS;
 const HUD_NAMES = Object.keys(ELEMENT_IDS) as HudName[];
 
 /**
- * The words that go into the page, how full the health bar is, and how much of a
- * boss's health is left in whole percent; null when there is no boss.
+ * The words that go into the page, how full the health bar is, how much of a
+ * boss's health is left in whole percent (null when there is no boss), and
+ * whether the count of bones is shown at all.
  */
 export type HudText = Record<HudName, string> & {
   healthBarWidth: string;
   bossPercent: number | null;
+  showsBones: boolean;
 };
 
 /** The page elements they are written into. */
 export type HudElements = Record<HudName, HTMLElement> & {
   healthBar: HTMLElement;
+  /** The count of bones with its word. */
+  bonesLine: HTMLElement;
   /** The boss's name and bar together, hidden while no boss lives. */
   boss: HTMLElement;
   bossTrack: HTMLElement;
@@ -62,14 +67,18 @@ export function findHudElements(page: Document): HudElements {
   return {
     ...Object.fromEntries(found),
     healthBar: findElement(page, 'health-bar'),
+    bonesLine: findElement(page, 'bones-line'),
     boss: findElement(page, 'boss'),
     bossTrack: findElement(page, 'boss-track'),
     bossBar: findElement(page, 'boss-bar'),
   } as HudElements;
 }
 
-/** Converts game values to what is shown. */
-export function toHudText(state: GameState): HudText {
+/**
+ * Converts game values to what is shown. `givesBones` is false for a run whose
+ * bones will not be kept (src/main.ts decides), and then none are counted.
+ */
+export function toHudText(state: GameState, givesBones = true): HudText {
   const { kind, stats } = state.weapon;
   const weapon = WEAPONS[kind];
   const boss = bossIn(state.demons);
@@ -80,6 +89,8 @@ export function toHudText(state: GameState): HudText {
     // The first wave is a second away when a run starts, but "Wave 0" reads oddly.
     kills: String(state.kills),
     wave: String(Math.max(1, state.waveNumber)),
+    bones: String(state.bones),
+    showsBones: givesBones,
     weapon: weapon.name,
     shotsLabel: weapon.shotsLabel,
     specialLabel: weapon.specialLabel,
@@ -105,6 +116,9 @@ export function writeHud(elements: HudElements, text: HudText): void {
   }
   if (elements.healthBar.style.width !== text.healthBarWidth) {
     elements.healthBar.style.width = text.healthBarWidth;
+  }
+  if (elements.bonesLine.hidden === text.showsBones) {
+    elements.bonesLine.hidden = !text.showsBones;
   }
   writeBossBar(elements, text.bossPercent);
 }
