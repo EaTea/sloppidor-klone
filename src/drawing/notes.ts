@@ -1,6 +1,7 @@
 /** The words that float up from the hero when a gate is taken (made by effects.ts). */
 import { BONE, INK } from './colours';
 import { BOSS_NAME_SECONDS, NOTE_SECONDS, type Note } from './effects';
+import { DISPLAY_FONT } from './fonts';
 import { project, type View } from './projection';
 
 /** Gap kept between a note and the sides of the screen, in CSS pixels. */
@@ -9,10 +10,10 @@ const EDGE_GAP = 6;
 /** The size of a note's words: a boss's name is much the larger. */
 function fontOf(view: View, note: Readonly<Note>): string {
   const size = note.isTitle
-    ? Math.max(30, view.halfWidth * 0.19)
-    : Math.max(24, view.halfWidth * 0.14);
+    ? Math.max(34, view.halfWidth * 0.22)
+    : Math.max(27, view.halfWidth * 0.16);
 
-  return `bold ${size}px Georgia, serif`;
+  return `700 ${size}px ${DISPLAY_FONT}`;
 }
 
 /**

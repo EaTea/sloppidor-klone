@@ -158,6 +158,20 @@ most of them in a heavy wave), `music.ts` writes the music and
                                             +--> soundPlayer --> speakers
     screen, wave --> music + musicScheduler +
 
+## Look
+
+The game's art is our own and drawn in code, but for the skull icon
+(`public/favicon.svg`, from which `apple-touch-icon.png` was rendered) and the
+ornament under the title (`src/ornament.svg`). The corridor is drawn by
+`src/drawing/corridor.ts`; `scenery.ts` decides what each stretch of it holds, by
+its number, so that it scrolls past unchanged. Asking the system for less motion
+also stops the torches flickering and takes away the embers.
+
+The letters are [Grenze](https://github.com/Omnibus-Type/Grenze) and
+[Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch), from the
+`@fontsource` packages, and are served with the game. Both are under the SIL Open
+Font License 1.1, whose text is published with them, from `public/licences/`.
+
 ## Smooth movement
 
 The game moves in 60 steps a second whatever the screen. So that movement is
@@ -272,6 +286,7 @@ src/sound/        sound effects and music, synthesised with Web Audio
 src/app/sound*    the mute button, M key and how the choice is remembered
 src/loop/         fixed 60-a-second steps from animation frames, and the part step left over
 src/drawing/      perspective view, canvas drawing, effects and smooth movement
+public/           icons and font licences, copied into the site as they are
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
 src/app/bestScores*  the best scores and how they are remembered

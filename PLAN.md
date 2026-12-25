@@ -117,7 +117,13 @@ in their milestone and get a pull request of their own.
 - **Open PR: a run with a middle, an end and a reason to replay**
 
 ### 4. Look and feel
-- [ ] Finished original art and effects
+- [x] Finished original art, first half: lettering, page and corridor. Our own
+      skull icon, self-hosted fonts, a corridor of slabs, ribs, niches
+      and torches. Learnt: on a software canvas one large shape made of many
+      slivers costs far more than the slivers filled one by one, and a
+      full-screen vignette was too dear, so near walls are shaded instead. Stone
+      courses on the walls hardly showed and cost too much, so they were left out
+- [ ] Finished original art, second half: characters, shots, gates and hit effects
 - [x] Sound and music, with a mute button. Synthesised in the browser, with
       limits on how much a heavy wave is heard. Levels were set from offline
       renders; nobody has listened to it yet, so the owner's ear decides

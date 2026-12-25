@@ -72,6 +72,7 @@ test('losing focus pauses', async ({ page }) => {
 test('the display fits a 360 px wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await startRun(page);
+  await page.evaluate(() => document.fonts.ready);
 
   const boxes = await page
     .locator('.life, .counts, #pause, #sound, .stats p')

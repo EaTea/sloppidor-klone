@@ -119,6 +119,8 @@ for (const [width, height] of [
     });
     await page.goto('./?seed=1');
     await expect(page.getByRole('dialog')).toContainText('Best: 12,345 kills.');
+    // Measured in the game's own letters, not the stand-ins shown before them.
+    await page.evaluate(() => document.fonts.ready);
 
     /** Nothing scrolls, leaves the screen, overlaps, or is too small. */
     const expectToFit = async (): Promise<void> => {

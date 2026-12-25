@@ -44,7 +44,9 @@ function fitCanvas(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D)
 export function createRenderer(
   canvas: HTMLCanvasElement,
 ): (state: GameState, effects: Effects, isFrozen: boolean) => void {
-  const context = canvas.getContext('2d');
+  // Opaque, since the corridor covers every pixel; the browser then has less
+  // blending to do.
+  const context = canvas.getContext('2d', { alpha: false });
   if (!context) {
     throw new Error('This browser cannot draw on a 2D canvas.');
   }
@@ -69,7 +71,7 @@ export function createRenderer(
     const shake = shakeOffset(effects, calm || isFrozen);
 
     context.translate(shake.x, shake.y);
-    drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED);
+    drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED, calm);
     drawBurningGround(context, view, state.shots, calm);
     drawBlasts(context, view, effects.blasts, calm);
     drawEnemyShotLanes(context, view, state.enemyShots);

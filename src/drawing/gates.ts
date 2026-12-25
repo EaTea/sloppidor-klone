@@ -8,6 +8,7 @@ import { gateAmount, isGateFull, type Gate, type GatePair } from '../rules/gates
 import { amountAtLevel } from '../rules/upgrades';
 import { WEAPONS } from '../rules/weapons';
 import { BONE, INK, TEAL, VIOLET } from './colours';
+import { TEXT_FONT } from './fonts';
 import { amountText, upgradeName } from './gateText';
 import { drawWeaponIcon } from './heldWeapons';
 import { project, type View } from './projection';
@@ -50,7 +51,8 @@ function write(
   height: number,
   size: number,
 ): void {
-  context.font = `bold ${panel.unit * size}px Georgia, serif`;
+  // Grenze runs small for its point size, so it is set a little larger.
+  context.font = `700 ${panel.unit * size * 1.15}px ${TEXT_FONT}`;
   context.fillText(words, panel.middle, panel.foot - panel.unit * height, panel.width * 0.94);
 }
 

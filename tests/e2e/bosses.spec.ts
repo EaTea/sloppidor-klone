@@ -28,6 +28,7 @@ for (const size of SIZES) {
     await page.clock.runFor(4_000);
     await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute('aria-valuenow', /^\d+$/);
+    await page.evaluate(() => document.fonts.ready);
 
     const [name, track, sound, pause] = await Promise.all(
       ['#boss-name', '#boss-track', '#sound', '#pause'].map(async (id) =>
