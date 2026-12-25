@@ -112,6 +112,19 @@ or `ossuaryKing` to the address, for example `?boss=bulwark&weapon=lance`. It
 comes after three seconds, with health to suit the start of a run; after a mid
 boss the final one still comes at five minutes. Other names are ignored.
 
+## Best scores
+
+The game remembers the most kills in one run and the fastest win, and shows them
+on the title, game over and win panels; a new one is marked "New". A run counts
+once it ends, won or lost, and not if you leave it. Runs that try something with
+`?weapon=` or `?boss=` do not count and show no scores; `?seed=` runs do.
+
+They are kept in this browser's local storage, under the key
+`ossuary-run:best-scores` (the loadout choice is under `ossuary-run:loadout`).
+To clear them, delete that key in the browser's developer tools (Application or
+Storage, then Local Storage), or clear the site's data. If the browser blocks
+storage the game still plays, and remembers them only until the page is closed.
+
 ## Controls
 
 A run starts from the title panel. A panel's button has the focus, so Enter or
@@ -230,6 +243,7 @@ src/loop/         fixed 60-a-second steps from animation frames
 src/drawing/      perspective view, canvas drawing and effects
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
+src/app/bestScores*  the best scores and how they are remembered
 src/seed.ts       reads the seed from the page address
 src/weaponChoice.ts  reads the weapon from the page address
 src/bossChoice.ts  reads a boss to try from the page address

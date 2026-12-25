@@ -92,3 +92,44 @@ describe('toPanelText after a run', () => {
     expect(toPanelText('over', { ...run, outcome: 'fell' })?.title).toBe('You fell');
   });
 });
+
+describe('toPanelText and best scores', () => {
+  const run = { ...START, kills: 1204, outcome: 'won' as const, elapsedSeconds: 312.4 };
+  const record = {
+    bests: { mostKills: 1204, fastestWinSeconds: 312 },
+    newMostKills: false,
+    newFastestWin: false,
+  };
+
+  it.each(['title', 'over'] as const)('shows the bests to beat on the %s panel', (screen) => {
+    expect(toPanelText(screen, run, record)?.best).toBe('Best: 1,204 kills. Fastest win: 5:12.');
+  });
+
+  it('marks a new best in words', () => {
+    const news = { ...record, newMostKills: true, newFastestWin: true };
+
+    expect(toPanelText('over', run, news)?.best).toBe(
+      'New best: 1,204 kills. New fastest win: 5:12.',
+    );
+  });
+
+  it('leaves out a time while no run has been won', () => {
+    const bests = { mostKills: 1, fastestWinSeconds: null };
+
+    expect(toPanelText('over', run, { ...record, bests })?.best).toBe('Best: 1 kill.');
+  });
+
+  it('says nothing with no bests, when runs do not count, or while paused', () => {
+    const bests = { mostKills: null, fastestWinSeconds: null };
+
+    expect(toPanelText('title', run, { ...record, bests })?.best).toBe('');
+    expect(toPanelText('over', run, null)?.best).toBe('');
+    expect(toPanelText('paused', run, record)?.best).toBe('');
+  });
+
+  it('writes a large count the same way in the message as in the best line', () => {
+    expect(toPanelText('over', { ...run, outcome: 'fell' }, record)?.message).toBe(
+      'You killed 1,204 demons and reached wave 1.',
+    );
+  });
+});

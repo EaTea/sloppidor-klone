@@ -111,7 +111,7 @@ in their milestone and get a pull request of their own.
       again as taking them, which the checks missed because they compared how long
       runs last. A run's special now carries over to a new weapon, the kept fire
       flask is tamer and the chain bolt stronger, and the checks compare wins
-- [ ] Saved high score, with its stored format kept separate from game state
+- [x] Saved high score, with its stored format kept separate from game state
 - **Open PR: a run with a middle, an end and a reason to replay**
 
 ### 4. Look and feel

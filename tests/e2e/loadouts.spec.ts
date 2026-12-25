@@ -1,18 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startRun } from './helpers';
+import { playToGameOver, startRun } from './helpers';
 
 /** The radio button of a loadout, whose name starts with the loadout's. */
 function choice(page: Page, name: string) {
   return page.getByRole('radio', { name: new RegExp(`^${name}`) });
-}
-
-/** Lets an idle run, on the page's hand-run clock, come to its end. */
-async function playToGameOver(page: Page): Promise<void> {
-  const over = page.getByRole('dialog', { name: 'You fell' });
-  await expect(async () => {
-    await page.clock.runFor(10_000);
-    await expect(over).toBeVisible({ timeout: 100 });
-  }).toPass({ timeout: 60_000, intervals: [0] });
 }
 
 test('a loadout is chosen by keyboard, started and remembered', async ({ page, isMobile }) => {
@@ -119,7 +110,15 @@ for (const [width, height] of [
     test.skip(!isMobile, 'phone sizes');
     await page.setViewportSize({ width, height });
     await page.clock.install();
+    // The longest line of best scores likely, so that it has to fit as well.
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'ossuary-run:best-scores',
+        '{"version":1,"mostKills":12345,"fastestWinSeconds":3599}',
+      );
+    });
     await page.goto('./?seed=1');
+    await expect(page.getByRole('dialog')).toContainText('Best: 12,345 kills.');
 
     /** Nothing scrolls, leaves the screen, overlaps, or is too small. */
     const expectToFit = async (): Promise<void> => {

@@ -11,6 +11,7 @@ const ELEMENT_IDS = {
   panel: 'panel',
   title: 'panel-title',
   message: 'panel-message',
+  best: 'panel-best',
   button: 'panel-button',
   loadouts: 'loadouts',
   loadoutCards: 'loadout-cards',
@@ -57,6 +58,8 @@ export function showScreen(
 
   elements.title.textContent = text.title;
   elements.message.textContent = text.message;
+  elements.best.textContent = text.best;
+  elements.best.hidden = text.best === '';
   elements.button.textContent = text.button;
   elements.loadouts.hidden = !text.offersLoadouts || weaponNote !== null;
   elements.weaponNote.hidden = !text.offersLoadouts || weaponNote === null;

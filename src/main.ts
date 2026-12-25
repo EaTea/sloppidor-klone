@@ -11,8 +11,11 @@
  *                      |              panel      drawing
  *                      +---------------------------->
  *
- * The rules only run while the flow says `playing`.
+ * The rules only run while the flow says `playing`. When a run ends, it is also
+ * counted towards the best scores, which the panel then shows.
  */
+import type { BestScoresUpdate } from './app/bestScores';
+import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
 import { transition, type FlowAction, type Screen } from './app/flow';
 import { listenForFlow } from './app/flowListeners';
 import { createLoadoutPicker } from './app/loadoutPicker';
@@ -55,6 +58,14 @@ const tryBoss = parseBoss(window.location.search) ?? undefined;
 // A function, because a browser that blocks storage may throw on this access.
 const storage = () => window.localStorage;
 let chosenLoadout = loadLoadoutChoice(storage);
+/** A run that tries something from the address is no measure of the game. */
+const runsCount = tryWeapon === null && tryBoss === undefined;
+/** The best scores, and what the last run changed in them. */
+let record: BestScoresUpdate = {
+  bests: loadBestScores(storage),
+  newMostKills: false,
+  newFastestWin: false,
+};
 
 /** A new game and no leftover effects: everything that belongs to one run. */
 function createRun() {
@@ -75,7 +86,8 @@ let run = createRun();
 
 /** Shows the panel that goes with the present screen, or none. */
 function showPresentScreen(): void {
-  showScreen(panel, screen, toPanelText(screen, run.game), weaponNote);
+  const text = toPanelText(screen, run.game, runsCount ? record : null);
+  showScreen(panel, screen, text, weaponNote);
 }
 
 /** Applies something the player or the game did to the app's flow. */
@@ -120,6 +132,15 @@ startFrameLoop(
       updateEffects(run.effects, events, TICK_SECONDS);
       shotsFired += events.filter((event) => event.type === 'shotFired').length;
       if (events.some((event) => event.type === 'runEnded')) {
+        const { kills, elapsedSeconds, outcome } = run.game;
+        // Only here: a run left unfinished is never counted.
+        if (runsCount && outcome) {
+          record = recordFinishedRun(storage, record.bests, {
+            kills,
+            seconds: elapsedSeconds,
+            outcome,
+          });
+        }
         dispatch('runEnded');
       }
     } else if (screen === 'over') {
