@@ -18,6 +18,7 @@
  */
 import type { GameEvent } from './events';
 import type { RandomSource } from './random';
+import type { RunSetup } from './runSetup';
 import {
   amountAtLevel,
   canBeCursed,
@@ -31,7 +32,7 @@ import {
   type UpgradableRun,
   type UpgradeKind,
 } from './upgrades';
-import { WEAPONS, type WeaponKind } from './weapons';
+import type { WeaponKind } from './weapons';
 import { FAR_DISTANCE } from './world';
 
 export const FIRST_GATE_SECONDS = 7;
@@ -121,6 +122,8 @@ export interface OfferHistory {
 /** The parts of a run that new gates depend on. A `GameState` has them. */
 export interface GatedRun extends UpgradableRun {
   offered: OfferHistory;
+  /** Where the weapons of weapon gates come from. */
+  setup: Readonly<Pick<RunSetup, 'weaponPool'>>;
 }
 
 /**
@@ -199,10 +202,17 @@ function upgradeGate(kind: UpgradeKind, isCursed = false): UpgradeGate {
   return { kind, level: 0, hits: 0, isCursed };
 }
 
-/** A gate offering some weapon other than the one held. */
+/** The weapons of the run's pool that a gate could offer: all but the one held. */
+function otherWeapons(run: Readonly<GatedRun>): WeaponKind[] {
+  return run.setup.weaponPool.filter((kind) => kind !== run.weapon.kind);
+}
+
+/**
+ * A gate offering some weapon of the run's pool other than the one held. Only to
+ * be made if `mayOfferWeapon` says there is one.
+ */
 function weaponGate(run: Readonly<GatedRun>, random: RandomSource): WeaponGate {
-  const others = (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => kind !== run.weapon.kind);
-  const weapon = pick(others, random);
+  const weapon = pick(otherWeapons(run), random);
 
   return {
     kind: 'weapon',
@@ -225,11 +235,18 @@ function usefulKind(run: Readonly<GatedRun>, random: RandomSource): UpgradeKind 
   );
 }
 
-/** True if this pair may offer another weapon, before chance has its say. */
+/**
+ * True if this pair may offer another weapon, before chance has its say. False if
+ * the pool has no other, so that no random number is drawn for it.
+ */
 function mayOfferWeapon(pairNumber: number, run: Readonly<GatedRun>): boolean {
   const { latestWeaponPair } = run.offered;
 
-  return pairNumber >= FIRST_WEAPON_PAIR && latestWeaponPair !== pairNumber - 1;
+  return (
+    pairNumber >= FIRST_WEAPON_PAIR &&
+    latestWeaponPair !== pairNumber - 1 &&
+    otherWeapons(run).length > 0
+  );
 }
 
 /** True if this pair may offer the held weapon's special: until the run has one. */

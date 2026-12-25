@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMONS, type Demon, type DemonKind, type DemonType } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
+import { STANDARD_DEMON_TRAITS } from '../../src/rules/demons/shared';
 import type { Shot } from '../../src/rules/weapons';
 import { TICK_SECONDS } from '../../src/rules/world';
 
@@ -96,6 +97,7 @@ describe('walking', () => {
         elapsedSeconds: TICK_SECONDS,
         secondsPassed: TICK_SECONDS,
         heroX: state.hero.x,
+        traits: STANDARD_DEMON_TRAITS,
         random: state.bossRandom,
       },
     ]);
