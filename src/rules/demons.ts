@@ -62,7 +62,8 @@ export function moveDemons(
     const type = DEMONS[demon.kind];
 
     type.walk(demon, moment);
-    if (demon.health > 0 && type.act) {
+    // One that is at the hero's line is about to be removed, and too late to act.
+    if (demon.health > 0 && demon.distance > 0 && type.act) {
       const action = type.act(demon, moment);
       added.demons.push(...(action.demons ?? []));
       added.shots.push(...(action.shots ?? []));
@@ -87,7 +88,10 @@ export function removeFinishedDemons(
     const type = DEMONS[demon.kind];
 
     if (demon.health <= 0) {
-      born.push(...(type.spawnsOnDeath?.(demon) ?? []));
+      // Killed as it arrived, it leaves nothing, or that would do its harm for it.
+      if (demon.distance > 0) {
+        born.push(...(type.spawnsOnDeath?.(demon) ?? []));
+      }
       return false;
     }
     if (demon.distance > 0) {

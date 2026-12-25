@@ -128,6 +128,32 @@ describe('taking a hit', () => {
   });
 });
 
+describe('every way of being hit', () => {
+  it('asks the demon how much gets through', () => {
+    lend('grunt', { takeHit: () => 0 });
+
+    // Between them these strike, pierce, jump, burst and leave burning ground.
+    for (const weapon of ['lance', 'chainBolt', 'fireFlask'] as const) {
+      const state = createGame(1, weapon);
+      state.nextWaveSeconds = state.nextGateSeconds = Infinity;
+      state.weapon.specials.push(weapon);
+      const demons = [6, 7, 8].map((distance) => addDemon(state, 'grunt', distance));
+      const hitIds = new Set<number>();
+
+      for (let steps = 0; steps < 50; steps += 1) {
+        for (const event of step(state)) {
+          if (event.type === 'demonHit') {
+            hitIds.add(event.demonId);
+          }
+        }
+      }
+
+      expect(hitIds.size).toBe(3);
+      expect(demons.map((demon) => demon.health)).toEqual([12, 12, 12]);
+    }
+  });
+});
+
 describe('resisting a knockback', () => {
   /** How far a brute is from the hero after one knocking shot from a scattergun. */
   function distanceAfterKnock(pushResistance?: number): number {
@@ -195,6 +221,22 @@ describe('acting', () => {
     expect(fired.distance).toBe(20);
   });
 
+  it('comes after walking, and never at the hero’s line', () => {
+    const seen: number[] = [];
+    lend('grunt', {
+      act: (demon) => {
+        seen.push(demon.distance);
+        return {};
+      },
+    });
+    const state = emptyRun();
+    addDemon(state, 'grunt', 10);
+    addDemon(state, 'grunt', 0.01);
+    step(state);
+
+    expect(seen).toEqual([10 - DEMONS.grunt.speed * TICK_SECONDS]);
+  });
+
   it('is not asked of a dead demon', () => {
     let asked = 0;
     lend('grunt', {
@@ -245,5 +287,31 @@ describe('leaving demons behind', () => {
     expect(events.map((event) => event.type)).toEqual(['demonReachedHero']);
     expect(state.demons).toEqual([]);
     expect(state.kills).toBe(0);
+  });
+
+  it('does not happen when the parent is killed just as it arrives', () => {
+    lend('brute', { spawnsOnDeath: splitInTwo });
+    const state = emptyRun();
+    addDemon(state, 'brute', 0.01).health = 1;
+    addShot(state, { distance: 0.1 });
+    step(state);
+
+    expect(state.kills).toBe(1);
+    expect(state.demons).toEqual([]);
+    expect(state.hero.health).toBe(100);
+  });
+
+  it('happens for every parent killed in a step, inside the walls', () => {
+    lend('brute', { spawnsOnDeath: splitInTwo });
+    const state = emptyRun();
+    addDemon(state, 'brute', 1, 0.85).health = 1;
+    addDemon(state, 'brute', 1, -0.85).health = 1;
+    addShot(state, { x: 0.85 });
+    addShot(state, { x: -0.85 });
+    step(state);
+
+    expect(state.kills).toBe(2);
+    expect(state.demons.map((demon) => demon.id)).toEqual([3, 4, 5, 6]);
+    expect(Math.max(...state.demons.map((demon) => Math.abs(demon.x)))).toBe(0.88);
   });
 });

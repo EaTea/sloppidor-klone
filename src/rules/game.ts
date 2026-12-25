@@ -29,7 +29,7 @@ import { createSeededRandom, type RandomSource } from './random';
 import type { Arsenal } from './upgrades';
 import { createWave, FIRST_WAVE_SECONDS, SECONDS_BETWEEN_WAVES, type Spawn } from './waves';
 import { behaviourOf, createVolley, WEAPONS, type Shot, type WeaponKind } from './weapons';
-import { FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
+import { DEMON_MAX_X, FAR_DISTANCE, HERO_MAX_SPEED, HERO_MAX_X, clamp } from './world';
 
 export type { GameEvent };
 
@@ -189,10 +189,11 @@ function startDueGates(state: GameState): void {
 
 /**
  * Puts a demon in the corridor under the next id. Every demon enters here,
- * whether a wave sent it or another demon made it.
+ * whether a wave sent it or another demon made it, and is kept off the walls.
  */
 function addDemon(state: GameState, newDemon: Readonly<NewDemon>): void {
-  const { kind, x, distance, health, phase } = newDemon;
+  const { kind, distance, health, phase } = newDemon;
+  const x = clamp(newDemon.x, -DEMON_MAX_X, DEMON_MAX_X);
 
   state.demons.push({
     id: state.nextDemonId,

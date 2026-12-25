@@ -88,12 +88,14 @@ export interface DemonType {
   pushResistance?: number;
   /**
    * What the demon adds to the corridor in a step, such as a shot or a helper.
-   * Asked every step it is alive, after it has walked, by demons.ts.
+   * Asked by demons.ts every step it is alive and has not reached the hero,
+   * after it has walked. What it adds stays, even if it is killed in that step.
    */
   act?: (demon: Demon, moment: Readonly<DemonMoment>) => DemonAction;
   /**
    * The demons left behind when this one is killed. Asked once, as it is removed
-   * from the corridor dead; not when it reaches the hero.
+   * from the corridor dead; not when it reaches the hero, nor if it is killed
+   * just as it does.
    */
   spawnsOnDeath?: (demon: Readonly<Demon>) => NewDemon[];
 }

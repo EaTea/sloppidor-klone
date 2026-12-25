@@ -81,6 +81,24 @@ describe('enemy shots', () => {
     expect(state.enemyShots).toEqual([]);
   });
 
+  it('can be dodged at the last moment', () => {
+    const state = emptyRun();
+    // Just inside its reach, so one step sideways is enough to clear it.
+    addEnemyShot(state, { x: -(0.05 + HERO_HALF_WIDTH - 0.001) });
+
+    expect(advanceGame(state, { targetX: 0.9 }, TICK_SECONDS)).toEqual([]);
+    expect(state.hero.health).toBe(100);
+  });
+
+  it('hit however long the step is', () => {
+    const state = emptyRun();
+    addEnemyShot(state, { distance: 0.5 });
+
+    expect(advanceGame(state, { targetX: 0 }, 1)).toEqual([
+      { type: 'enemyShotHitHero', x: 0, hurt: 10 },
+    ]);
+  });
+
   it('are softened by the loadout, rounded to whole health', () => {
     const state = emptyRun();
     state.modifiers = { ...state.modifiers, hurtFactor: 0.75 };

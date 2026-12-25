@@ -22,6 +22,9 @@ export const FAR_DISTANCE = 40;
 /** The hero cannot go further than this from the middle, so never clips a wall. */
 export const HERO_MAX_X = 0.9;
 
+/** Demons appear no nearer the walls than this, whatever brings them. */
+export const DEMON_MAX_X = 0.88;
+
 /** The fastest the hero slides sideways, in world units a second. */
 export const HERO_MAX_SPEED = 3.6;
 
