@@ -3,7 +3,7 @@
  * where there is one, see demonSprites.ts) and its health bar. Demons are seen
  * from the front, pale all over for a moment when hit. The looks of the first
  * three kinds are in hoodedDemons.ts, the other small ones in specialDemons.ts
- * and the bosses in bossLooks.ts. Each kind has an outline of its own as well as
+ * (the splitter's family in slimeDemons.ts) and the bosses in bossLooks.ts. Each kind has an outline of its own as well as
  * a colour, so it can be told far off and without seeing colour.
  */
 import { DEMONS, type Demon, type DemonKind } from '../rules/demons';

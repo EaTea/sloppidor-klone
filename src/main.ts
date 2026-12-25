@@ -30,14 +30,14 @@ import { toPanelText } from './app/panelText';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
 import { parseBoss } from './bossChoice';
-import { createEffects, updateEffects } from './drawing/effects';
+import { createEffects } from './drawing/effects';
+import { stepEffects } from './drawing/effectsStep';
 import { createRenderer, viewOfCanvas } from './drawing/renderer';
 import {
   blendPicture,
   createMotionMemory,
   holdParticles,
   holdWorld,
-  rememberParticles,
   rememberWorld,
 } from './drawing/smoothMotion';
 import { findHudElements, toHudText, writeHud } from './hud';
@@ -159,9 +159,8 @@ startFrameLoop(
   () => {
     if (screen === 'playing') {
       rememberWorld(motion, run.game);
-      rememberParticles(motion, run.effects);
       const events = advanceGame(run.game, readInput(input, run.game.hero.x), TICK_SECONDS);
-      updateEffects(run.effects, events, TICK_SECONDS);
+      stepEffects(motion, run.effects, events, TICK_SECONDS);
       sound.step(events, run.game);
       shotsFired += events.filter((event) => event.type === 'shotFired').length;
       if (events.some((event) => event.type === 'runEnded')) {
@@ -179,8 +178,7 @@ startFrameLoop(
     } else if (screen === 'over') {
       // Let the last flash and burst die away behind the panel.
       holdWorld(motion);
-      rememberParticles(motion, run.effects);
-      updateEffects(run.effects, [], TICK_SECONDS);
+      stepEffects(motion, run.effects, [], TICK_SECONDS);
     } else {
       holdWorld(motion);
       holdParticles(motion);

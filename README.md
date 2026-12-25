@@ -143,16 +143,19 @@ the arrow keys; Enter starts the run from there too.
 All sound and music is made in the browser with Web Audio; there are no sound
 files. The music is our own loop in D minor that plays during a run, with more
 layers as the waves and bosses get harder, and stops when the game is paused or
-over. The speaker button in the top corner, or M, turns everything off and on;
-the choice is remembered (local storage, key `ossuary-run:sound`, on at first).
+over. The speaker button at the end of the row at the top of the screen, or M,
+turns everything off and on; the choice is remembered (local storage, key
+`ossuary-run:sound`, on at first). Turned off, the sound fades and the browser's
+audio clock is then stopped, to spare the battery.
 
 Browsers only allow sound after a press or key, so there is none before that. In
-a browser without Web Audio the game plays silently. An iPhone's silent switch
-may silence the game too.
+a browser without Web Audio the game plays silently. If the sound fails, the next
+press or key starts it afresh, up to three times. An iPhone's silent switch may
+silence the game too.
 
 In `src/sound/`, `soundCues.ts` decides which events are heard (and holds back
-most of them in a heavy wave), `music.ts` writes the music and
-`soundPlayer.ts` makes it audible:
+most of them in a heavy wave), `music.ts` writes the music, `soundBank.ts` says
+what each sound is made of and `soundPlayer.ts` makes it audible:
 
     game events --> soundCues --------------+
                                             +--> soundPlayer --> speakers
@@ -170,8 +173,8 @@ also stops the torches flickering and takes away the embers.
 Demons, the hero, shots, gates and the bits that fly off hits and kills are in
 `src/drawing/` too. A crowd is not drawn shape by shape: `demonSprites.ts` makes a
 picture of each pose once, gives it its edges, and stamps it from then on.
-`effects.ts` turns the game's events into short-lived marks; enemy shots are
-always drawn over them.
+`effects.ts` turns the game's events into short-lived marks (their shapes are in
+`effectShapes.ts`); enemy shots are always drawn over them.
 
     events --> effects.ts --> particles, pops, pulses, flashes --+
     state  --> demons, shots, gates, hero -----------------------+--> renderer.ts
@@ -300,6 +303,7 @@ src/sound/        sound effects and music, synthesised with Web Audio
 src/app/sound*    the mute button, M key and how the choice is remembered
 src/loop/         fixed 60-a-second steps from animation frames, and the part step left over
 src/drawing/      perspective view, canvas drawing, effects and smooth movement
+src/styles/       the page's styles: base, what shows in a run, and the panel
 public/           icons and font licences, copied into the site as they are
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered

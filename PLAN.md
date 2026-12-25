@@ -131,7 +131,8 @@ the work that needs them and get a pull request of their own.
       than expected once shaped, so fewer are kept
 - [x] Sound and music, with a mute button. Synthesised in the browser, with
       limits on how much a heavy wave is heard. Levels were set from offline
-      renders; nobody has listened to it yet, so the owner's ear decides
+      renders; nobody has listened to it yet, so the owner's ear decides. Muting
+      stops the audio clock, and a sound set-up that fails is made afresh
 - [x] Smooth movement on 90 Hz and 144 Hz screens
 - [x] Final tuning of touch controls and difficulty: looked at again and left as
       they are. The owner played both on a phone after milestone 3 and was happy

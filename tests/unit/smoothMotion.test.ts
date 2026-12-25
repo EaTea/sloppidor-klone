@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEffects, updateEffects } from '../../src/drawing/effects';
+import { stepEffects } from '../../src/drawing/effectsStep';
 import {
   blendPicture,
   createMotionMemory,
@@ -145,6 +146,18 @@ describe('smooth motion', () => {
 
     expect(late.game.demons).toEqual(early.game.demons);
     expect(late.effects.particles[0]!.x).toBeGreaterThan(early.effects.particles[0]!.x);
+  });
+
+  it('has particles remembered by each step of the effects', () => {
+    const { game, effects, memory } = setUp();
+    const particle = effects.particles[0]!;
+    const before = particle.x;
+
+    stepEffects(memory, effects, [], TICK_SECONDS);
+    const drawn = blendPicture(memory, game, effects, 0.5).effects.particles[0]!;
+
+    expect(particle.x).not.toBe(before);
+    expect(drawn.x).toBeCloseTo((before + particle.x) / 2, 10);
   });
 
   it('never changes the game or the effects', () => {

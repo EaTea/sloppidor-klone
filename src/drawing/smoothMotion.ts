@@ -101,7 +101,10 @@ export function rememberWorld(memory: MotionMemory, game: Readonly<GameState>): 
   }
 }
 
-/** Call just before each step of the effects (`updateEffects`). */
+/**
+ * Call just before each step of the effects (`updateEffects`), as
+ * `stepEffects` in effectsStep.ts does.
+ */
 export function rememberParticles(memory: MotionMemory, effects: Readonly<Effects>): void {
   memory.particles.isMoving = true;
 

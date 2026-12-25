@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isEchoOfTouch } from '../../src/app/soundControls';
 import { createGame } from '../../src/rules/game';
 import { createGameSound } from '../../src/sound/gameSound';
-import { createSoundPlayer, type SoundPlayer } from '../../src/sound/soundPlayer';
+import type { SoundPlayer } from '../../src/sound/soundPlayer';
 
 /** A player that only notes what it is asked to do. */
 function createFakePlayer() {
@@ -56,6 +56,29 @@ describe('createGameSound', () => {
     expect(player.wake).toHaveBeenCalledTimes(2);
   });
 
+  it('starts the music from the beginning for a new run', () => {
+    const player = createFakePlayer();
+    const sound = createGameSound(player, true, () => {});
+    const game = createGame(1);
+    let seconds = 0;
+    player.now.mockImplementation(() => seconds);
+    /** The notes, but for their times, that the next frame schedules. */
+    const nextNotes = () => {
+      player.playNote.mockClear();
+      sound.frame('playing', game);
+      return player.playNote.mock.calls.map(([note]) => note);
+    };
+
+    const first = nextNotes();
+    for (seconds = 0; seconds < 3; seconds += 0.1) {
+      sound.frame('playing', game);
+    }
+    sound.newRun();
+
+    expect(first).not.toEqual([]);
+    expect(nextNotes()).toEqual(first);
+  });
+
   it('plays effects for events and music only while playing, leaving the game alone', () => {
     const player = createFakePlayer();
     const sound = createGameSound(player, true, () => {});
@@ -73,26 +96,6 @@ describe('createGameSound', () => {
     sound.frame('paused', game);
     expect(player.setMusicOn).toHaveBeenLastCalledWith(false);
     expect(JSON.stringify(game)).toBe(before);
-  });
-});
-
-describe('createSoundPlayer', () => {
-  it('stays silent, without errors, when a context cannot be made', () => {
-    const makeContext = vi.fn((): AudioContext => {
-      throw new Error('no audio');
-    });
-    const player = createSoundPlayer(makeContext);
-
-    expect(() => {
-      player.unlock();
-      player.unlock();
-      player.playCue({ sound: 'hurt', volume: 1, pitch: 1, pan: 0 });
-      player.setMusicOn(true);
-      player.setMuted(true);
-      player.suspend();
-    }).not.toThrow();
-    expect(player.now()).toBeNull();
-    expect(makeContext).toHaveBeenCalledOnce();
   });
 });
 

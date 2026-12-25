@@ -82,6 +82,19 @@ test('a hidden tab suspends the audio, and carrying on wakes it', async ({ page 
   await expect.poll(() => audioStates(page)).toEqual(['running']);
 });
 
+test('muting mid-run stops the audio clock, and unmuting wakes it', async ({ page, isMobile }) => {
+  await watchAudio(page);
+  await startRun(page);
+  await expect.poll(() => audioStates(page)).toEqual(['running']);
+
+  // As a player would: a tap on a phone, the M key on a computer.
+  const toggle = () => (isMobile ? soundButton(page).tap() : page.keyboard.press('m'));
+  await toggle();
+  await expect.poll(() => audioStates(page)).toEqual(['suspended']);
+  await toggle();
+  await expect.poll(() => audioStates(page)).toEqual(['running']);
+});
+
 test('the sound is muted by click or M, and remembered', async ({ page }) => {
   await watchAudio(page);
   await page.goto('./');

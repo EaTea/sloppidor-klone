@@ -1,32 +1,44 @@
 /**
  * A stand-in for the canvas that only notes what it is asked to draw, so that
- * drawing code can be tested without a browser.
+ * drawing code can be tested without a browser. It remembers what is set on it,
+ * such as the colour and opacity, and answers any call with a stand-in that
+ * serves as measured text or as a gradient.
  */
 
 /** One call made on the canvas. */
 export interface Call {
   name: string;
   values: unknown[];
+  /** The `globalAlpha` at the time, if it had been set. */
+  alpha: unknown;
 }
 
-/** Runs some drawing code and returns every call and every colour it used. */
+/**
+ * Runs some drawing code and returns every call, every colour it used and, of
+ * those, the ones it filled with.
+ */
 export function recordCalls(draw: (context: CanvasRenderingContext2D) => void): {
   calls: Call[];
   colours: Set<unknown>;
+  fills: Set<unknown>;
 } {
   const calls: Call[] = [];
   const colours = new Set<unknown>();
+  const fills = new Set<unknown>();
   const context = new Proxy({} as Record<string, unknown>, {
     get: (properties, name: string) =>
       name in properties
         ? properties[name]
         : (...values: unknown[]) => {
-            calls.push({ name, values });
-            return { width: 10 };
+            calls.push({ name, values, alpha: properties['globalAlpha'] });
+            return { width: 10, addColorStop: () => {} };
           },
     set: (properties, name: string, value) => {
       if (name === 'fillStyle' || name === 'strokeStyle') {
         colours.add(value);
+      }
+      if (name === 'fillStyle') {
+        fills.add(value);
       }
       properties[name] = value;
       return true;
@@ -34,5 +46,5 @@ export function recordCalls(draw: (context: CanvasRenderingContext2D) => void): 
   });
 
   draw(context as unknown as CanvasRenderingContext2D);
-  return { calls, colours };
+  return { calls, colours, fills };
 }

@@ -1,0 +1,97 @@
+/** The order in which a frame is drawn, on a stand-in for the canvas. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createEffects, updateEffects, type Effects } from '../../src/drawing/effects';
+import { drawEnemyShots } from '../../src/drawing/enemyShots';
+import { createRenderer, viewOfCanvas } from '../../src/drawing/renderer';
+import { createGame } from '../../src/rules/game';
+import { createSeededRandom } from '../../src/rules/random';
+import { recordCalls, type Call } from './recordingCanvas';
+
+/** Whether the player asks for less motion in the test now running. */
+let isCalm = false;
+
+beforeEach(() => {
+  isCalm = false;
+  vi.stubGlobal('window', { devicePixelRatio: 1, matchMedia: () => ({ matches: isCalm }) });
+  // The pictures that the scenery makes for itself.
+  vi.stubGlobal('document', {
+    createElement: () => {
+      let context!: CanvasRenderingContext2D;
+      recordCalls((recording) => {
+        context = recording;
+      });
+      return { width: 0, height: 0, getContext: () => context };
+    },
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** A run with one enemy shot on its way. */
+function createShotAt() {
+  const game = createGame(1);
+  game.enemyShots.push({ x: 0.3, distance: 8, speed: 11, hurt: 10, radius: 0.06 });
+  return game;
+}
+
+/** Draws one frame and returns what was asked of the canvas, and its view. */
+function render(effects: Effects) {
+  let canvas!: HTMLCanvasElement;
+  const { calls } = recordCalls((context) => {
+    canvas = {
+      clientWidth: 390,
+      clientHeight: 780,
+      width: 390,
+      height: 780,
+      getContext: () => context,
+    } as unknown as HTMLCanvasElement;
+    createRenderer(canvas)(createShotAt(), effects, false);
+  });
+
+  return { calls, view: viewOfCanvas(canvas) };
+}
+
+/** The calls without the opacity they were made at. */
+const plain = (calls: Call[]) => calls.map(({ name, values }) => ({ name, values }));
+
+describe('createRenderer', () => {
+  it('draws enemy shots over every effect, so that none hides one', () => {
+    const effects = createEffects(createSeededRandom(1));
+    updateEffects(
+      effects,
+      [
+        { type: 'demonKilled', demonId: 1, kind: 'brute', x: 0.3, distance: 8 },
+        { type: 'shotBurst', x: 0.3, distance: 8, radius: 0.5 },
+      ],
+      0,
+    );
+    effects.shake = 0;
+    effects.takes.push({ x: 0, sort: 'good', secondsLeft: 0.4 });
+
+    const { calls, view } = render(effects);
+    const shots = recordCalls((context) =>
+      drawEnemyShots(context, view, createShotAt().enemyShots),
+    ).calls;
+
+    // Last of all, but for undoing the shake: there are no notes or hurt here.
+    expect(shots).not.toEqual([]);
+    expect(plain(calls).slice(-shots.length - 1, -1)).toEqual(plain(shots));
+    expect(calls.at(-1)!.name).toBe('translate');
+  });
+
+  it('shows a hurt much more gently to those who ask for less motion', () => {
+    /** The strongest opacity of the frame's eight bands, which are drawn last. */
+    const strongest = (): number => {
+      const effects = createEffects(createSeededRandom(1));
+      effects.hurt = 1;
+      const bands = render(effects).calls.filter(({ name }) => name === 'fillRect');
+      return Math.max(...bands.slice(-8).map(({ alpha }) => Number(alpha)));
+    };
+
+    const usual = strongest();
+    isCalm = true;
+
+    expect(strongest()).toBeLessThan(usual / 2);
+  });
+});
