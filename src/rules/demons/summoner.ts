@@ -6,6 +6,7 @@
 import { DEMON_MAX_X, clamp } from '../world';
 import { GRUNT } from './grunt';
 import {
+  STANDARD_DEMON_TRAITS,
   isTimeToAct,
   walkToStand,
   type Demon,
@@ -21,24 +22,33 @@ export const SUMMONER_PLAN: StandingPlan = {
   times: 4,
 };
 
-/** How far to each side of it the grunts appear. */
+/** Half the space between neighbouring grunts: two appear this far to each side. */
 export const SUMMON_ASIDE = 0.3;
 const SUMMONER_HEALTH = 55;
 
-/** Where a summoner's grunts appear. Drawing marks these during the wind-up. */
-export function summonPlaces(demon: Readonly<Demon>): { x: number; distance: number }[] {
-  return [-SUMMON_ASIDE, SUMMON_ASIDE].map((aside) => ({
-    x: clamp(demon.x + aside, -DEMON_MAX_X, DEMON_MAX_X),
-    distance: demon.distance,
-  }));
+/**
+ * Where a summoner's grunts appear: `count` of them in a row centred on it, each
+ * kept inside the corridor. Used by `callGrunts` with the run's count, and by
+ * drawing, which marks the places during the wind-up. Drawing relies on the
+ * default, the standard count, until a run can have another.
+ */
+export function summonPlaces(
+  demon: Readonly<Demon>,
+  count = STANDARD_DEMON_TRAITS.gruntsPerCall,
+): { x: number; distance: number }[] {
+  return Array.from({ length: count }, (_, index) => {
+    const aside = (index - (count - 1) / 2) * (2 * SUMMON_ASIDE);
+
+    return { x: clamp(demon.x + aside, -DEMON_MAX_X, DEMON_MAX_X), distance: demon.distance };
+  });
 }
 
 /**
- * The two grunts of one call. Health grows by wave, so theirs is found from the
+ * The grunts of one call. Health grows by wave, so theirs is found from the
  * summoner's own: a grunt's share of what a summoner of that wave has.
  */
-function callGrunts(demon: Readonly<Demon>): NewDemon[] {
-  return summonPlaces(demon).map((place, index) => ({
+function callGrunts(demon: Readonly<Demon>, count: number): NewDemon[] {
+  return summonPlaces(demon, count).map((place, index) => ({
     kind: 'grunt',
     ...place,
     health: (demon.fullHealth * GRUNT.health) / SUMMONER_HEALTH,
@@ -54,5 +64,7 @@ export const SUMMONER: DemonType = {
   windUpSeconds: SUMMONER_PLAN.windUpSeconds,
   walk: walkToStand(SUMMONER_PLAN),
   act: (demon, moment) =>
-    isTimeToAct(demon, moment, SUMMONER_PLAN) ? { demons: callGrunts(demon) } : {},
+    isTimeToAct(demon, moment, SUMMONER_PLAN)
+      ? { demons: callGrunts(demon, moment.traits.gruntsPerCall) }
+      : {},
 };

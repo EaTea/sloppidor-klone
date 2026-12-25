@@ -36,19 +36,22 @@ describe('run setup', () => {
   });
 
   it('is the standard one unless createGame is given another', () => {
-    const setup: RunSetup = { weaponPool: ['lance'] };
+    const setup: RunSetup = { ...STANDARD_RUN_SETUP, weaponPool: ['lance'] };
 
     expect(createGame(1).setup).toBe(STANDARD_RUN_SETUP);
     expect(createGame(1, 'crossbow', undefined, setup).setup).toBe(setup);
   });
 
   it('limits weapon gates to the pool, never offering the weapon held', () => {
-    const offered = weaponsOffered({ weaponPool: ['crossbow', 'lance', 'chainBolt'] });
+    const offered = weaponsOffered({
+      ...STANDARD_RUN_SETUP,
+      weaponPool: ['crossbow', 'lance', 'chainBolt'],
+    });
 
     expect(new Set(offered)).toEqual(new Set(['lance', 'chainBolt']));
   });
 
   it('makes no weapon gates if the pool holds only the weapon held', () => {
-    expect(weaponsOffered({ weaponPool: ['crossbow'] })).toEqual([]);
+    expect(weaponsOffered({ ...STANDARD_RUN_SETUP, weaponPool: ['crossbow'] })).toEqual([]);
   });
 });

@@ -84,8 +84,8 @@ export function walkAsBoss(
 
 /** One boss's way of attacking, which may change as it weakens. */
 export interface AttackPattern {
-  /** From one attack to the next. */
-  secondsBetween: (demon: Readonly<Demon>) => number;
+  /** From one attack to the next; asked as each is fired. */
+  secondsBetween: (demon: Readonly<Demon>, moment: Readonly<DemonMoment>) => number;
   windUpSeconds: number;
   /** The x of each shot of the next attack; asked as its wind-up starts. */
   chooseLanes: (demon: Readonly<Demon>, moment: Readonly<DemonMoment>) => number[];
@@ -118,7 +118,7 @@ export function attack(
   const shots = (boss.markedLanes ?? []).map((x) => ({ x, distance: demon.distance, ...BOSS_SHOT }));
   delete boss.markedLanes;
   boss.attacks += 1;
-  demon.secondsToNext += pattern.secondsBetween(demon);
+  demon.secondsToNext += pattern.secondsBetween(demon, moment);
   return shots;
 }
 

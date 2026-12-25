@@ -3,13 +3,18 @@
  * will later fill this in; with nothing unlocked a run gets the standard setup.
  *
  *   createGame(seed, start, triedBoss, setup) --> GameState.setup --> gates.ts
+ *                                                         |
+ *                                                         `--> game.ts --> demons
  */
+import { STANDARD_DEMON_TRAITS, type DemonTraits } from './demons/shared';
 import type { WeaponKind } from './weapons';
 
 /** What a run is given from outside, fixed for the whole run. */
 export interface RunSetup {
   /** The weapons its gates may offer. */
   weaponPool: readonly WeaponKind[];
+  /** Its numbers for what demons do, such as how many a splitter leaves. */
+  demonTraits: Readonly<DemonTraits>;
 }
 
 /**
@@ -23,4 +28,5 @@ export interface RunSetup {
  */
 export const STANDARD_RUN_SETUP: Readonly<RunSetup> = {
   weaponPool: ['crossbow', 'scattergun', 'lance', 'fireFlask', 'chainBolt'],
+  demonTraits: STANDARD_DEMON_TRAITS,
 };

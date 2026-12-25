@@ -463,11 +463,17 @@ export function advanceGame(
     secondsPassed,
     heroX: state.hero.x,
     random: state.bossRandom,
+    traits: state.setup.demonTraits,
   });
   moveGates(state.gates, secondsPassed);
   moveShots(state, secondsPassed, events);
   state.kills += events.filter((event) => event.type === 'demonKilled').length;
-  state.demons = removeFinishedDemons(state.demons, events, added.demons);
+  state.demons = removeFinishedDemons(
+    state.demons,
+    events,
+    added.demons,
+    state.setup.demonTraits,
+  );
   celebrateIfWon(state, events);
   if (state.celebrationSecondsLeft !== null) {
     return events;

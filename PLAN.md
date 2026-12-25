@@ -185,7 +185,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 
 **Steps**
 - [x] Internal refactor: give each run its own weapon pool, standard for now
-- [ ] Internal refactor: give each run its own numbers for what demons do, standard
+- [x] Internal refactor: give each run its own numbers for what demons do, standard
       for now. Changes to the hero need no groundwork: a run's modifiers, which
       loadouts already set, are the place for them
 - **Open PR: no change to how the game plays**
@@ -195,7 +195,9 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [ ] Unlock screen, opened by the first win
 - [ ] Lancer and Stormcaller, the first things to buy
 - **Open PR: a reason to beat the King**
-- [ ] Relics, the choice of them before a run, and the second slot
+- [ ] Relics, the choice of them before a run, and the second slot. Drawing
+      still shows the standard numbers (places of splitlings and called grunts, the
+      King's frenzy), so it has to read the run's own from here on
 - [ ] Vows
 - [ ] Balance checks for every relic, every pair of relics and every vow
 - **Open PR: runs that you shape before they start**

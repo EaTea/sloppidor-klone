@@ -6,12 +6,20 @@
 import { describe, expect, it } from 'vitest';
 import { DEMONS, type Demon, type DemonKind } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
+import { STANDARD_DEMON_TRAITS, type DemonTraits } from '../../src/rules/demons/shared';
+import { STANDARD_RUN_SETUP } from '../../src/rules/runSetup';
 import { createVolley, WEAPONS, type Shot, type WeaponKind } from '../../src/rules/weapons';
-import { TICK_SECONDS } from '../../src/rules/world';
+import { DEMON_MAX_X, TICK_SECONDS } from '../../src/rules/world';
 
-/** A run with no waves, gates or new shots, so a test controls everything in it. */
-function emptyRun(): GameState {
-  const state = createGame(1);
+/**
+ * A run with no waves, gates or new shots, so a test controls everything in it.
+ * `traits` changes some of its setup's numbers for what demons do.
+ */
+function emptyRun(traits: Partial<DemonTraits> = {}): GameState {
+  const state = createGame(1, 'crossbow', undefined, {
+    ...STANDARD_RUN_SETUP,
+    demonTraits: { ...STANDARD_DEMON_TRAITS, ...traits },
+  });
   state.nextWaveSeconds = Infinity;
   state.nextGateSeconds = Infinity;
   state.fireCooldownSeconds = Infinity;
@@ -339,5 +347,46 @@ describe('a summoner’s grunts', () => {
     for (const grunt of called(x, 55)) {
       expect(Math.abs(grunt.x)).toBeLessThanOrEqual(0.88);
     }
+  });
+});
+
+describe('a run with its own demon traits', () => {
+  /** Kills a splitter at `x` and returns where its splitlings are, left to right. */
+  function splitlingsOf(state: GameState, x: number): number[] {
+    addDemon(state, 'splitter', 8, { x, health: 1 });
+    addShot(state, { x, distance: 7.9 });
+    runFor(state, TICK_SECONDS);
+
+    expect(state.demons.every((demon) => demon.kind === 'splitling')).toBe(true);
+    return state.demons.map((demon) => demon.x);
+  }
+
+  it.each([
+    ['in the open', 0, [-0.12, 0.12]],
+    ['beside the right wall', DEMON_MAX_X, [DEMON_MAX_X - 0.24, DEMON_MAX_X]],
+    ['beside the left wall', -DEMON_MAX_X, [-DEMON_MAX_X, -DEMON_MAX_X + 0.24]],
+  ])('can have a splitter leave two, %s', (_where, x, expected) => {
+    const places = splitlingsOf(emptyRun({ splitlingCount: 2 }), x);
+
+    expect(places).toHaveLength(2);
+    places.forEach((place, index) => expect(place).toBeCloseTo(expected[index]!));
+  });
+
+  it('can have a summoner call one grunt, to its own lane', () => {
+    const state = emptyRun({ gruntsPerCall: 1 });
+    addDemon(state, 'summoner', 17, { x: 0.4 });
+    runFor(state, 1);
+
+    const grunts = state.demons.filter((demon) => demon.kind === 'grunt');
+    expect(grunts.map((grunt) => grunt.laneX)).toEqual([0.4]);
+  });
+
+  it('does not share them with another run', () => {
+    const fewer = emptyRun({ splitlingCount: 2 });
+    const standard = emptyRun();
+
+    expect(splitlingsOf(fewer, 0)).toHaveLength(2);
+    expect(splitlingsOf(standard, 0)).toHaveLength(3);
+    expect(STANDARD_RUN_SETUP.demonTraits).toEqual(STANDARD_DEMON_TRAITS);
   });
 });
