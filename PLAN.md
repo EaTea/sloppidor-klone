@@ -118,7 +118,9 @@ in their milestone and get a pull request of their own.
 
 ### 4. Look and feel
 - [ ] Finished original art and effects
-- [ ] Sound and music, with a mute button
+- [x] Sound and music, with a mute button. Synthesised in the browser, with
+      limits on how much a heavy wave is heard. Levels were set from offline
+      renders; nobody has listened to it yet, so the owner's ear decides
 - [x] Smooth movement on 90 Hz and 144 Hz screens
 - [ ] Final tuning of touch controls and difficulty
 - **Open PR: version 1**

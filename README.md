@@ -134,8 +134,29 @@ the arrow keys; Enter starts the run from there too.
 - **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
   window or tab pauses too.
 - **Keyboard:** left and right arrows, or A and D.
+- **Sound off and on:** the speaker button, or M.
 - **Mouse:** the hero heads for the pointer.
 - **Touch:** drag left or right anywhere on the screen.
+
+## Sound
+
+All sound and music is made in the browser with Web Audio; there are no sound
+files. The music is our own loop in D minor that plays during a run, with more
+layers as the waves and bosses get harder, and stops when the game is paused or
+over. The speaker button in the top corner, or M, turns everything off and on;
+the choice is remembered (local storage, key `ossuary-run:sound`, on at first).
+
+Browsers only allow sound after a press or key, so there is none before that. In
+a browser without Web Audio the game plays silently. An iPhone's silent switch
+may silence the game too.
+
+In `src/sound/`, `soundCues.ts` decides which events are heard (and holds back
+most of them in a heavy wave), `music.ts` writes the music and
+`soundPlayer.ts` makes it audible:
+
+    game events --> soundCues --------------+
+                                            +--> soundPlayer --> speakers
+    screen, wave --> music + musicScheduler +
 
 ## Smooth movement
 
@@ -247,6 +268,8 @@ src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
 src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists them
 src/rules/bosses.ts  when each boss comes
 src/input/        keyboard, mouse and touch
+src/sound/        sound effects and music, synthesised with Web Audio
+src/app/sound*    the mute button, M key and how the choice is remembered
 src/loop/         fixed 60-a-second steps from animation frames, and the part step left over
 src/drawing/      perspective view, canvas drawing, effects and smooth movement
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas

@@ -6,6 +6,7 @@
  *                      |                |runEnded   |
  *                      |                v           |
  *   buttons, keys --> flow (title, playing, ...)    |
+ *   (events also go to sound: sound/gameSound.ts)   |
  *                      |                |           |
  *                      |                v           v
  *                      |              panel      drawing
@@ -26,6 +27,8 @@ import { createLoadoutPicker } from './app/loadoutPicker';
 import { loadLoadoutChoice, saveLoadoutChoice } from './app/loadoutStorage';
 import { findPanelElements, showScreen } from './app/panel';
 import { toPanelText } from './app/panelText';
+import { listenForSound } from './app/soundControls';
+import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
 import { parseBoss } from './bossChoice';
 import { createEffects, updateEffects } from './drawing/effects';
 import { createRenderer, viewOfCanvas } from './drawing/renderer';
@@ -46,6 +49,8 @@ import { LOADOUTS } from './rules/loadouts';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed } from './seed';
+import { createGameSound } from './sound/gameSound';
+import { createBrowserContext, createSoundPlayer } from './sound/soundPlayer';
 import { toTestViewAttributes, writeTestView } from './testView';
 import { parseWeapon } from './weaponChoice';
 
@@ -79,6 +84,16 @@ let record: BestScoresUpdate = {
   newMostKills: false,
   newFastestWin: false,
 };
+
+const sound = createGameSound(
+  createSoundPlayer(createBrowserContext),
+  loadSoundChoice(storage),
+  (isOn) => saveSoundChoice(storage, isOn),
+);
+const soundButton = document.querySelector<HTMLElement>('#sound');
+if (!soundButton) {
+  throw new Error('index.html is missing the #sound element.');
+}
 
 /** A new game and no leftover effects: everything that belongs to one run. */
 function createRun() {
@@ -114,6 +129,7 @@ function dispatch(action: FlowAction): void {
   if (change.startsNewRun) {
     run = createRun();
     resetInput(input);
+    sound.newRun();
   } else {
     // Whatever was held when the game stopped must not carry on afterwards.
     releaseEverything(input);
@@ -127,6 +143,7 @@ listenForInput(canvas, input, {
   isSteering: () => screen === 'playing',
 });
 listenForFlow(panel, dispatch);
+listenForSound(soundButton, sound);
 createLoadoutPicker(panel.loadoutCards, chosenLoadout, (kind) => {
   chosenLoadout = kind;
   saveLoadoutChoice(storage, kind);
@@ -145,6 +162,7 @@ startFrameLoop(
       rememberParticles(motion, run.effects);
       const events = advanceGame(run.game, readInput(input, run.game.hero.x), TICK_SECONDS);
       updateEffects(run.effects, events, TICK_SECONDS);
+      sound.step(events, run.game);
       shotsFired += events.filter((event) => event.type === 'shotFired').length;
       if (events.some((event) => event.type === 'runEnded')) {
         const { kills, elapsedSeconds, outcome } = run.game;
@@ -175,5 +193,6 @@ startFrameLoop(
     // The numbers, and what steering goes by, are the real ones, not blended.
     writeHud(hud, toHudText(run.game));
     writeTestView(canvas, toTestViewAttributes(run.game, shotsFired));
+    sound.frame(screen, run.game);
   },
 );

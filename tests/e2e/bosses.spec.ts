@@ -5,15 +5,18 @@
 import { expect, test } from '@playwright/test';
 import { startRun } from './helpers';
 
-/** The narrowest phones the display has to fit, and one on its side. */
+/** The narrowest and shortest phones the display has to fit, upright and on their side. */
 const SIZES = [
   { width: 320, height: 640 },
+  { width: 320, height: 568 },
   { width: 360, height: 640 },
+  { width: 568, height: 320 },
   { width: 640, height: 360 },
+  { width: 844, height: 390 },
 ];
 
 for (const size of SIZES) {
-  test(`a boss’s health bar shows clear of Pause at ${size.width}x${size.height}`, async ({
+  test(`a boss’s health bar shows clear of the buttons at ${size.width}x${size.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -26,20 +29,24 @@ for (const size of SIZES) {
     await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute('aria-valuenow', /^\d+$/);
 
-    const [name, track, pause] = await Promise.all(
-      ['#boss-name', '#boss-track', '#pause'].map(async (id) =>
+    const [name, track, sound, pause] = await Promise.all(
+      ['#boss-name', '#boss-track', '#sound', '#pause'].map(async (id) =>
         (await page.locator(id).boundingBox())!,
       ),
     );
     for (const box of [name!, track!]) {
-      const isClearOfPause =
-        box.y >= pause!.y + pause!.height ||
-        box.x + box.width <= pause!.x ||
-        box.x >= pause!.x + pause!.width;
-      expect(isClearOfPause).toBe(true);
+      for (const button of [sound!, pause!]) {
+        const isClear =
+          box.y >= button.y + button.height ||
+          box.x + box.width <= button.x ||
+          box.x >= button.x + button.width;
+        expect(isClear).toBe(true);
+      }
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(size.width);
     }
+    expect(pause!.x + pause!.width).toBeLessThanOrEqual(sound!.x);
+    expect(sound!.x + sound!.width).toBeLessThanOrEqual(size.width);
   });
 }
 

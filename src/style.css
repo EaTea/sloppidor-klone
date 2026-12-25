@@ -33,13 +33,17 @@ canvas {
  * of its own a boss's name and health while one lives.
  */
 .hud {
-  position: fixed;
+  /*
+   * Not fixed, which would trap #sound beneath the panel's overlay. The page
+   * never scrolls, so this sits in the same place.
+   */
+  position: absolute;
   inset: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
   max-width: 42rem;
   margin: auto;
   padding: 0.5rem 0.75rem;
@@ -112,7 +116,8 @@ canvas {
     flex: 1;
   }
 
-  #pause {
+  #pause,
+  #sound {
     order: 1;
   }
 
@@ -143,6 +148,32 @@ button:focus-visible,
 
 #pause {
   pointer-events: auto;
+}
+
+/* Above the panel's overlay, and shown on every screen. */
+#sound {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  pointer-events: auto;
+  visibility: visible;
+  text-shadow: none;
+}
+
+#sound path:not([fill]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#sound[aria-pressed='true'] .sound-cross,
+#sound[aria-pressed='false'] .sound-waves {
+  display: none;
 }
 
 /* Kept in place while unused, so the health bar does not change width. */
@@ -234,7 +265,9 @@ body:not([data-screen='title']) h1 {
 }
 
 #panel h2 {
-  margin: 0 0 0.75rem;
+  /* Only as wide as its words, leaving the corner to #sound. */
+  width: fit-content;
+  margin: 0 auto 0.75rem;
   font-size: 2.25rem;
 }
 

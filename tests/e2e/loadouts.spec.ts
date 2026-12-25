@@ -126,6 +126,8 @@ for (const [width, height] of [
         const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, button')]
           // The heading is kept, unseen, for screen readers off the title.
           .filter((part) => part.getBoundingClientRect().height > 1)
+          // The mute button lies over every panel, so it must keep clear too.
+          .concat(document.getElementById('sound')!)
           .map((part) => part.getBoundingClientRect().toJSON() as DOMRect);
         const texts = [...overlay.querySelectorAll('p, .loadout span, .loadout b, button')];
 
