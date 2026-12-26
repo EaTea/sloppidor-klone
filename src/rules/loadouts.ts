@@ -83,20 +83,25 @@ export const LOADOUTS: Record<LoadoutKind, Loadout> = {
   lancer: {
     name: 'Lancer',
     weapon: 'lance',
-    perk: 'Gates fill 30% faster',
-    drawback: 'Demons hurt 30% more',
-    modifiers: { ...NEUTRAL_MODIFIERS, gateStrengthFactor: 1.3, hurtFactor: 1.3 },
+    perk: '30% faster, hurt 30% less',
+    drawback: 'Gates fill 10% slower',
+    modifiers: {
+      ...NEUTRAL_MODIFIERS,
+      speedFactor: 1.3,
+      hurtFactor: 0.7,
+      gateStrengthFactor: 0.9,
+    },
   },
   stormcaller: {
     name: 'Stormcaller',
     weapon: 'chainBolt',
     perk: 'Starts with 130 health',
-    drawback: 'Gates fill 10% slower',
+    drawback: 'Moves 20% slower',
     modifiers: {
       ...NEUTRAL_MODIFIERS,
       maxHealth: 130,
       startingHealth: 130,
-      gateStrengthFactor: 0.9,
+      speedFactor: 0.8,
     },
   },
 };

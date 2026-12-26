@@ -125,7 +125,7 @@ test('a bought loadout is picked, started and remembered', async ({ page }) => {
   await expect(page.getByRole('radio')).toHaveCount(5);
   // Each says what it is to a screen reader, whether or not its words are seen.
   await expect(choice(page, 'Lancer')).toHaveAccessibleDescription(
-    'Lance + Gates fill 30% faster − Demons hurt 30% more',
+    'Lance + 30% faster, hurt 30% less − Gates fill 10% slower',
   );
 
   await choice(page, 'Stormcaller').click();

@@ -187,23 +187,31 @@ describe('the Alchemist', () => {
 });
 
 describe('the Lancer', () => {
-  it('has each hit on a gate count 30% more', () => {
-    const plain = createGame(1, 'lance');
-    plain.nextWaveSeconds = plain.nextGateSeconds = Infinity;
+  it('moves 30% faster', () => {
+    const state = quietRun('lancer');
 
-    expect(gateHitsAfterOneShot(quietRun('lancer'))).toBeCloseTo(1.3 * gateHitsAfterOneShot(plain));
+    step(state, 1);
+
+    expect(state.hero.x).toBeCloseTo(1.3 * HERO_MAX_SPEED * TICK_SECONDS);
   });
 
   it.each([
-    ['grunt', 10],
-    ['brute', 33],
-  ] as const)('is hurt more by a %s: %i, a whole number', (kind, hurt) => {
+    ['grunt', 6],
+    ['brute', 18],
+  ] as const)('is hurt less by a %s: %i, a whole number', (kind, hurt) => {
     const state = quietRun('lancer');
     addArrivingDemon(state, kind);
 
     step(state);
 
     expect(state.hero.health).toBe(100 - hurt);
+  });
+
+  it('has each hit on a gate count a tenth less', () => {
+    const plain = createGame(1, 'lance');
+    plain.nextWaveSeconds = plain.nextGateSeconds = Infinity;
+
+    expect(gateHitsAfterOneShot(quietRun('lancer'))).toBeCloseTo(0.9 * gateHitsAfterOneShot(plain));
   });
 });
 
@@ -216,12 +224,11 @@ describe('the Stormcaller', () => {
     expect(toHudText(state)).toMatchObject({ health: '130', healthBarWidth: '100%' });
   });
 
-  it('has each hit on a gate count a tenth less', () => {
-    const plain = createGame(1, 'chainBolt');
-    plain.nextWaveSeconds = plain.nextGateSeconds = Infinity;
+  it('moves a fifth slower', () => {
+    const state = quietRun('stormcaller');
 
-    expect(gateHitsAfterOneShot(quietRun('stormcaller'))).toBeCloseTo(
-      0.9 * gateHitsAfterOneShot(plain),
-    );
+    step(state, 1);
+
+    expect(state.hero.x).toBeCloseTo(0.8 * HERO_MAX_SPEED * TICK_SECONDS);
   });
 });
