@@ -163,20 +163,195 @@ test('from game over the unlocks lead back to it, words and all', async ({ page,
   await expect(unlocks).toBeFocused();
 });
 
+test('relics are bought, carried, put down, kept and taken into a run', async ({
+  page,
+  isMobile,
+}) => {
+  const { unlocks, back } = buttons(page);
+  const carry = (name: string) => page.getByRole('button', { name: `Carry ${name}` });
+  const news = page.locator('#unlock-news');
+  const buy = async (name: string, price: string) =>
+    press(page, page.getByRole('button', { name: `Buy ${name} for ${price} bones` }), isMobile);
+  await visitWith(page, beaten(10_000));
+  await press(page, unlocks, isMobile);
+  await expect(page.locator('#unlock-list')).toContainText('Carry one into each run.');
+
+  await buy('Hollow bones', '1,200');
+  await expect(carry('Hollow bones')).toHaveAttribute('aria-pressed', 'true');
+  await expect(news).toHaveText('Hollow bones bought and carried.');
+
+  // One slot: the second relic bought puts the first down.
+  await buy('Faint call', '1,500');
+  await expect(news).toHaveText('Faint call bought and carried. Hollow bones put down.');
+  await expect(carry('Hollow bones')).toHaveAttribute('aria-pressed', 'false');
+
+  await press(page, carry('Hollow bones'), isMobile);
+  await expect(carry('Hollow bones')).toBeFocused();
+  await expect(news).toHaveText('Hollow bones carried. Faint call put down.');
+
+  await buy('Second relic', '3,000');
+  await expect(page.locator('#unlock-list')).toContainText('Carry two into each run.');
+  await expect(carry('Faint call')).toHaveAttribute('aria-pressed', 'false');
+  // Scrolled down to it and redrawn, the list stays where it was.
+  await carry('Faint call').scrollIntoViewIfNeeded();
+  const scrolled = () => page.locator('#unlock-list').evaluate((list) => list.scrollTop);
+  const before = await scrolled();
+  await press(page, carry('Faint call'), isMobile);
+  await expect(carry('Faint call')).toHaveAttribute('aria-pressed', 'true');
+  expect(await scrolled()).toBe(before);
+
+  await press(page, back, isMobile);
+  await page.reload();
+  const carrying = 'Carrying Hollow bones and Faint call.';
+  await expect(page.getByRole('dialog')).toContainText(`4,300 bones. ${carrying}`);
+  await settle(page);
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toContainText(carrying);
+
+  await page.goto('./?seed=1');
+  await expect(page.getByRole('button', { name: 'Start run' })).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText('Carrying');
+});
+
+/** Everything bought, the pair with the longest names carried. */
+async function visitWithEverything(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      'ossuary-run:relics',
+      '{"version":1,"relics":["crackedShields","secondBreath"]}',
+    );
+    window.localStorage.setItem(
+      'ossuary-run:best-scores',
+      '{"version":1,"mostKills":12345,"fastestWinSeconds":3599}',
+    );
+  });
+  const bought = [
+    'lancer',
+    'stormcaller',
+    'crackedShields',
+    'hollowBones',
+    'faintCall',
+    'firstRites',
+    'secondBreath',
+    'secondRelic',
+  ];
+  await visitWith(
+    page,
+    JSON.stringify({ version: 1, bones: 999_999, hasBeatenKing: true, unlocked: bought }),
+  );
+}
+
+/**
+ * Scrolls every row of the unlock list into view in turn, then both ends, and
+ * checks each time that nothing is cut off, leaves the screen sideways or lies
+ * under the mute button, and that Back is on the screen with nothing over it.
+ */
+async function expectListToScrollWell(page: Page): Promise<void> {
+  const problems = await page.locator('#unlock-list').evaluate((list) => {
+    const found: string[] = [];
+    const back = document.getElementById('back-button')!;
+    const sound = document.getElementById('sound')!.getBoundingClientRect();
+    const overlaps = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+    const check = (when: string) => {
+      const box = back.getBoundingClientRect();
+      const middle = [box.left + box.width / 2, box.top + box.height / 2] as const;
+      if (box.bottom > window.innerHeight || document.elementFromPoint(...middle) !== back) {
+        found.push(`${when}: Back is out of reach`);
+      }
+      const view = list.getBoundingClientRect();
+      if (overlaps(view, sound) || overlaps(view, box) || view.left < 0) {
+        found.push(`${when}: the list is misplaced`);
+      }
+      for (const text of document.querySelectorAll('#panel-title, #panel-message')) {
+        if (overlaps(text.getBoundingClientRect(), sound)) {
+          found.push(`${when}: words under the mute button`);
+        }
+      }
+      if (list.scrollWidth > list.clientWidth) {
+        found.push(`${when}: scrolls sideways`);
+      }
+    };
+
+    const rows = [...list.querySelectorAll('.unlock')];
+    for (const row of rows) {
+      row.scrollIntoView({ block: 'nearest' });
+      const box = row.getBoundingClientRect();
+      const view = list.getBoundingClientRect();
+      // Half a pixel of give, for rounding.
+      if (box.top < view.top - 0.5 || box.bottom > view.bottom + 0.5) {
+        found.push(`${row.textContent}: cannot be seen whole`);
+      }
+      check(row.textContent!);
+    }
+    list.scrollTop = 0;
+    check('top');
+    list.scrollTop = list.scrollHeight;
+    check('end');
+    // Clear of the fade at the foot.
+    const fade = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const lastRow = rows.at(-1)!.getBoundingClientRect();
+    if (lastRow.bottom > list.getBoundingClientRect().bottom - fade) {
+      found.push('the last row is faded');
+    }
+    for (const part of list.querySelectorAll('button')) {
+      if (part.getBoundingClientRect().height < 44) {
+        found.push('a button is too low');
+      }
+    }
+    for (const part of list.querySelectorAll('h3, p, b, span, button')) {
+      if (parseFloat(getComputedStyle(part).fontSize) < 13) {
+        found.push('text is too small');
+      }
+    }
+    return found;
+  });
+
+  expect(problems).toEqual([]);
+}
+
 for (const [width, height] of PHONE_SIZES) {
-  test(`the unlock panel fits ${width}x${height}`, async ({ page, isMobile }) => {
+  test(`the panels and the unlock list fit ${width}x${height}`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone sizes');
     await page.setViewportSize({ width, height });
-    const { unlocks, lancer } = buttons(page);
-    // Enough for one, so that both a button and what is missing are shown.
-    await visitWith(page, beaten(900));
-    await unlocks.click();
+    await visitWithEverything(page);
     await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole('dialog')).toContainText('Carrying Cracked shields');
     await expectToFit(page, width, height);
-    expect((await lancer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-    await settle(page);
-    await lancer.click();
+    await buttons(page).unlocks.click();
+    await expect(page.locator('#unlock-list')).toContainText('✓ Carried');
+    await expectListToScrollWell(page);
+
+    // With nothing owned there are prices and what is missing to fit as well.
+    await page.evaluate(
+      ([key, value]) => window.localStorage.setItem(key!, value!),
+      [KEY, beaten(900)],
+    );
+    await page.reload();
+    await buttons(page).unlocks.click();
+    await expect(page.locator('#unlock-list')).toContainText('1,600 more bones needed');
+    await expectListToScrollWell(page);
+  });
+}
+
+// Playing to the end is slow, so only the tightest screens get the end panel.
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+] as const) {
+  test(`the game over panel fits ${width}x${height} with relics`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone sizes');
+    await page.setViewportSize({ width, height });
+    await page.clock.install();
+    await visitWithEverything(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole('button', { name: 'Start run' }).click();
+    await playToGameOver(page);
+
+    await expect(page.getByRole('dialog')).toContainText('Carrying Cracked shields');
     await expectToFit(page, width, height);
   });
 }

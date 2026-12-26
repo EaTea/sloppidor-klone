@@ -229,11 +229,13 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       and called grunts, the King's frenzy), not the standard ones
 - [x] The five relics in the rules, each with its balance check
 - [x] Buying relics and the second slot, and remembering which are carried
-- [ ] The choice of them on the unlock screen, shown before a run
-- [ ] Vows
+- [x] The choice of them on the unlock screen, shown before a run
+- **Open PR: relics, on their own, since they are whole without the vows and the two
+  together would be too much to review at once**
+- [ ] Vows, made harsher than first described (see the risks)
 - Each relic and vow gets its balance check in the step that adds it, and is tried
   out before its price is settled; pairs of relics are checked once all are in
-- **Open PR: runs that you shape before they start**
+- **Open PR: vows, a harder run for more bones**
 - [ ] Internal refactor: let a shot fly back towards the hero
 - **Open PR: no change to how the game plays**
 - [ ] Grave sickle, with its special upgrade, loadout, look and balance check

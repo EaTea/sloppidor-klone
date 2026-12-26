@@ -143,9 +143,10 @@ lost, its bones are saved, and the panel shows what it gathered and how many are
 saved. A run you leave unfinished gives none.
 
 Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
-main button on the title and game over panels. It lists what is for sale, at
-present the Lancer and Stormcaller loadouts at 800 bones each, with how many
-more bones you need for those you cannot afford. **Back** returns to where you
+main button on the title and game over panels. It lists what is for sale: the
+Lancer and Stormcaller loadouts at 800 bones each, and relics and a second slot
+for them (see "Relics"), with how many more bones you need for those you cannot
+afford. The list scrolls where the screen is short. **Back** returns to where you
 were. A loadout you buy is picked for your next run at once.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
@@ -159,6 +160,27 @@ They are kept in local storage, apart from the best scores, under the key
 and what has been bought (`unlocked`). To clear them, delete that key as above
 and reload (while a fastest win is remembered, the King still counts as beaten).
 If the browser blocks storage, they are held only until the page is closed.
+
+## Relics
+
+Relics are helps that a run carries, bought with bones on the unlock screen.
+
+| Relic           | Price | What it does |
+| --------------- | ----- | ------------ |
+| Cracked shields | 1,200 | A shield bearer's shield that breaks shatters: its shards do three times the shield's strength to the demons around (not to the bearer, nor past an unfinished gate), and can break other shields. The Bulwark's does not shatter. |
+| Hollow bones    | 1,200 | Splitters have 30% of their health and leave one splitling, not three. |
+| Faint call      | 1,500 | Summoners have 30% of their health and call one grunt at a time, not two, frail too. |
+| First rites     | 1,500 | Every gate arrives already strengthened twice. |
+| Second breath   | 2,500 | Once a run, a fatal hit leaves 25 health. It does not save you if the King gets through. |
+
+A relic you buy is carried at once. After that **Carry** on its row picks it up
+or puts it down. One relic can be carried into a run; the second slot (3,000
+bones) makes it two. Picking up one too many puts down the one carried longest.
+The title and game over panels say what the next run carries, and the paused
+panel what this one does. Runs with `?weapon=`, `?boss=` or a `?seed=` carry
+none, so that a seed plays the same for everyone.
+
+The choice is kept in local storage under the key `ossuary-run:relics`.
 
 ## Controls
 

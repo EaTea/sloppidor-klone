@@ -298,7 +298,13 @@ export function updateEffects(
         }
         break;
       case 'shieldShattered':
-        effects.blasts.push({ ...event, secondsLeft: BLAST_SECONDS });
+        effects.blasts.push({
+          x: event.x,
+          distance: event.distance,
+          radius: event.radius,
+          secondsLeft: BLAST_SECONDS,
+          isShards: true,
+        });
         effects.blasts.splice(0, effects.blasts.length - MAX_BLASTS);
         break;
       case 'secondBreath':

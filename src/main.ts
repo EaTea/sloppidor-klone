@@ -17,8 +17,8 @@
  * faster than the rules.
  *
  * The unlock screen (app/unlockPanel.ts) buys with the saved bones, and what is
- * bought joins the loadout choice. The relics remembered as carried go into each
- * ordinary run.
+ * bought joins the loadout choice. It also chooses the relics carried, which are
+ * remembered and go into each ordinary run.
  *
  * The rules only run while the flow says `playing`. When a run ends, it is also
  * counted towards the best scores and its bones are saved; the panel then shows
@@ -26,8 +26,8 @@
  */
 import type { BestScoresUpdate } from './app/bestScores';
 import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
-import { allowedCarried } from './app/carriedRelics';
-import { loadCarriedRelics } from './app/carriedRelicsStorage';
+import { allowedCarried, toggleCarried } from './app/carriedRelics';
+import { loadCarriedRelics, saveCarriedRelics } from './app/carriedRelicsStorage';
 import { screenBehind, transition, type FlowAction, type Screen } from './app/flow';
 import { listenForFlow } from './app/flowListeners';
 import { createLoadoutPicker } from './app/loadoutPicker';
@@ -42,8 +42,8 @@ import {
 } from './app/progressStorage';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
-import { buyNewsOf, createUnlockList } from './app/unlockPanel';
-import { openLoadouts, UNLOCKS, type UnlockKind } from './app/unlocks';
+import { buyNewsOf, carryNewsOf, createUnlockList } from './app/unlockPanel';
+import { openLoadouts, relicSlots, UNLOCKS, type UnlockKind } from './app/unlocks';
 import { parseBoss } from './bossChoice';
 import { createEffects } from './drawing/effects';
 import { stepEffects } from './drawing/effectsStep';
@@ -61,7 +61,7 @@ import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
 import { DEFAULT_LOADOUT, LOADOUTS, type LoadoutKind } from './rules/loadouts';
-import { setupWithRelics } from './rules/relics';
+import { setupWithRelics, type RelicKind } from './rules/relics';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed, parseSeed } from './seed';
@@ -110,7 +110,7 @@ const rememberedLoadout = loadLoadoutChoice(storage);
 let chosenLoadout = openAtStart.includes(rememberedLoadout) ? rememberedLoadout : DEFAULT_LOADOUT;
 
 /** Oldest first. Not to be trusted until `allowedCarried` has seen it. */
-const rememberedRelics = loadCarriedRelics(storage);
+let rememberedRelics = loadCarriedRelics(storage);
 
 const sound = createGameSound(
   createSoundPlayer(createBrowserContext),
@@ -122,20 +122,25 @@ if (!soundButton) {
   throw new Error('index.html is missing the #sound element.');
 }
 
-/** A new game and no leftover effects: everything that belongs to one run. */
-function createRun() {
+/** The relics the next run carries, going by what is bought. */
+function carriedRelics(): RelicKind[] {
   // A run that gives no bones carries no relics either: a seed from the address
   // must give everyone the same run.
-  const carried = givesBones
-    ? allowedCarried(rememberedRelics, savings.progress.unlocked)
-    : [];
+  return givesBones ? allowedCarried(rememberedRelics, savings.progress.unlocked) : [];
+}
+
+/** A new game and no leftover effects: everything that belongs to one run. */
+function createRun() {
+  const relics = carriedRelics();
 
   return {
+    // Kept with the run, as the choice may change once it is over.
+    relics,
     game: createGame(
       chooseSeed(window.location.search, Math.random),
       tryWeapon ?? LOADOUTS[chosenLoadout],
       tryBoss,
-      setupWithRelics(carried),
+      setupWithRelics(relics),
     ),
     // Particles and shake are decoration, so their chance needs no seed.
     effects: createEffects(Math.random, givesBones),
@@ -153,6 +158,7 @@ function showPresentScreen(): void {
     run.game,
     runsCount ? record : null,
     givesBones ? savings : null,
+    { ofRun: run.relics, ofNextRun: carriedRelics() },
   );
   showScreen(panel, screen, text, weaponNote);
 }
@@ -172,23 +178,47 @@ function chooseLoadout(kind: LoadoutKind): void {
   }
 }
 
+/** Remembers what is carried from now on. A finished run keeps what it had. */
+function carryRelics(relics: RelicKind[]): void {
+  rememberedRelics = relics;
+  saveCarriedRelics(storage, relics);
+  // As for a loadout: the run waiting behind the title takes up the choice.
+  if (screenBehind(screen) === 'title') {
+    run = createRun();
+  }
+}
+
+/** Picks up an owned relic, or puts it down, as pressed on the unlock screen. */
+function toggleRelic(relic: RelicKind): void {
+  const before = carriedRelics();
+  carryRelics(toggleCarried(before, relic, relicSlots(savings.progress.unlocked)));
+  const after = carriedRelics();
+  unlockList.show(savings.progress, after, relic);
+  panel.unlockNews.textContent = carryNewsOf(relic, before, after);
+}
+
 /**
  * Buys from the unlock screen, and brings everything on the page up to date. A
- * loadout is also picked, since whoever has just bought one wants to play it.
+ * loadout is also picked and a relic carried, since whoever has just bought one
+ * wants to play it.
  */
 function buy(kind: UnlockKind): void {
   savings = buyWithBones(storage, savings, kind);
+  const before = carriedRelics();
   if (savings.progress.unlocked.includes(kind)) {
     const unlock = UNLOCKS[kind];
     if (unlock.sort === 'Loadout') {
       chooseLoadout(unlock.loadout);
+    } else if (unlock.sort === 'Relic' && !before.includes(unlock.relic)) {
+      carryRelics(toggleCarried(before, unlock.relic, relicSlots(savings.progress.unlocked)));
     }
   }
-  unlockList.show(savings.progress);
+  const after = carriedRelics();
+  unlockList.show(savings.progress, after);
   showLoadouts();
   // Also puts the focus on Back, as the button pressed is gone.
   showPresentScreen();
-  panel.unlockNews.textContent = buyNewsOf(kind, savings.progress);
+  panel.unlockNews.textContent = buyNewsOf(kind, savings.progress, before, after);
 }
 
 /** Applies something the player or the game did to the app's flow. */
@@ -210,10 +240,14 @@ function dispatch(action: FlowAction): void {
   if (action === 'openUnlocks') {
     // Another tab may have saved or bought something since.
     savings = refreshProgress(storage, savings);
-    unlockList.show(savings.progress);
+    unlockList.show(savings.progress, carriedRelics());
     showLoadouts();
   }
   showPresentScreen();
+  if (action === 'openUnlocks') {
+    // Only now is the list on show, and so able to scroll.
+    unlockList.rewind();
+  }
   if (action === 'closeUnlocks') {
     // Unseen but still there for a screen reader, and no longer news.
     panel.unlockNews.textContent = '';
@@ -229,7 +263,7 @@ listenForInput(canvas, input, {
 listenForFlow(panel, dispatch);
 listenForSound(soundButton, sound);
 const loadoutPicker = createLoadoutPicker(panel.loadoutCards, chooseLoadout);
-const unlockList = createUnlockList(panel.unlockList, buy);
+const unlockList = createUnlockList(panel.unlockList, { buy, toggle: toggleRelic });
 showLoadouts();
 showPresentScreen();
 

@@ -3,7 +3,10 @@
  * do with it. Runs are set up by hand, with no waves or gates of their own.
  */
 import { describe, expect, it } from 'vitest';
+import { drawBlasts } from '../../src/drawing/blasts';
+import { BONE } from '../../src/drawing/colours';
 import { updateEffects, createEffects } from '../../src/drawing/effects';
+import { computeView } from '../../src/drawing/projection';
 import { DEMONS, type Demon, type DemonKind } from '../../src/rules/demons';
 import { SHIELD_SHARE } from '../../src/rules/demons/shieldBearer';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
@@ -13,6 +16,7 @@ import { RELICS, setupWithRelics, type RelicKind } from '../../src/rules/relics'
 import { STANDARD_RUN_SETUP } from '../../src/rules/runSetup';
 import type { Shot } from '../../src/rules/weapons';
 import { TICK_SECONDS } from '../../src/rules/world';
+import { recordCalls } from './recordingCanvas';
 
 const ALL_RELICS = Object.keys(RELICS) as RelicKind[];
 
@@ -203,6 +207,13 @@ describe('cracked shields', () => {
     updateEffects(effects, [{ type: 'shieldShattered', x: 0, distance: 5, radius: 1 }], 0);
 
     expect(effects.blasts).toHaveLength(1);
+
+    // Its reach is most of the corridor wide, so it must not fill it with fire.
+    const { calls, fills } = recordCalls((context) =>
+      drawBlasts(context, computeView(390, 700), effects.blasts, true),
+    );
+    expect([...fills]).toEqual([BONE]);
+    expect(calls.find((call) => call.name === 'fill')?.alpha).toBeLessThan(0.2);
   });
 });
 
