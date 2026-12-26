@@ -17,7 +17,7 @@
  * Because the nearest comes first, a demon in front of a gate is hit, while one
  * behind a gate that can still be strengthened is shielded by it.
  */
-import { DEMONS, locationOf, type Demon } from './demons';
+import { DEMONS, locationOf, type Demon, type DemonTraits } from './demons';
 import type { GameEvent } from './events';
 import { gateAt, isGateFull, strengthenGate, type GatePair } from './gates';
 import { canBeHit, type Shot, type ShotBehaviour } from './weapons';
@@ -31,6 +31,24 @@ const HIT_DEPTH = 0.5;
 
 /** Extra sideways reach beyond a demon's radius: the width of the shot. */
 const HIT_MARGIN = 0.03;
+
+/**
+ * The part of a run that hits read and change. game.ts builds one each step, in
+ * `moveShots`, and every shot of that step shares it, so that a hit needs only
+ * this besides the shot.
+ */
+export interface HitScene {
+  /** The demons in the corridor. Damage changes them in place. */
+  demons: readonly Demon[];
+  /** The gate pairs in the corridor. A shot that reaches one strengthens it. */
+  gates: readonly GatePair[];
+  /** What happened this step. Hits add to it. */
+  events: GameEvent[];
+  /** New shots made by hits. game.ts adds them to the run after every shot has moved. */
+  spawnedShots: Shot[];
+  /** The run's own numbers for what demons do, handed to `DemonType.takeHit`. */
+  traits: Readonly<DemonTraits>;
+}
 
 /** Something in a shot's way, and what happens when the shot gets to it. */
 interface Obstacle {
@@ -74,34 +92,38 @@ function isShielded(demon: Demon, fromDistance: number, gates: readonly GatePair
 }
 
 /** The demons a hook may choose from when something happens at `fromDistance`. */
-function targetsFrom(
-  shot: Shot,
-  fromDistance: number,
-  demons: readonly Demon[],
-  gates: readonly GatePair[],
-): Demon[] {
-  return demons.filter(
-    (demon) => canBeHit(demon, shot) && !isShielded(demon, fromDistance, gates),
+function targetsFrom(shot: Shot, fromDistance: number, scene: HitScene): Demon[] {
+  return scene.demons.filter(
+    (demon) => canBeHit(demon, shot) && !isShielded(demon, fromDistance, scene.gates),
   );
 }
 
 /**
- * Damages a demon with a shot and reports it, unless it is already dead or this
- * shot has hit it before. Every hit on a demon goes through here, so this is
- * where its kind says how much of the damage gets through.
+ * Takes damage off a demon and reports it. All damage to demons goes through
+ * here, so this is where its kind says how much of it gets through. It knows
+ * nothing of shots: the caller must pick a demon that is still alive, and see to
+ * it that one cause does not damage it twice. Called by `damageWithShot`.
  */
-function damageDemon(shot: Shot, demon: Demon, events: GameEvent[]): void {
+function damageDemon(demon: Demon, damage: number, scene: HitScene): void {
+  // `??`, not `||`: a shield may let nothing through, which still counts as a hit.
+  demon.health -= DEMONS[demon.kind].takeHit?.(demon, damage, scene.traits) ?? damage;
+  scene.events.push({
+    type: demon.health > 0 ? 'demonHit' : 'demonKilled',
+    ...locationOf(demon),
+  });
+}
+
+/**
+ * Damages a demon with a shot, unless it is already dead or this shot has hit it
+ * before. Every hit by a shot goes through here.
+ */
+function damageWithShot(shot: Shot, demon: Demon, scene: HitScene): void {
   if (!canBeHit(demon, shot)) {
     return;
   }
 
-  // `??`, not `||`: a shield may let nothing through, which still uses the shot.
-  demon.health -= DEMONS[demon.kind].takeHit?.(demon, shot.damage) ?? shot.damage;
   shot.hitDemonIds.push(demon.id);
-  events.push({
-    type: demon.health > 0 ? 'demonHit' : 'demonKilled',
-    ...locationOf(demon),
-  });
+  damageDemon(demon, shot.damage, scene);
 }
 
 /** Reports a burst and damages the demons it was given. */
@@ -109,26 +131,24 @@ function burstAt(
   shot: Shot,
   at: Readonly<{ x: number; distance: number }>,
   chooseCaught: (targets: readonly Demon[]) => readonly Demon[],
-  demons: readonly Demon[],
-  gates: readonly GatePair[],
-  events: GameEvent[],
+  scene: HitScene,
 ): void {
   // Reported even if it catches nobody, since the player should still see it.
-  events.push({
+  scene.events.push({
     type: 'shotBurst',
     x: at.x,
     distance: at.distance,
     ...(shot.burstRadius !== undefined && { radius: shot.burstRadius }),
   });
 
-  for (const demon of chooseCaught(targetsFrom(shot, at.distance, demons, gates))) {
-    damageDemon(shot, demon, events);
+  for (const demon of chooseCaught(targetsFrom(shot, at.distance, scene))) {
+    damageWithShot(shot, demon, scene);
   }
 }
 
 /**
  * Hits a demon in the shot's path, and any others the behaviour picks because of
- * it. New shots the hit makes are put in `spawned`. The shot is used up unless
+ * it. New shots the hit makes are put in the scene's `spawnedShots`. The shot is used up unless
  * it has pierce left to carry it on. A demon that stops shots (a shield) takes
  * the hit and nothing more: no pierce, split, jump or burst after the strike
  * gets past it. What a shot does where it ends, such as a flask's burst, still
@@ -138,10 +158,7 @@ function strikeDemon(
   shot: Shot,
   behaviour: ShotBehaviour,
   demon: Demon,
-  demons: readonly Demon[],
-  gates: readonly GatePair[],
-  events: GameEvent[],
-  spawned: Shot[],
+  scene: HitScene,
 ): boolean {
   // It may have been hit since the obstacles were listed, by an earlier jump.
   // Then there is nothing here to stop the shot or to cost it pierce.
@@ -152,24 +169,24 @@ function strikeDemon(
   // Asked first: the hit that breaks a shield is still stopped by it.
   const isStopped = DEMONS[demon.kind].stopsShots?.(demon) ?? false;
 
-  damageDemon(shot, demon, events);
+  damageWithShot(shot, demon, scene);
   if (!isStopped) {
-    spawned.push(...(behaviour.shotsOnStrike?.(shot, demon) ?? []));
+    scene.spawnedShots.push(...(behaviour.shotsOnStrike?.(shot, demon) ?? []));
   }
   // The last demon struck, which a burst after the strike is centred on.
   let from = demon;
 
   if (behaviour.alsoStruck && !isStopped) {
-    const targets = targetsFrom(shot, demon.distance, demons, gates);
+    const targets = targetsFrom(shot, demon.distance, scene);
 
     // Each jump is reported from where the one before it ended.
     for (const other of behaviour.alsoStruck(shot, demon, targets)) {
-      events.push({
+      scene.events.push({
         type: 'shotJumped',
         from: { x: from.x, distance: from.distance },
         to: { x: other.x, distance: other.distance },
       });
-      damageDemon(shot, other, events);
+      damageWithShot(shot, other, scene);
       from = other;
     }
   }
@@ -177,7 +194,7 @@ function strikeDemon(
   const { burstAfterStrike, pushBack } = behaviour;
   if (burstAfterStrike && !isStopped) {
     const choose = (targets: readonly Demon[]) => burstAfterStrike(shot, from, targets);
-    burstAt(shot, from, choose, demons, gates, events);
+    burstAt(shot, from, choose, scene);
   }
   // Last, so that jumps and bursts are measured from where it was struck.
   if (pushBack && demon.health > 0) {
@@ -202,22 +219,19 @@ function resolveShotHits(
   shot: Shot,
   behaviour: ShotBehaviour,
   fromDistance: number,
-  demons: readonly Demon[],
-  gates: readonly GatePair[],
-  events: GameEvent[],
-  spawned: Shot[],
+  scene: HitScene,
 ): boolean {
-  const inPath = demons.filter((demon) => isInPath(demon, shot, behaviour, fromDistance));
+  const inPath = scene.demons.filter((demon) => isInPath(demon, shot, behaviour, fromDistance));
   const demonObstacles: Obstacle[] = inPath.map((demon) => ({
     distance: demon.distance,
-    strike: () => strikeDemon(shot, behaviour, demon, demons, gates, events, spawned),
+    strike: () => strikeDemon(shot, behaviour, demon, scene),
   }));
   // A pair spans the corridor, so every shot reaching it meets one side or other.
-  const gateObstacles: Obstacle[] = gates
+  const gateObstacles: Obstacle[] = scene.gates
     .filter((pair) => isInStretch(pair.distance, shot, fromDistance))
     .map((pair) => ({
       distance: pair.distance,
-      strike: () => strengthenGate(pair, shot.x, events, shot.gateStrength),
+      strike: () => strengthenGate(pair, shot.x, scene.events, shot.gateStrength),
     }));
 
   const nearestFirst = [...demonObstacles, ...gateObstacles].sort(
@@ -237,17 +251,14 @@ function resolveShotHits(
  * Moves one shot on by a step and lets it hit what it passed. Returns true if it
  * is still in flight. Hits come before expiry, so a demon that has only just
  * appeared at the far end can still be hit. New shots made by this one are put in
- * `spawned`, to start moving next step. Called by game.ts for every shot every
- * step.
+ * the scene's `spawnedShots`, to start moving next step. Called by game.ts for
+ * every shot every step.
  */
 export function advanceShot(
   shot: Shot,
   behaviour: ShotBehaviour,
-  demons: readonly Demon[],
-  gates: readonly GatePair[],
   secondsPassed: number,
-  events: GameEvent[],
-  spawned: Shot[] = [],
+  scene: HitScene,
 ): boolean {
   const fromDistance = shot.distance;
   behaviour.move(shot, secondsPassed);
@@ -256,14 +267,14 @@ export function advanceShot(
     // Judged from the hero's side, not from where it lies: gates come nearer, so
     // one that stopped the flask, or came later, soon stands in front of the fire
     // and must still shield what walks behind it.
-    const targets = targetsFrom(shot, 0, demons, gates);
+    const targets = targetsFrom(shot, 0, scene);
     for (const demon of behaviour.scorches(shot, targets)) {
-      damageDemon(shot, demon, events);
+      damageWithShot(shot, demon, scene);
     }
     return !behaviour.hasExpired(shot);
   }
 
-  const isSpent = resolveShotHits(shot, behaviour, fromDistance, demons, gates, events, spawned);
+  const isSpent = resolveShotHits(shot, behaviour, fromDistance, scene);
   if (!isSpent && !behaviour.hasExpired(shot)) {
     return true;
   }
@@ -271,8 +282,8 @@ export function advanceShot(
   const { struckOnEnd } = behaviour;
   if (struckOnEnd) {
     const choose = (targets: readonly Demon[]) => struckOnEnd(shot, targets);
-    burstAt(shot, shot, choose, demons, gates, events);
+    burstAt(shot, shot, choose, scene);
   }
-  spawned.push(...(behaviour.shotsOnEnd?.(shot) ?? []));
+  scene.spawnedShots.push(...(behaviour.shotsOnEnd?.(shot) ?? []));
   return false;
 }

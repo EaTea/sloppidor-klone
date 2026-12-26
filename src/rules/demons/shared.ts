@@ -158,9 +158,10 @@ export interface DemonType {
   /**
    * How much of a hit's damage gets through, for example past a shield. It may
    * change the demon's own state. All of it gets through if absent. Asked by
-   * hits.ts for every hit.
+   * hits.ts for every hit. It is given the run's `traits`, which may say what a
+   * hit does.
    */
-  takeHit?: (demon: Demon, damage: number) => number;
+  takeHit?: (demon: Demon, damage: number, traits: Readonly<DemonTraits>) => number;
   /**
    * True while the demon stops every shot that strikes it in its path, whatever
    * pierce the shot has. Asked by hits.ts before the hit is applied, so the hit
