@@ -141,7 +141,7 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the groundwork is merged and bones are under way.
+Status: agreed with the owner; bones are merged and the unlock screen is under way.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -216,9 +216,11 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Making that plain to see, after Ed played it and missed it: bigger, slower,
       gold-trailed bones, and a count that lights gold as they arrive
 - **Open PR: bones are earned and kept, with nothing to buy yet**
+- [x] Lancer and Stormcaller, the first things to buy; not yet offered to anyone
+- [ ] Saving what is bought, and spending bones safely with two tabs open
+- [ ] A loadout picker with room for more than three on a phone
 - [ ] Unlock screen, opened by the first win. Until then the game over panel says
       that beating the King opens it, which would have promised too much before
-- [ ] Lancer and Stormcaller, the first things to buy
 - **Open PR: a reason to beat the King**
 - [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared
       numbers are not enough for that, since a hit does not know of the run

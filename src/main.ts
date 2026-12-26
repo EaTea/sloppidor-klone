@@ -47,7 +47,7 @@ import { createInputState, readInput, releaseEverything, resetInput } from './in
 import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
-import { LOADOUTS } from './rules/loadouts';
+import { DEFAULT_LOADOUT, FREE_LOADOUTS, LOADOUTS } from './rules/loadouts';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed, parseSeed } from './seed';
@@ -77,7 +77,12 @@ const weaponNote =
 const tryBoss = parseBoss(window.location.search) ?? undefined;
 // A function, because a browser that blocks storage may throw on this access.
 const storage = () => window.localStorage;
-let chosenLoadout = loadLoadoutChoice(storage);
+const rememberedLoadout = loadLoadoutChoice(storage);
+// One that must be bought cannot be started yet, so the default stands in. What
+// is stored is left as it is.
+let chosenLoadout = FREE_LOADOUTS.includes(rememberedLoadout)
+  ? rememberedLoadout
+  : DEFAULT_LOADOUT;
 /** A run that tries something from the address is no measure of the game. */
 const runsCount = tryWeapon === null && tryBoss === undefined;
 /** The best scores, and what the last run changed in them. */

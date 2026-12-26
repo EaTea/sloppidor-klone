@@ -18,6 +18,10 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Vigil     | Crossbow   | Each hit on a gate counts half as much again.   | 20 less maximum health (80).            |
 | Butcher   | Scattergun | Demons that get through hurt 40% less (rounded to whole health). | Moves 25% slower. |
 | Alchemist | Fire flask | Heals 4 at the start of every wave but the first. | Starts at 60 health (maximum is 100). |
+| Lancer    | Lance      | Each hit on a gate counts 30% more.             | Demons that get through hurt 30% more (rounded to whole health). |
+| Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Each hit on a gate counts 10% less.     |
+
+Lancer and Stormcaller are to be bought with bones, and cannot be picked yet.
 
 ## Weapons
 

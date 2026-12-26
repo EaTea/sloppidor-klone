@@ -1,11 +1,12 @@
 /**
  * The loadout choice on the title and game over panels: one radio button for
- * each loadout, drawn as a card. Native radio buttons, so arrow keys, focus and
- * screen readers work as anywhere else. Built from `LOADOUTS`, so a new loadout
- * needs no change here or in index.html. Styled in styles/panel.css.
+ * each free loadout, drawn as a card. Native radio buttons, so arrow keys, focus
+ * and screen readers work as anywhere else. Built from `FREE_LOADOUTS`, so a
+ * loadout added there needs no change here or in index.html. Those bought with
+ * bones are not offered yet. Styled in styles/panel.css.
  */
 import { drawWeaponIcon } from '../drawing/heldWeapons';
-import { LOADOUTS, type LoadoutKind } from '../rules/loadouts';
+import { FREE_LOADOUTS, LOADOUTS, type LoadoutKind } from '../rules/loadouts';
 import { WEAPONS, type WeaponKind } from '../rules/weapons';
 
 /** The size of a weapon's picture on a card, in CSS pixels. */
@@ -106,9 +107,5 @@ export function createLoadoutPicker(
   chosen: LoadoutKind,
   choose: (kind: LoadoutKind) => void,
 ): void {
-  cards.append(
-    ...(Object.keys(LOADOUTS) as LoadoutKind[]).map((kind) =>
-      createCard(kind, kind === chosen, choose),
-    ),
-  );
+  cards.append(...FREE_LOADOUTS.map((kind) => createCard(kind, kind === chosen, choose)));
 }
