@@ -65,6 +65,12 @@ export const RELICS: Record<RelicKind, Relic> = {
   },
 };
 
+/** True if a name, from outside the program, is of a relic. */
+export function isRelicKind(name: unknown): name is RelicKind {
+  // `hasOwn`, so that names such as "toString" are not mistaken for relics.
+  return typeof name === 'string' && Object.hasOwn(RELICS, name);
+}
+
 /**
  * The setup of a run that carries some relics, to hand to `createGame`. With
  * none it is `STANDARD_RUN_SETUP` itself. Naming a relic twice changes nothing

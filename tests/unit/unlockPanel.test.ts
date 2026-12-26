@@ -8,7 +8,8 @@ function offers(bones: number, unlocked: UnlockKind[] = []) {
 }
 
 describe('toUnlockRows', () => {
-  it('has a row for each thing sold, in order', () => {
+  // Relics and the second slot are sold, but the screen does not show them yet.
+  it('has a row for each loadout sold, in order', () => {
     const rows = toUnlockRows({ bones: 0, hasBeatenKing: true, unlocked: [] });
 
     expect(rows.map((row) => [row.name, row.loadout])).toEqual([

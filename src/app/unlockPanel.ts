@@ -1,6 +1,6 @@
 /**
- * The list on the unlock screen: a row for each thing for sale, with its buy
- * button. What the rows say is pure and unit tested; `createUnlockList` puts
+ * The list on the unlock screen: a row for each loadout for sale, with its buy
+ * button. Relics and the second slot are not shown yet. What the rows say is pure and unit tested; `createUnlockList` puts
  * them on the page. The panel around them (title, bones to spend, Back) is
  * panel.ts's, and src/main.ts does the buying.
  *
@@ -36,10 +36,15 @@ export interface UnlockRow {
   offer: UnlockOffer;
 }
 
-/** The rows for what has been saved and bought, in the order things are sold. */
+/** The rows for what has been saved and bought, in the order loadouts are sold. */
 export function toUnlockRows(progress: Readonly<Progress>): UnlockRow[] {
-  return (Object.keys(UNLOCKS) as UnlockKind[]).map((kind) => {
-    const { name, price, loadout } = UNLOCKS[kind];
+  return (Object.keys(UNLOCKS) as UnlockKind[]).flatMap((kind) => {
+    const unlock = UNLOCKS[kind];
+    if (unlock.sort !== 'Loadout') {
+      return [];
+    }
+
+    const { name, price, loadout } = unlock;
     if (progress.unlocked.includes(kind)) {
       return { kind, name, loadout, offer: { isOwned: true } };
     }

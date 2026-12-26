@@ -228,7 +228,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Internal refactor: drawing reads the run's own numbers (places of splitlings
       and called grunts, the King's frenzy), not the standard ones
 - [x] The five relics in the rules, each with its balance check
-- [ ] Buying relics and the second slot, and remembering which are carried
+- [x] Buying relics and the second slot, and remembering which are carried
 - [ ] The choice of them on the unlock screen, shown before a run
 - [ ] Vows
 - Each relic and vow gets its balance check in the step that adds it, and is tried

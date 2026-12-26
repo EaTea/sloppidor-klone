@@ -17,7 +17,8 @@
  * faster than the rules.
  *
  * The unlock screen (app/unlockPanel.ts) buys with the saved bones, and what is
- * bought joins the loadout choice.
+ * bought joins the loadout choice. The relics remembered as carried go into each
+ * ordinary run.
  *
  * The rules only run while the flow says `playing`. When a run ends, it is also
  * counted towards the best scores and its bones are saved; the panel then shows
@@ -25,6 +26,8 @@
  */
 import type { BestScoresUpdate } from './app/bestScores';
 import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
+import { allowedCarried } from './app/carriedRelics';
+import { loadCarriedRelics } from './app/carriedRelicsStorage';
 import { screenBehind, transition, type FlowAction, type Screen } from './app/flow';
 import { listenForFlow } from './app/flowListeners';
 import { createLoadoutPicker } from './app/loadoutPicker';
@@ -58,6 +61,7 @@ import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
 import { DEFAULT_LOADOUT, LOADOUTS, type LoadoutKind } from './rules/loadouts';
+import { setupWithRelics } from './rules/relics';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed, parseSeed } from './seed';
@@ -105,6 +109,9 @@ const rememberedLoadout = loadLoadoutChoice(storage);
 // is stored is left as it is.
 let chosenLoadout = openAtStart.includes(rememberedLoadout) ? rememberedLoadout : DEFAULT_LOADOUT;
 
+/** Oldest first. Not to be trusted until `allowedCarried` has seen it. */
+const rememberedRelics = loadCarriedRelics(storage);
+
 const sound = createGameSound(
   createSoundPlayer(createBrowserContext),
   loadSoundChoice(storage),
@@ -117,11 +124,18 @@ if (!soundButton) {
 
 /** A new game and no leftover effects: everything that belongs to one run. */
 function createRun() {
+  // A run that gives no bones carries no relics either: a seed from the address
+  // must give everyone the same run.
+  const carried = givesBones
+    ? allowedCarried(rememberedRelics, savings.progress.unlocked)
+    : [];
+
   return {
     game: createGame(
       chooseSeed(window.location.search, Math.random),
       tryWeapon ?? LOADOUTS[chosenLoadout],
       tryBoss,
+      setupWithRelics(carried),
     ),
     // Particles and shake are decoration, so their chance needs no seed.
     effects: createEffects(Math.random, givesBones),
@@ -165,7 +179,10 @@ function chooseLoadout(kind: LoadoutKind): void {
 function buy(kind: UnlockKind): void {
   savings = buyWithBones(storage, savings, kind);
   if (savings.progress.unlocked.includes(kind)) {
-    chooseLoadout(UNLOCKS[kind].loadout);
+    const unlock = UNLOCKS[kind];
+    if (unlock.sort === 'Loadout') {
+      chooseLoadout(unlock.loadout);
+    }
   }
   unlockList.show(savings.progress);
   showLoadouts();
