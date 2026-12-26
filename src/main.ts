@@ -17,7 +17,8 @@
  * faster than the rules.
  *
  * The rules only run while the flow says `playing`. When a run ends, it is also
- * counted towards the best scores, which the panel then shows.
+ * counted towards the best scores and its bones are saved; the panel then shows
+ * both.
  */
 import type { BestScoresUpdate } from './app/bestScores';
 import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
@@ -27,6 +28,7 @@ import { createLoadoutPicker } from './app/loadoutPicker';
 import { loadLoadoutChoice, saveLoadoutChoice } from './app/loadoutStorage';
 import { findPanelElements, showScreen } from './app/panel';
 import { toPanelText } from './app/panelText';
+import { loadProgress, recordRunBones } from './app/progressStorage';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
 import { parseBoss } from './bossChoice';
@@ -48,7 +50,7 @@ import { advanceGame, createGame } from './rules/game';
 import { LOADOUTS } from './rules/loadouts';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
-import { chooseSeed } from './seed';
+import { chooseSeed, parseSeed } from './seed';
 import { createGameSound } from './sound/gameSound';
 import { createBrowserContext, createSoundPlayer } from './sound/soundPlayer';
 import { toTestViewAttributes, writeTestView } from './testView';
@@ -84,6 +86,10 @@ let record: BestScoresUpdate = {
   newMostKills: false,
   newFastestWin: false,
 };
+/** A seed from the address could be picked for its bones and played again. */
+const givesBones = runsCount && parseSeed(window.location.search) === null;
+/** The bones saved, and what the last run added. */
+let savings = loadProgress(storage);
 
 const sound = createGameSound(
   createSoundPlayer(createBrowserContext),
@@ -104,7 +110,7 @@ function createRun() {
       tryBoss,
     ),
     // Particles and shake are decoration, so their chance needs no seed.
-    effects: createEffects(Math.random),
+    effects: createEffects(Math.random, givesBones),
   };
 }
 
@@ -114,7 +120,12 @@ let run = createRun();
 
 /** Shows the panel that goes with the present screen, or none. */
 function showPresentScreen(): void {
-  const text = toPanelText(screen, run.game, runsCount ? record : null);
+  const text = toPanelText(
+    screen,
+    run.game,
+    runsCount ? record : null,
+    givesBones ? savings : null,
+  );
   showScreen(panel, screen, text, weaponNote);
 }
 
@@ -164,7 +175,7 @@ startFrameLoop(
       sound.step(events, run.game);
       shotsFired += events.filter((event) => event.type === 'shotFired').length;
       if (events.some((event) => event.type === 'runEnded')) {
-        const { kills, elapsedSeconds, outcome } = run.game;
+        const { kills, bones, elapsedSeconds, outcome } = run.game;
         // Only here: a run left unfinished is never counted.
         if (runsCount && outcome) {
           record = recordFinishedRun(storage, record.bests, {
@@ -172,6 +183,9 @@ startFrameLoop(
             seconds: elapsedSeconds,
             outcome,
           });
+        }
+        if (givesBones && outcome) {
+          savings = recordRunBones(storage, savings, { bones, outcome });
         }
         dispatch('runEnded');
       }
@@ -189,7 +203,7 @@ startFrameLoop(
     const picture = blendPicture(motion, run.game, run.effects, fraction);
     render(picture.game, picture.effects, screen === 'paused');
     // The numbers, and what steering goes by, are the real ones, not blended.
-    writeHud(hud, toHudText(run.game));
+    writeHud(hud, toHudText(run.game, givesBones, run.effects.bonesGlow));
     writeTestView(canvas, toTestViewAttributes(run.game, shotsFired));
     sound.frame(screen, run.game);
   },

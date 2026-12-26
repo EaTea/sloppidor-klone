@@ -1,7 +1,7 @@
 /* What is on screen during a run: the top row, a boss's bar and the weapon line. */
 
 /*
- * The top of the screen: health, then kills over wave, then Pause, and on a row
+ * The top of the screen: health, then kills, wave and bones, then Pause, and on a row
  * of its own a boss's name and health while one lives.
  */
 .hud {
@@ -52,10 +52,17 @@
   background: linear-gradient(#fff6e4 0 55%, #d9c3a2 55%);
 }
 
+/* Three lines, kept small and close so that the top row hardly grows. */
 .counts {
-  line-height: 1.25;
+  font-size: 1rem;
+  line-height: 1.1;
   text-align: center;
   white-space: nowrap;
+}
+
+/* Bones are arriving: see the effects' bonesGlow. */
+#bones-line[data-glow='true'] {
+  color: var(--gold);
 }
 
 /* A whole row under the others, so it can cover nothing in the top one. */

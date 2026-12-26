@@ -6,5 +6,6 @@ export const GRUNT: DemonType = {
   health: 12,
   speed: 4.6,
   hurt: 8,
+  bones: 1,
   walk: walkStraight,
 };

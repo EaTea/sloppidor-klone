@@ -22,5 +22,6 @@ export const RUNNER: DemonType = {
   health: 8,
   speed: 8,
   hurt: 8,
+  bones: 1,
   walk: weave,
 };

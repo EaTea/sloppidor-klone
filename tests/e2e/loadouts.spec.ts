@@ -97,79 +97,98 @@ test('a weapon asked for in the address replaces the choice', async ({ page }) =
   await expect(page.locator('#health')).toHaveText('100');
 });
 
+/**
+ * The two longest pairs of lines about best scores and bones: with a win
+ * remembered there is a time to show, and without one the cap on bones applies.
+ */
+const LONGEST_LINES = [
+  { line: 'a fastest win', fastestWin: 3599 },
+  { line: 'bones at the cap', fastestWin: null },
+] as const;
+
 for (const [width, height] of [
   [360, 640],
   // The same phone with the browser's bars showing, and the smallest ones.
   [360, 560],
   [320, 568],
   [568, 320],
+  [640, 360],
   [844, 390],
 ] as const) {
-  test(`the panels fit a ${width}x${height} screen`, async ({ page, isMobile }) => {
-    // The size is set here, so once is enough, and playing to the end is slow.
-    test.skip(!isMobile, 'phone sizes');
-    await page.setViewportSize({ width, height });
-    await page.clock.install();
-    // The longest line of best scores likely, so that it has to fit as well.
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'ossuary-run:best-scores',
-        '{"version":1,"mostKills":12345,"fastestWinSeconds":3599}',
-      );
-    });
-    await page.goto('./?seed=1');
-    await expect(page.getByRole('dialog')).toContainText('Best: 12,345 kills.');
-    // Measured in the game's own letters, not the stand-ins shown before them.
-    await page.evaluate(() => document.fonts.ready);
+  for (const { line, fastestWin } of LONGEST_LINES) {
+    test(`the panels fit ${width}x${height} with ${line}`, async ({ page, isMobile }) => {
+      // The size is set here, so once is enough, and playing to the end is slow.
+      test.skip(!isMobile, 'phone sizes');
+      await page.setViewportSize({ width, height });
+      await page.clock.install();
+      // The longest lines likely, so that they have to fit as well. No `?seed=`,
+      // which would hide the bones, so the seed drawn is fixed here instead.
+      await page.addInitScript((seconds) => {
+        Math.random = () => 0.25;
+        window.localStorage.setItem(
+          'ossuary-run:best-scores',
+          `{"version":1,"mostKills":12345,"fastestWinSeconds":${seconds}}`,
+        );
+        window.localStorage.setItem(
+          'ossuary-run:progress',
+          '{"version":1,"bones":999999,"hasBeatenKing":false}',
+        );
+      }, fastestWin);
+      await page.goto('./');
+      await expect(page.getByRole('dialog')).toContainText('Best: 12,345 kills.');
+      await expect(page.getByRole('dialog')).toContainText('999,999 bones saved.');
+      // Measured in the game's own letters, not the stand-ins shown before them.
+      await page.evaluate(() => document.fonts.ready);
 
-    /** Nothing scrolls, leaves the screen, overlaps, or is too small. */
-    const expectToFit = async (): Promise<void> => {
-      const layout = await page.locator('.overlay').evaluate((overlay) => {
-        const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, button')]
-          // The heading is kept, unseen, for screen readers off the title.
-          .filter((part) => part.getBoundingClientRect().height > 1)
-          // The mute button lies over every panel, so it must keep clear too.
-          .concat(document.getElementById('sound')!)
-          .map((part) => part.getBoundingClientRect().toJSON() as DOMRect);
-        const texts = [...overlay.querySelectorAll('p, .loadout span, .loadout b, button')];
+      /** Nothing scrolls, leaves the screen, overlaps, or is too small. */
+      const expectToFit = async (): Promise<void> => {
+        const layout = await page.locator('.overlay').evaluate((overlay) => {
+          const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, button')]
+            // The heading is kept, unseen, for screen readers off the title.
+            .filter((part) => part.getBoundingClientRect().height > 1)
+            // The mute button lies over every panel, so it must keep clear too.
+            .concat(document.getElementById('sound')!)
+            .map((part) => part.getBoundingClientRect().toJSON() as DOMRect);
+          const texts = [...overlay.querySelectorAll('p, .loadout span, .loadout b, button')];
 
-        return {
-          scrolls:
-            overlay.scrollHeight > overlay.clientHeight ||
-            overlay.scrollWidth > overlay.clientWidth,
-          parts,
-          smallestText: Math.min(
-            ...texts.map((text) => parseFloat(getComputedStyle(text).fontSize)),
-          ),
-        };
-      });
+          return {
+            scrolls:
+              overlay.scrollHeight > overlay.clientHeight ||
+              overlay.scrollWidth > overlay.clientWidth,
+            parts,
+            smallestText: Math.min(
+              ...texts.map((text) => parseFloat(getComputedStyle(text).fontSize)),
+            ),
+          };
+        });
 
-      expect(layout.scrolls).toBe(false);
-      expect(layout.smallestText).toBeGreaterThanOrEqual(13);
-      for (const [index, part] of layout.parts.entries()) {
-        expect(part.left).toBeGreaterThanOrEqual(0);
-        expect(part.top).toBeGreaterThanOrEqual(0);
-        expect(part.right).toBeLessThanOrEqual(width);
-        expect(part.bottom).toBeLessThanOrEqual(height);
-        expect(part.height).toBeGreaterThanOrEqual(20);
-        for (const other of layout.parts.slice(index + 1)) {
-          const overlaps =
-            part.left < other.right &&
-            other.left < part.right &&
-            part.top < other.bottom &&
-            other.top < part.bottom;
-          expect(overlaps).toBe(false);
+        expect(layout.scrolls).toBe(false);
+        expect(layout.smallestText).toBeGreaterThanOrEqual(13);
+        for (const [index, part] of layout.parts.entries()) {
+          expect(part.left).toBeGreaterThanOrEqual(0);
+          expect(part.top).toBeGreaterThanOrEqual(0);
+          expect(part.right).toBeLessThanOrEqual(width);
+          expect(part.bottom).toBeLessThanOrEqual(height);
+          expect(part.height).toBeGreaterThanOrEqual(20);
+          for (const other of layout.parts.slice(index + 1)) {
+            const overlaps =
+              part.left < other.right &&
+              other.left < part.right &&
+              part.top < other.bottom &&
+              other.top < part.bottom;
+            expect(overlaps).toBe(false);
+          }
         }
+      };
+
+      await expectToFit();
+      for (const card of await page.locator('.loadout').all()) {
+        expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
-    };
 
-    await expectToFit();
-    for (const card of await page.locator('.loadout').all()) {
-      expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    }
-
-    await page.getByRole('button', { name: 'Start run' }).click();
-    await playToGameOver(page);
-    await expectToFit();
-  });
+      await page.getByRole('button', { name: 'Start run' }).click();
+      await playToGameOver(page);
+      await expectToFit();
+    });
+  }
 }

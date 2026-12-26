@@ -87,6 +87,10 @@ test('the display fits a 360 px wide screen', async ({ page }) => {
   expect(sound!.height).toBeGreaterThanOrEqual(44);
   expect(pause!.right).toBeLessThanOrEqual(360);
   expect(pause!.height).toBeGreaterThanOrEqual(44);
+  // The counts, bones included, stay inside the screen and above the boss's row.
+  await expect(page.locator('#bones-line')).toBeVisible();
+  expect(counts!.left).toBeGreaterThanOrEqual(0);
+  expect(counts!.height).toBeLessThanOrEqual(56);
   // All the stats on one line, inside the screen.
   expect(new Set(stats.map((box) => box.top)).size).toBe(1);
   expect(stats[0]!.left).toBeGreaterThanOrEqual(0);

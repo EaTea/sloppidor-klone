@@ -19,6 +19,7 @@ export const SHIELD_BEARER: DemonType = {
   health: 30,
   speed: 3.8,
   hurt: 12,
+  bones: 3,
   walk: walkStraight,
   stopsShots: (demon) => shieldLeft(demon) > 0,
   // What is left over from the hit that breaks the shield is lost with it.

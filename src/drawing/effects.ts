@@ -15,6 +15,7 @@ export { createEffects } from './effectShapes';
 export type {
   Arc,
   Blast,
+  BoneFlight,
   Effects,
   Fall,
   GatePulse,
@@ -75,6 +76,68 @@ export const MAX_ARCS = 40;
 export const SPLIT_SECONDS = 0.4;
 export const MAX_SPLITS = 6;
 
+/**
+ * The two beats of a bone's flight: it hops up out of the dead demon and hangs
+ * there clear of the burst, then swoops to the hero. It may also wait a little
+ * before hopping, so that several from one demon string out.
+ */
+export const BONE_HOP_SECONDS = 0.25;
+export const BONE_SWOOP_SECONDS = 0.55;
+export const BONE_TRAVEL_SECONDS = BONE_HOP_SECONDS + BONE_SWOOP_SECONDS;
+export const BONE_DELAY_SECONDS = 0.12;
+/** The furthest a bone's path bows to either side: see `BoneFlight.bow`. */
+const BONE_BOW = 0.3;
+/**
+ * Late waves kill many demons a second. A boss's ten are sent even past this, as
+ * that death is the one everyone looks at.
+ */
+export const MAX_BONE_FLIGHTS = 32;
+/**
+ * How long the arrival of a bone lights the count and rings the hero. A crowd
+ * holds the count lit, since each arrival starts it again, but a ring runs its
+ * course before the next begins. It is more than a third of a second, so that
+ * neither can flash more than three times in one.
+ */
+export const BONES_GLOW_SECONDS = 0.35;
+
+/**
+ * How many bones are seen for a demon's worth: a hint of it rather than a count,
+ * which the number under the wave already gives.
+ */
+function bonesSeenFor({ bones, boss }: (typeof DEMONS)[keyof typeof DEMONS]): number {
+  if (bones === 0) {
+    return 0;
+  }
+  if (boss) {
+    return 10;
+  }
+  return bones >= 3 ? 3 : 1;
+}
+
+/**
+ * Sends a dead demon's bones on their way to the hero. At the cap no more set off,
+ * rather than those in the air being dropped: under a long run of kills, dropping
+ * would take every bone before it arrived, and the count would never light.
+ */
+function sendBones(effects: Effects, event: Extract<GameEvent, { type: 'demonKilled' }>): void {
+  const { boneFlights, random, showsBones } = effects;
+  if (!showsBones) {
+    return;
+  }
+  const demon = DEMONS[event.kind];
+  const room = demon.boss ? Infinity : Math.max(0, MAX_BONE_FLIGHTS - boneFlights.length);
+  const count = Math.min(bonesSeenFor(demon), room);
+
+  for (let made = 0; made < count; made += 1) {
+    boneFlights.push({
+      x: event.x,
+      distance: event.distance,
+      secondsLeft: BONE_TRAVEL_SECONDS + between(random, 0, BONE_DELAY_SECONDS),
+      bow: between(random, -BONE_BOW, BONE_BOW),
+    });
+  }
+}
+
 /** The big burst of a boss dying: a great many bits, a shake and a ring. */
 function fallOf(effects: Effects, at: { x: number; distance: number }): void {
   effects.falls.push({ x: at.x, distance: at.distance, secondsLeft: FALL_SECONDS });
@@ -129,8 +192,8 @@ function takeSortOf(event: Extract<GameEvent, { type: 'gateTaken' }>): TakeSort 
 }
 
 /**
- * Fades the flashes, glows, shake, recoil, hurt, notes and falls, and moves the
- * particles on.
+ * Fades the flashes, glows, shake, recoil, hurt, notes and falls, moves the
+ * particles on, and lights the count of bones when a flying one arrives.
  */
 function ageEffects(effects: Effects, secondsPassed: number): void {
   effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
@@ -166,16 +229,35 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   }
   effects.notes = effects.notes.filter((note) => note.secondsLeft > 0);
 
-  const marks = [effects.blasts, effects.arcs, effects.splits, effects.pops, effects.pulses, effects.takes];
+  const marks = [
+    effects.blasts,
+    effects.arcs,
+    effects.splits,
+    effects.pops,
+    effects.pulses,
+    effects.takes,
+    effects.boneFlights,
+  ];
   for (const mark of marks.flat()) {
     mark.secondsLeft -= secondsPassed;
   }
+
+  // Before the arrived bones are dropped below.
+  const hasArrival = effects.boneFlights.some((flight) => flight.secondsLeft <= 0);
+  effects.bonesGlow = hasArrival
+    ? BONES_GLOW_SECONDS
+    : Math.max(0, effects.bonesGlow - secondsPassed);
+  effects.bonesRing =
+    hasArrival && effects.bonesRing === 0
+      ? BONES_GLOW_SECONDS
+      : Math.max(0, effects.bonesRing - secondsPassed);
   effects.blasts = effects.blasts.filter((blast) => blast.secondsLeft > 0);
   effects.arcs = effects.arcs.filter((arc) => arc.secondsLeft > 0);
   effects.splits = effects.splits.filter((split) => split.secondsLeft > 0);
   effects.pops = effects.pops.filter((pop) => pop.secondsLeft > 0);
   effects.pulses = effects.pulses.filter((pulse) => pulse.secondsLeft > 0);
   effects.takes = effects.takes.filter((take) => take.secondsLeft > 0);
+  effects.boneFlights = effects.boneFlights.filter((flight) => flight.secondsLeft > 0);
 }
 
 /**
@@ -243,6 +325,7 @@ export function updateEffects(
         } else {
           killOf(effects, event);
         }
+        sendBones(effects, event);
         break;
       case 'enemyShotFired':
         spray(event, 5, 'spark', VENOM);

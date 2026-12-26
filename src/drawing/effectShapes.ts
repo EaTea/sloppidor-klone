@@ -73,6 +73,23 @@ export interface Take {
   secondsLeft: number;
 }
 
+/**
+ * A bone on its way from where a demon died to the hero, drawn by
+ * boneFlights.ts. Decoration only: the rules counted it when the demon died.
+ */
+export interface BoneFlight {
+  /** Where the demon died. The other end is wherever the hero is drawn. */
+  x: number;
+  distance: number;
+  /** Counts down to 0, when it has arrived. */
+  secondsLeft: number;
+  /**
+   * How far its path bows to one side, as a fraction of the corridor's half
+   * width, negative for the left. It also sets how the bone turns.
+   */
+  bow: number;
+}
+
 /** The effects currently showing. Changed in place. */
 export interface Effects {
   /** 1 just after a shot, fading to 0. */
@@ -94,11 +111,24 @@ export interface Effects {
   pops: Pop[];
   pulses: GatePulse[];
   takes: Take[];
+  boneFlights: BoneFlight[];
+  /** Seconds left of the gold that a bone's arrival gives the HUD's count (hud.ts). */
+  bonesGlow: number;
+  /**
+   * Seconds left of the gold ring round the hero for bones arriving. Apart from
+   * `bonesGlow`, as a ring that restarted with every arrival would flicker.
+   */
+  bonesRing: number;
+  /** False for a run whose bones will not be kept: none are then seen to fly. */
+  showsBones: boolean;
   random: RandomSource;
 }
 
-/** No effects showing. */
-export function createEffects(random: RandomSource): Effects {
+/**
+ * No effects showing. Called by src/main.ts for each run; `showsBones` is false
+ * if the run's bones will not be kept.
+ */
+export function createEffects(random: RandomSource, showsBones = true): Effects {
   return {
     recoil: 0,
     shake: 0,
@@ -114,6 +144,10 @@ export function createEffects(random: RandomSource): Effects {
     pops: [],
     pulses: [],
     takes: [],
+    boneFlights: [],
+    bonesGlow: 0,
+    bonesRing: 0,
+    showsBones,
     random,
   };
 }

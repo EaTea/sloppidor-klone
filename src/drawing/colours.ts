@@ -10,6 +10,9 @@ export const INK = '#1c0509';
 /** The teal of the crossbow's limbs and of upgrade gates. */
 export const TEAL = '#3fd0b4';
 
+/** The warm gold of flying bones, their trails and the count they light up. */
+export const GOLD = '#ffd34d';
+
 /** The violet of a gate with a special upgrade. */
 export const VIOLET = '#54247e';
 

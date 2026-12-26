@@ -14,17 +14,20 @@
  *
  * Before each step src/main.ts has this module remember where the moving things
  * are, and for each picture asks it for copies of the game and effects with the
- * blended positions. It only ever reads the game and effects themselves.
+ * blended positions. Flying bones have no place of their own, only the time they
+ * have left, so that is what is remembered and blended for them. It only ever
+ * reads the game and effects themselves.
  *
  * Things are told apart by their own objects, which the rules and effects move
  * in place from step to step. So a new thing (or a whole new run) has nothing
  * remembered and is drawn where it is, and a thing that is gone is not drawn.
  *
- * The world (hero, demons, shots, gates, time) and the particles are held
- * separately, because on the game over screen only the particles go on moving.
+ * The world (hero, demons, shots, gates, time) and the particles (with the flying
+ * bones) are held separately, because on the game over screen only those go on
+ * moving.
  */
 import type { GameState } from '../rules/game';
-import type { Effects, Particle } from './effects';
+import type { BoneFlight, Effects, Particle } from './effects';
 
 /** Where a thing was before the latest step. Reused from step to step. */
 interface Position {
@@ -48,6 +51,8 @@ export interface MotionMemory {
   positions: WeakMap<object, Position>;
   /** The game time before the latest step, by run. */
   times: WeakMap<GameState, number>;
+  /** The seconds each flying bone had left before the latest step. */
+  flightSeconds: WeakMap<BoneFlight, number>;
   world: Blend;
   particles: Blend;
 }
@@ -63,6 +68,7 @@ export function createMotionMemory(): MotionMemory {
   return {
     positions: new WeakMap(),
     times: new WeakMap(),
+    flightSeconds: new WeakMap(),
     world: { isMoving: false, fraction: 0 },
     particles: { isMoving: false, fraction: 0 },
   };
@@ -110,6 +116,9 @@ export function rememberParticles(memory: MotionMemory, effects: Readonly<Effect
 
   for (const particle of effects.particles) {
     remember(memory, particle, particle.x, particle.distance, particle.up);
+  }
+  for (const flight of effects.boneFlights) {
+    memory.flightSeconds.set(flight, flight.secondsLeft);
   }
 }
 
@@ -167,6 +176,16 @@ function blendParticle(memory: MotionMemory, particle: Particle, fraction: numbe
   };
 }
 
+/** A flying bone partway along, which its seconds left decide. */
+function blendFlight(memory: MotionMemory, flight: BoneFlight, fraction: number): BoneFlight {
+  const before = memory.flightSeconds.get(flight);
+  if (before === undefined) {
+    return flight;
+  }
+
+  return { ...flight, secondsLeft: between(before, flight.secondsLeft, fraction) };
+}
+
 /** The game with its moving things at their blended places. */
 function blendWorld(memory: MotionMemory, game: GameState): GameState {
   const { fraction } = memory.world;
@@ -213,6 +232,9 @@ export function blendPicture(
       ...effects,
       particles: effects.particles.map((particle) =>
         blendParticle(memory, particle, memory.particles.fraction),
+      ),
+      boneFlights: effects.boneFlights.map((flight) =>
+        blendFlight(memory, flight, memory.particles.fraction),
       ),
     },
   };

@@ -35,6 +35,7 @@
       <div class="counts">
         <p>Kills <span id="kills">0</span></p>
         <p>Wave <span id="wave">1</span></p>
+        <p id="bones-line">Bones <span id="bones">0</span></p>
       </div>
       <button id="pause" type="button">Pause</button>
       <!-- At the end of the top row (the corner on narrow screens), clear of the panels. A speaker: with waves while sound is on, crossed out while off. -->
@@ -68,10 +69,11 @@
     </div>
     <div class="overlay">
       <h1 id="page-title">Ossuary Run</h1>
-      <div id="panel" role="dialog" aria-labelledby="page-title" aria-describedby="panel-message panel-best">
+      <div id="panel" role="dialog" aria-labelledby="page-title" aria-describedby="panel-message panel-best panel-bones">
         <h2 id="panel-title"></h2>
         <p id="panel-message"></p>
         <p id="panel-best" hidden></p>
+        <p id="panel-bones" hidden></p>
         <fieldset id="loadouts">
           <legend>Loadout</legend>
           <div id="loadout-cards"></div>

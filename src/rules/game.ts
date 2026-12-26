@@ -119,6 +119,12 @@ export interface GameState {
   /** Demons of waves already made that have not appeared yet. */
   pendingSpawns: Spawn[];
   kills: number;
+  /**
+   * Bones gathered so far in this run, a whole number: each kill gives what its
+   * kind is worth (`DemonType.bones`). Only counted here; the rules know nothing
+   * of what is saved between runs.
+   */
+  bones: number;
   /** Pairs of gates now in the corridor. */
   gates: GatePair[];
   /** The number of the latest pair of gates; 0 before the first. */
@@ -183,6 +189,7 @@ export function createGame(
     nextWaveSeconds: FIRST_WAVE_SECONDS,
     pendingSpawns: [],
     kills: 0,
+    bones: 0,
     gates: [],
     gatePairNumber: 0,
     nextGateSeconds: FIRST_GATE_SECONDS,
@@ -417,6 +424,21 @@ function celebrate(state: GameState, secondsPassed: number, events: GameEvent[])
 }
 
 /**
+ * Adds this step's kills, the final boss's included, and the bones they give to
+ * the run's totals. Called once shots have moved, the only time demons are
+ * killed. Demons that reach the hero or are scattered are not reported killed,
+ * so they count for neither.
+ */
+function countKills(state: GameState, events: readonly GameEvent[]): void {
+  for (const event of events) {
+    if (event.type === 'demonKilled') {
+      state.kills += 1;
+      state.bones += DEMONS[event.kind].bones;
+    }
+  }
+}
+
+/**
  * Moves the run forward by one step (normally TICK_SECONDS) and returns what
  * happened. Changes `state` in place. Once the run is over it does nothing.
  *
@@ -467,7 +489,7 @@ export function advanceGame(
   });
   moveGates(state.gates, secondsPassed);
   moveShots(state, secondsPassed, events);
-  state.kills += events.filter((event) => event.type === 'demonKilled').length;
+  countKills(state, events);
   state.demons = removeFinishedDemons(
     state.demons,
     events,

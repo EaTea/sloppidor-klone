@@ -1,6 +1,6 @@
 # Plan: sloppidor-klone
 
-Status: milestone 4 in progress
+Status: milestones 1 to 4 done, milestone 5 in progress
 
 ## What we are building
 
@@ -141,7 +141,7 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the groundwork is under way.
+Status: agreed with the owner; the groundwork is merged and bones are under way.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -155,9 +155,12 @@ before the next run. "Run again" is always there too.
   so steering stays about demons and gates.
 - Grunts and runners give 1; brutes, shield bearers, splitters and spitters 3;
   summoners 5; a mid boss 30; the King 300. Splitlings give none.
-- They are kept whether the run is won or lost, so no finished run is wasted. A
+- They are kept whether the run is won or lost, so a lost run is worth playing. A
   run left unfinished gives none, as with best scores, nor does one started with
-  `?weapon=` or `?boss=`.
+  `?weapon=` or `?boss=`, or with `?seed=`, since a good seed could be played over
+  and over.
+- Until the first win at most 3,000 are kept, or ten long losing runs could buy
+  most of the list at once. The first win adds all of its own on top.
 - Before the first win, the game over panel shows the bones saved and says that
   beating the King opens the unlocks. A fastest win already remembered counts as
   having beaten him.
@@ -196,7 +199,8 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
   changes from the run, not from altered entries in `DEMONS`.
 - What is saved is a type of its own with a version, as for best scores, and is
   read again before each write so that two open tabs do not lose bones or spend
-  them twice. Damaged data counts as nothing unlocked.
+  them twice. New fields can be added to version 1: a page still open from before
+  an update keeps those it does not know. Damaged data counts as nothing unlocked.
 - The unlock screen is a panel like the others, for keyboard, mouse and touch.
 
 **Steps**
@@ -206,10 +210,14 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       relics: it needs a rule for joining a relic's changes to the loadout's, and
       Second breath has to remember that it was used
 - **Open PR: no change to how the game plays**
-- [ ] Bones: values, the count during a run, and keeping them when it ends
-- [ ] Bones flying to the hero, and the total on the game over and win panels
+- [x] Bones: what each demon is worth, and the count during a run
+- [x] Keeping them when a run ends, and showing the count and the total
+- [x] Bones flying to the hero
+- [x] Making that plain to see, after Ed played it and missed it: bigger, slower,
+      gold-trailed bones, and a count that lights gold as they arrive
 - **Open PR: bones are earned and kept, with nothing to buy yet**
-- [ ] Unlock screen, opened by the first win
+- [ ] Unlock screen, opened by the first win. Until then the game over panel says
+      that beating the King opens it, which would have promised too much before
 - [ ] Lancer and Stormcaller, the first things to buy
 - **Open PR: a reason to beat the King**
 - [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared
@@ -242,11 +250,8 @@ they touch:
   both (50%) as with none (48%, give or take five points), so the extra bones would
   be free. They should be made harsher.
 - Hollow bones and Faint call make little difference either (48% and 54% won).
-- Bones saved up before the first win could buy most of the list at once: ten long
-  losing runs save about 15,000. Either cap what is saved until then, or accept it.
 - With different unlocks the same `?seed=` no longer gives two players the same
-  gates, and a good seed could be played over and over for bones. Proposed: seeded
-  runs give no bones.
+  gates. Proposed: seeded runs ignore unlocks, as they already give no bones.
 - Second breath does not help when the King reaches the hero. Proposed: it does
   help against his shots.
 

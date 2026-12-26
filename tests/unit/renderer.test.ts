@@ -1,6 +1,7 @@
 /** The order in which a frame is drawn, on a stand-in for the canvas. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEffects, updateEffects, type Effects } from '../../src/drawing/effects';
+import { drawBoneFlights } from '../../src/drawing/boneFlights';
 import { drawEnemyShots } from '../../src/drawing/enemyShots';
 import { createRenderer, viewOfCanvas } from '../../src/drawing/renderer';
 import { createGame } from '../../src/rules/game';
@@ -78,6 +79,25 @@ describe('createRenderer', () => {
     expect(shots).not.toEqual([]);
     expect(plain(calls).slice(-shots.length - 1, -1)).toEqual(plain(shots));
     expect(calls.at(-1)!.name).toBe('translate');
+  });
+
+  it('draws flying bones just under the enemy shots, on their way to the hero', () => {
+    const effects = createEffects(createSeededRandom(1));
+    effects.boneFlights.push({ x: 0.3, distance: 8, secondsLeft: 0.2, bow: 0.1 });
+    effects.bonesRing = 0.2;
+
+    const { calls, view } = render(effects);
+    const bones = recordCalls((context) =>
+      drawBoneFlights(context, view, effects.boneFlights, 0, false, 0.2),
+    ).calls;
+    const shots = recordCalls((context) =>
+      drawEnemyShots(context, view, createShotAt().enemyShots),
+    ).calls;
+
+    expect(bones).not.toEqual([]);
+    expect(plain(calls).slice(-bones.length - shots.length - 1, -shots.length - 1)).toEqual(
+      plain(bones),
+    );
   });
 
   it('shows a hurt much more gently to those who ask for less motion', () => {
