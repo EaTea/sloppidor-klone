@@ -141,7 +141,7 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; bones are merged and the unlock screen is under way.
+Status: agreed with the owner; the unlock screen is merged and relics come next.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -222,7 +222,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Unlock screen, opened by the first win. Until then the game over panel says
       that beating the King opens it, which would have promised too much before
 - **Open PR: a reason to beat the King**
-- [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared
+- [x] Internal refactor: let a breaking shield hurt the demons around it. Shared
       numbers are not enough for that, since a hit does not know of the run
 - **Open PR: no change to how the game plays**
 - [ ] Relics, the choice of them before a run, and the second slot. Drawing
@@ -254,6 +254,9 @@ they touch:
 - Hollow bones and Faint call make little difference either (48% and 54% won).
 - The unlock screen fits a phone with two things for sale. With all twelve it
   scrolls, and Back would be at the very bottom, so it should then stay in view.
+- Cracked shields: only a shield bearer's shield shatters, not the Bulwark's, which
+  grows back. A demon killed by the shards must count once, even where one
+  shield breaks another. A chain bolt must not jump to one the shards killed.
 - With different unlocks the same `?seed=` no longer gives two players the same
   gates. Proposed: seeded runs ignore unlocks, as they already give no bones.
 - Second breath does not help when the King reaches the hero. Proposed: it does

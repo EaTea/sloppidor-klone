@@ -32,7 +32,7 @@ import {
   type GatePair,
   type OfferHistory,
 } from './gates';
-import { advanceShot } from './hits';
+import { advanceShot, type HitScene } from './hits';
 import { NEUTRAL_MODIFIERS, type Loadout, type RunModifiers } from './loadouts';
 import { createSeededRandom, type RandomSource } from './random';
 import { STANDARD_RUN_SETUP, type RunSetup } from './runSetup';
@@ -307,12 +307,18 @@ function spawnDueDemons(state: GameState): void {
 
 /** Moves every shot on, drops those that are finished and adds any new ones. */
 function moveShots(state: GameState, secondsPassed: number, events: GameEvent[]): void {
-  const spawned: Shot[] = [];
+  const scene: HitScene = {
+    demons: state.demons,
+    gates: state.gates,
+    events,
+    spawnedShots: [],
+    traits: state.setup.demonTraits,
+  };
   const stillFlying = state.shots.filter((shot) =>
-    advanceShot(shot, behaviourOf(shot), state.demons, state.gates, secondsPassed, events, spawned),
+    advanceShot(shot, behaviourOf(shot), secondsPassed, scene),
   );
 
-  state.shots = [...stillFlying, ...spawned];
+  state.shots = [...stillFlying, ...scene.spawnedShots];
 }
 
 /**

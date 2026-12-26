@@ -84,7 +84,8 @@ export interface NewDemon {
 /**
  * The numbers for what demons do that one run may have different from another.
  * A run gets them in its `RunSetup` (see ../runSetup.ts), and game.ts hands them
- * to the demons every step, so no demon keeps any of them between runs.
+ * to the demons and to hits.ts every step, so no demon keeps any of them between
+ * runs.
  */
 export interface DemonTraits {
   /** How many splitlings a killed splitter leaves behind. */

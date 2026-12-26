@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { DEMONS, type Demon } from '../../src/rules/demons';
+import { STANDARD_DEMON_TRAITS } from '../../src/rules/demons/shared';
 import type { GameEvent } from '../../src/rules/events';
 import type { GatePair } from '../../src/rules/gates';
 import { advanceShot } from '../../src/rules/hits';
@@ -56,7 +57,8 @@ function step(
   gates: readonly GatePair[] = [],
 ) {
   const events: GameEvent[] = [];
-  const isFlying = advanceShot(flying, hooks, demons, gates, TICK_SECONDS, events);
+  const scene = { demons, gates, events, spawnedShots: [], traits: STANDARD_DEMON_TRAITS };
+  const isFlying = advanceShot(flying, hooks, TICK_SECONDS, scene);
   return { isFlying, events };
 }
 
