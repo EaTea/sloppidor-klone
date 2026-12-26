@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   loadCarriedRelics,
   parseCarriedRelics,
+  refreshCarriedRelics,
   RELICS_STORAGE_KEY,
   saveCarriedRelics,
   serialiseCarriedRelics,
@@ -67,5 +68,14 @@ describe('the stored carried relics', () => {
       expect(loadCarriedRelics(source)).toEqual([]);
       expect(() => saveCarriedRelics(source, ['firstRites'])).not.toThrow();
     }
+  });
+
+  it('take up what another tab stored, and stay as they are when there is nothing to read', () => {
+    const storage = memoryStorage();
+    expect(refreshCarriedRelics(() => storage, ['firstRites'])).toEqual(['firstRites']);
+    expect(refreshCarriedRelics(refuse, ['firstRites'])).toEqual(['firstRites']);
+
+    saveCarriedRelics(() => storage, []);
+    expect(refreshCarriedRelics(() => storage, ['firstRites'])).toEqual([]);
   });
 });

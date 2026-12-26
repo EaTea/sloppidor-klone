@@ -27,7 +27,11 @@
 import type { BestScoresUpdate } from './app/bestScores';
 import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
 import { allowedCarried, toggleCarried } from './app/carriedRelics';
-import { loadCarriedRelics, saveCarriedRelics } from './app/carriedRelicsStorage';
+import {
+  loadCarriedRelics,
+  refreshCarriedRelics,
+  saveCarriedRelics,
+} from './app/carriedRelicsStorage';
 import { screenBehind, transition, type FlowAction, type Screen } from './app/flow';
 import { listenForFlow } from './app/flowListeners';
 import { createLoadoutPicker } from './app/loadoutPicker';
@@ -216,7 +220,8 @@ function buy(kind: UnlockKind): void {
   const after = carriedRelics();
   unlockList.show(savings.progress, after);
   showLoadouts();
-  // Also puts the focus on Back, as the button pressed is gone.
+  // Also puts the focus on Back, as the button pressed is gone. Not on the carry
+  // button in its place, which a second Enter would press.
   showPresentScreen();
   panel.unlockNews.textContent = buyNewsOf(kind, savings.progress, before, after);
 }
@@ -238,8 +243,12 @@ function dispatch(action: FlowAction): void {
     releaseEverything(input);
   }
   if (action === 'openUnlocks') {
-    // Another tab may have saved or bought something since.
+    // Another tab may have saved, bought or picked up something since.
     savings = refreshProgress(storage, savings);
+    rememberedRelics = refreshCarriedRelics(storage, rememberedRelics);
+    if (screenBehind(screen) === 'title') {
+      run = createRun();
+    }
     unlockList.show(savings.progress, carriedRelics());
     showLoadouts();
   }

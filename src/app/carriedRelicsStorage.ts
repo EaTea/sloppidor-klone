@@ -64,6 +64,24 @@ export function loadCarriedRelics(storage: StorageSource): RelicKind[] {
   }
 }
 
+/**
+ * The list as it now stands, since another tab may have changed it. Where storage
+ * is blocked or holds none, `present` is all there is, so it stays. Called by
+ * src/main.ts as the unlock screen opens.
+ */
+export function refreshCarriedRelics(
+  storage: StorageSource,
+  present: readonly RelicKind[],
+): RelicKind[] {
+  try {
+    const text = storage().getItem(RELICS_STORAGE_KEY);
+
+    return text === null ? [...present] : parseCarriedRelics(text);
+  } catch {
+    return [...present];
+  }
+}
+
 /** Remembers a carried list, if the browser allows. For the choice of relics. */
 export function saveCarriedRelics(storage: StorageSource, carried: readonly RelicKind[]): void {
   try {

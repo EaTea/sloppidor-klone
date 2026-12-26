@@ -208,10 +208,51 @@ test('relics are bought, carried, put down, kept and taken into a run', async ({
   await page.getByRole('button', { name: 'Start run' }).click();
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('dialog', { name: 'Paused' })).toContainText(carrying);
+  // Not only said: the run was given both relics' numbers.
+  await expect(page.locator('canvas')).toHaveAttribute(
+    'data-setup-changes',
+    'gruntsPerCall splitlingCount splitterHealthFactor summonerHealthFactor',
+  );
 
   await page.goto('./?seed=1');
   await expect(page.getByRole('button', { name: 'Start run' })).toBeVisible();
   await expect(page.getByRole('dialog')).not.toContainText('Carrying');
+  await expect(page.locator('canvas')).toHaveAttribute('data-setup-changes', '');
+});
+
+test('a double tap on Buy does not put the relic straight down', async ({ page, isMobile }) => {
+  await visitWith(page, beaten(2_000));
+  await press(page, buttons(page).unlocks, isMobile);
+  await settle(page);
+  const buy = page.getByRole('button', { name: 'Buy Hollow bones for 1,200 bones' });
+  await buy.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await buy.boundingBox())!;
+  const middle = [x + width / 2, y + height / 2] as const;
+
+  for (let tap = 0; tap < 2; tap += 1) {
+    await (isMobile ? page.touchscreen.tap(...middle) : page.mouse.click(...middle));
+  }
+
+  const carry = page.getByRole('button', { name: 'Carry Hollow bones' });
+  await expect(carry).toHaveAttribute('aria-pressed', 'true');
+  // Once settled, the button does its work.
+  await settle(page);
+  await carry.click();
+  await expect(carry).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the unlock screen shows relics picked up in another tab', async ({ page, isMobile }) => {
+  const progress = { version: 1, bones: 0, hasBeatenKing: true, unlocked: ['hollowBones'] };
+  await visitWith(page, JSON.stringify(progress));
+  await page.evaluate(() => {
+    window.localStorage.setItem('ossuary-run:relics', '{"version":1,"relics":["hollowBones"]}');
+  });
+  await press(page, buttons(page).unlocks, isMobile);
+
+  await expect(page.getByRole('button', { name: 'Carry Hollow bones' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 /** Everything bought, the pair with the longest names carried. */
