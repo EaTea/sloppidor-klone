@@ -39,8 +39,8 @@ import {
 } from './app/progressStorage';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
-import { boughtNewsOf, createUnlockList } from './app/unlockPanel';
-import { openLoadouts, type UnlockKind } from './app/unlocks';
+import { buyNewsOf, createUnlockList } from './app/unlockPanel';
+import { openLoadouts, UNLOCKS, type UnlockKind } from './app/unlocks';
 import { parseBoss } from './bossChoice';
 import { createEffects } from './drawing/effects';
 import { stepEffects } from './drawing/effectsStep';
@@ -57,7 +57,7 @@ import { createInputState, readInput, releaseEverything, resetInput } from './in
 import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
-import { DEFAULT_LOADOUT, LOADOUTS } from './rules/loadouts';
+import { DEFAULT_LOADOUT, LOADOUTS, type LoadoutKind } from './rules/loadouts';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed, parseSeed } from './seed';
@@ -148,16 +148,30 @@ function showLoadouts(): void {
   loadoutPicker.show(openLoadouts(savings.progress.unlocked), chosenLoadout);
 }
 
-/** Buys from the unlock screen, and brings everything on the page up to date. */
+/** Makes a loadout the one the next run starts with, and remembers it. */
+function chooseLoadout(kind: LoadoutKind): void {
+  chosenLoadout = kind;
+  saveLoadoutChoice(storage, kind);
+  // Behind the title the hero shows the choice; a finished run is left alone.
+  if (screenBehind(screen) === 'title') {
+    run = createRun();
+  }
+}
+
+/**
+ * Buys from the unlock screen, and brings everything on the page up to date. A
+ * loadout is also picked, since whoever has just bought one wants to play it.
+ */
 function buy(kind: UnlockKind): void {
   savings = buyWithBones(storage, savings, kind);
+  if (savings.progress.unlocked.includes(kind)) {
+    chooseLoadout(UNLOCKS[kind].loadout);
+  }
   unlockList.show(savings.progress);
   showLoadouts();
   // Also puts the focus on Back, as the button pressed is gone.
   showPresentScreen();
-  if (savings.progress.unlocked.includes(kind)) {
-    panel.unlockNews.textContent = boughtNewsOf(kind);
-  }
+  panel.unlockNews.textContent = buyNewsOf(kind, savings.progress);
 }
 
 /** Applies something the player or the game did to the app's flow. */
@@ -179,12 +193,13 @@ function dispatch(action: FlowAction): void {
   if (action === 'openUnlocks') {
     // Another tab may have saved or bought something since.
     savings = refreshProgress(storage, savings);
-    panel.unlockNews.textContent = '';
     unlockList.show(savings.progress);
     showLoadouts();
   }
   showPresentScreen();
   if (action === 'closeUnlocks') {
+    // Unseen but still there for a screen reader, and no longer news.
+    panel.unlockNews.textContent = '';
     panel.unlocksButton.focus({ preventScroll: true });
   }
 }
@@ -196,14 +211,7 @@ listenForInput(canvas, input, {
 });
 listenForFlow(panel, dispatch);
 listenForSound(soundButton, sound);
-const loadoutPicker = createLoadoutPicker(panel.loadoutCards, (kind) => {
-  chosenLoadout = kind;
-  saveLoadoutChoice(storage, kind);
-  // Behind the title the hero shows the choice; a finished run is left alone.
-  if (screen === 'title') {
-    run = createRun();
-  }
-});
+const loadoutPicker = createLoadoutPicker(panel.loadoutCards, chooseLoadout);
 const unlockList = createUnlockList(panel.unlockList, buy);
 showLoadouts();
 showPresentScreen();

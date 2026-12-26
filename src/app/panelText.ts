@@ -72,14 +72,14 @@ function savedBonesLineOf(record: Readonly<ProgressUpdate> | null): string {
  * The line about bones after a run: what it gathered and what is now saved.
  * Until the first win it says that beating the King opens the unlocks, and when
  * the cap has been reached, that no more is saved; the first win says they are
- * open.
+ * open, until something has been bought.
  */
 function runBonesLineOf(record: Readonly<ProgressUpdate> | null): string {
   if (!record) {
     return '';
   }
 
-  const { bones, hasBeatenKing } = record.progress;
+  const { bones, hasBeatenKing, unlocked } = record.progress;
   const gathered = `${countOf(record.gathered, 'bone')} gathered`;
   const saved = `${bones.toLocaleString('en-US')} saved`;
   if (!hasBeatenKing) {
@@ -89,7 +89,8 @@ function runBonesLineOf(record: Readonly<ProgressUpdate> | null): string {
     return `${gathered}, ${total}. Beat the King to spend them.`;
   }
 
-  const news = record.opensUnlocks ? ' You can now spend them on unlocks.' : '';
+  const isNews = record.opensUnlocks && unlocked.length === 0;
+  const news = isNews ? ' You can now spend them on unlocks.' : '';
 
   return `${gathered}, ${saved}.${news}`;
 }

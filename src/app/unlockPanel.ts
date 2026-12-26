@@ -62,9 +62,16 @@ export function toUnlockRows(progress: Readonly<Progress>): UnlockRow[] {
   });
 }
 
-/** What is said aloud once something has been bought. */
-export function boughtNewsOf(kind: UnlockKind): string {
-  return `${UNLOCKS[kind].name} bought.`;
+/**
+ * What is said aloud after a buy button was pressed. `progress` is what stands
+ * after it: another tab may have spent the bones first, and then it says so.
+ */
+export function buyNewsOf(kind: UnlockKind, progress: Readonly<Progress>): string {
+  const { name } = UNLOCKS[kind];
+
+  return progress.unlocked.includes(kind)
+    ? `${name} bought, and picked for your next run.`
+    : `${name} not bought: only ${countOf(progress.bones, 'bone')} left.`;
 }
 
 /**

@@ -273,6 +273,20 @@ describe('what was bought, in storage', () => {
     expect(stored()).toBe(wonText(280, ['lancer']));
   });
 
+  it('is paid for once each when two in a row are refused and one is stored elsewhere', () => {
+    const { state, source, stored } = refusableStorage(wonText(2000));
+    const otherTab = loadProgress(source);
+    state.isRefusing = true;
+    const first = buyWithBones(source, loadProgress(source), 'lancer');
+    const held = buyWithBones(source, first, 'stormcaller');
+    state.isRefusing = false;
+    buyWithBones(source, otherTab, 'lancer');
+
+    recordRunBones(source, held, LOST);
+
+    expect(stored()).toBe(wonText(440, ['lancer', 'stormcaller']));
+  });
+
   it('is not charged again to a stale second tab', () => {
     const { source, stored } = refusableStorage(wonText(2000));
     const tabA = loadProgress(source);
@@ -351,6 +365,15 @@ describe('what was bought, in storage', () => {
     const after = buyWithBones(() => storage, refreshProgress(() => storage, won), 'lancer');
 
     expect(after).toMatchObject({ gathered: 900, opensUnlocks: true });
+  });
+
+  it('is no first win when another tab has won since this page was opened', () => {
+    const { source } = refusableStorage('{"version":1,"bones":0,"hasBeatenKing":false}');
+    const known = loadProgress(source);
+    const win = { bones: 5, outcome: 'won' } as const;
+    recordRunBones(source, known, win);
+
+    expect(recordRunBones(source, known, win).opensUnlocks).toBe(false);
   });
 
   it('opens the unlocks once, even though the win is already a best score', () => {

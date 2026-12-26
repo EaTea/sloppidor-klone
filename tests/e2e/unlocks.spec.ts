@@ -71,7 +71,7 @@ test('there is no way to the unlocks where runs give no bones', async ({ page })
   await expect(buttons(page).unlocks).toHaveCount(0);
 });
 
-test('the Lancer is bought, picked, started and kept', async ({ page, isMobile }) => {
+test('the Lancer is bought, which picks it, started and kept', async ({ page, isMobile }) => {
   const { unlocks, back, lancer, stormcaller } = buttons(page);
   await visitWith(page, beaten(1000));
   await expect(page.getByRole('button', { name: 'Start run' })).toBeFocused();
@@ -84,7 +84,9 @@ test('the Lancer is bought, picked, started and kept', async ({ page, isMobile }
   await press(page, lancer, isMobile);
   await expect(dialog).toContainText('200 bones to spend.');
   await expect(dialog).toContainText('✓ Bought');
-  await expect(page.locator('#unlock-news')).toHaveText('Lancer bought.');
+  await expect(page.locator('#unlock-news')).toHaveText(
+    'Lancer bought, and picked for your next run.',
+  );
   await expect(lancer).toHaveCount(0);
   await expect(back).toBeFocused();
   const stored = () => page.evaluate((key) => window.localStorage.getItem(key), KEY);
@@ -100,9 +102,10 @@ test('the Lancer is bought, picked, started and kept', async ({ page, isMobile }
 
   await press(page, back, isMobile);
   await expect(unlocks).toBeFocused();
-  await expect(page.getByRole('radio', { name: /^Vigil/ })).toBeChecked();
+  await expect(page.locator('#unlock-news')).toBeEmpty();
+  // Whoever buys a loadout wants to play it, so it is already picked.
+  await expect(page.getByRole('radio', { name: /^Lancer/ })).toBeChecked();
   await settle(page);
-  await page.getByRole('radio', { name: /^Lancer/ }).click();
   await page.getByRole('button', { name: 'Start run' }).click();
   await expect(page.locator('#weapon-name')).toHaveText('Lance');
 

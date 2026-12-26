@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boughtNewsOf, toUnlockRows } from '../../src/app/unlockPanel';
+import { buyNewsOf, toUnlockRows } from '../../src/app/unlockPanel';
 import type { UnlockKind } from '../../src/app/unlocks';
 
 /** The offers of the rows for these savings. */
@@ -42,8 +42,11 @@ describe('toUnlockRows', () => {
   });
 });
 
-describe('boughtNewsOf', () => {
-  it('names what was bought', () => {
-    expect(boughtNewsOf('lancer')).toBe('Lancer bought.');
+describe('buyNewsOf', () => {
+  it('says what was bought, or that the bones had gone', () => {
+    const progress = { bones: 200, hasBeatenKing: true, unlocked: ['lancer'] as const };
+
+    expect(buyNewsOf('lancer', progress)).toBe('Lancer bought, and picked for your next run.');
+    expect(buyNewsOf('stormcaller', progress)).toBe('Stormcaller not bought: only 200 bones left.');
   });
 });

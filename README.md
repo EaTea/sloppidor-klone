@@ -18,8 +18,8 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Vigil     | Crossbow   | Each hit on a gate counts half as much again.   | 20 less maximum health (80).            |
 | Butcher   | Scattergun | Demons that get through hurt 40% less (rounded to whole health). | Moves 25% slower. |
 | Alchemist | Fire flask | Heals 4 at the start of every wave but the first. | Starts at 60 health (maximum is 100). |
-| Lancer    | Lance      | Each hit on a gate counts 30% more.             | Demons that get through hurt 30% more (rounded to whole health). |
-| Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Each hit on a gate counts 10% less.     |
+| Lancer    | Lance      | Moves 30% faster, and demons that get through hurt 30% less (rounded to whole health). | Each hit on a gate counts 10% less. |
+| Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Moves 20% slower.                       |
 
 Lancer and Stormcaller are bought with bones on the unlock screen (see
 "Bones"); once bought, they are offered with the others. With more than three
@@ -146,7 +146,7 @@ Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
 main button on the title and game over panels. It lists what is for sale, at
 present the Lancer and Stormcaller loadouts at 800 bones each, with how many
 more bones you need for those you cannot afford. **Back** returns to where you
-were. Buying a loadout does not change which one is picked.
+were. A loadout you buy is picked for your next run at once.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such

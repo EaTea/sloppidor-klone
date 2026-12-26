@@ -213,6 +213,12 @@ describe('toPanelText and bones', () => {
     expect(toPanelText('over', won, null, first)?.bones).toBe(
       '1,900 bones gathered, 1,900 saved. You can now spend them on unlocks.',
     );
+
+    // Back on the same panel after spending them, it would be stale.
+    const spent = { bones: 300, hasBeatenKing: true, unlocked: ['lancer', 'stormcaller'] as const };
+    expect(toPanelText('over', won, null, { ...first, progress: spent })?.bones).toBe(
+      '1,900 bones gathered, 300 saved.',
+    );
   });
 
   it.each(['title', 'over'] as const)('offers unlocks on the %s panel after a win', (screen) => {
