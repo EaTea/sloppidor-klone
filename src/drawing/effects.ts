@@ -297,6 +297,13 @@ export function updateEffects(
           spray(event, 6, 'spark', FIRE);
         }
         break;
+      case 'shieldShattered':
+        effects.blasts.push({ ...event, secondsLeft: BLAST_SECONDS });
+        effects.blasts.splice(0, effects.blasts.length - MAX_BLASTS);
+        break;
+      case 'secondBreath':
+        effects.notes.push({ text: 'Second breath', x: event.x, secondsLeft: NOTE_SECONDS });
+        break;
       case 'demonHit': {
         // A boss glows instead of flashing, which fast fire would make flicker.
         if (DEMONS[event.kind].boss) {

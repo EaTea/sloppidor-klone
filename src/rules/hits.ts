@@ -18,9 +18,11 @@
  * behind a gate that can still be strengthened is shielded by it.
  */
 import { DEMONS, locationOf, type Demon, type DemonTraits } from './demons';
+import { SHIELD_SHARE, shieldLeft } from './demons/shieldBearer';
 import type { GameEvent } from './events';
 import { gateAt, isGateFull, strengthenGate, type GatePair } from './gates';
 import { canBeHit, type Shot, type ShotBehaviour } from './weapons';
+import { caughtInEllipse } from './weapons/shared';
 import { FAR_DISTANCE } from './world';
 
 /**
@@ -46,10 +48,7 @@ export interface HitScene {
   events: GameEvent[];
   /** New shots made by hits. game.ts adds them to the run after every shot has moved. */
   spawnedShots: Shot[];
-  /**
-   * The run's own numbers for what demons do. No hit goes by them yet: they are
-   * for the relic that makes a breaking shield hurt the demons around it.
-   */
+  /** The run's own numbers for what demons do, such as whether shields shatter. */
   traits: Readonly<DemonTraits>;
 }
 
@@ -106,12 +105,16 @@ function targetsFrom(shot: Shot, fromDistance: number, scene: HitScene): Demon[]
  * here, so this is where its kind says how much of it gets through. It knows
  * nothing of shots: the caller must see to it that one cause does not damage a
  * demon twice. The dead are left alone, so that none is reported killed again.
- * Called by `damageWithShot`.
+ * Called by `damageWithShot`, and by `shatterShield`, which it calls in turn
+ * when the damage breaks a shield bearer's shield.
  */
 function damageDemon(demon: Demon, damage: number, scene: HitScene): void {
   if (demon.health <= 0) {
     return;
   }
+
+  // The Bulwark's shield grows back, so it never shatters.
+  const hadShield = demon.kind === 'shieldBearer' && shieldLeft(demon) > 0;
 
   // `??`, not `||`: a shield may let nothing through, which still counts as a hit.
   demon.health -= DEMONS[demon.kind].takeHit?.(demon, damage) ?? damage;
@@ -119,6 +122,33 @@ function damageDemon(demon: Demon, damage: number, scene: HitScene): void {
     type: demon.health > 0 ? 'demonHit' : 'demonKilled',
     ...locationOf(demon),
   });
+  // After its own report, since the shards of a chain may come back to hurt it.
+  if (hadShield && shieldLeft(demon) <= 0 && scene.traits.shardShare > 0) {
+    shatterShield(demon, scene);
+  }
+}
+
+/**
+ * The shards of a shield that has just broken: they damage every living demon
+ * around its bearer, but not the bearer, and not past an unfinished gate. A
+ * shard may break another shield, which shatters too. That ends, since each
+ * shield breaks only once, and `damageDemon` leaves the dead alone.
+ *
+ *     shot --> shield A breaks --> shards --> shield B breaks --> shards --> ...
+ */
+function shatterShield(bearer: Demon, scene: HitScene): void {
+  const { shardShare, shardRadius } = scene.traits;
+  const { x, distance } = bearer;
+  scene.events.push({ type: 'shieldShattered', x, distance, radius: shardRadius });
+
+  const around = scene.demons.filter(
+    (other) =>
+      other !== bearer && other.health > 0 && !isShielded(other, distance, scene.gates),
+  );
+  const damage = shardShare * bearer.fullHealth * SHIELD_SHARE;
+  for (const other of caughtInEllipse(bearer, shardRadius, around)) {
+    damageDemon(other, damage, scene);
+  }
 }
 
 /**
@@ -189,6 +219,10 @@ function strikeDemon(
 
     // Each jump is reported from where the one before it ended.
     for (const other of behaviour.alsoStruck(shot, demon, targets)) {
+      // Shards from a shield broken by an earlier jump may have killed it since.
+      if (!canBeHit(other, shot)) {
+        continue;
+      }
       scene.events.push({
         type: 'shotJumped',
         from: { x: from.x, distance: from.distance },

@@ -1,6 +1,6 @@
 /**
  * What a run is given besides its seed and its loadout. Unlocks between runs
- * will later fill this in; with nothing unlocked a run gets the standard setup.
+ * fill this in (relics.ts); with nothing unlocked a run gets the standard setup.
  *
  *   createGame(seed, start, triedBoss, setup) --> GameState.setup --> gates.ts
  *                                                         |
@@ -16,6 +16,13 @@ export interface RunSetup {
   weaponPool: readonly WeaponKind[];
   /** Its numbers for what demons do, such as how many a splitter leaves. */
   demonTraits: Readonly<DemonTraits>;
+  /** Levels every gate arrives with, as far as it can go. */
+  gateStartLevels: number;
+  /**
+   * The health a fatal hit leaves instead, once in the run; 0 if there is no
+   * second breath.
+   */
+  secondBreathHealth: number;
 }
 
 /**
@@ -30,4 +37,6 @@ export interface RunSetup {
 export const STANDARD_RUN_SETUP: Readonly<RunSetup> = {
   weaponPool: ['crossbow', 'scattergun', 'lance', 'fireFlask', 'chainBolt'],
   demonTraits: STANDARD_DEMON_TRAITS,
+  gateStartLevels: 0,
+  secondBreathHealth: 0,
 };

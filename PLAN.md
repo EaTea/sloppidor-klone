@@ -176,10 +176,10 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | Grave sickle    | Weapon  | 2,000 | Flies out and comes back, cutting both ways.                      |
 | Funeral bell    | Weapon  | 2,500 | A short-range wave the width of the corridor that pushes back.    |
 | Cracked shields | Relic   | 1,200 | A shield that breaks shatters and hurts the demons around it.     |
-| Hollow bones    | Relic   | 1,200 | Splitters break into two, not three.                              |
-| Faint call      | Relic   | 1,500 | Summoners call one grunt at a time, not two.                      |
-| First rites     | Relic   | 1,500 | The first pair of gates arrives already strengthened twice.       |
-| Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not against the King.   |
+| Hollow bones    | Relic   | 1,200 | Splitters are frail (30% health) and leave one splitling.         |
+| Faint call      | Relic   | 1,500 | Summoners are frail (30% health) and call one grunt, frail too.   |
+| First rites     | Relic   | 1,500 | Every gate arrives already strengthened twice.                    |
+| Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
 | Restless dead   | Vow     | 1,000 | Harder: grunts weave as they come. A quarter more bones.          |
 | Crowned in rage | Vow     | 1,500 | Harder: the King's last frenzy starts at 60% health. A quarter more bones. |
@@ -225,9 +225,11 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Internal refactor: let a breaking shield hurt the demons around it. Shared
       numbers are not enough for that, since a hit does not know of the run
 - **Open PR: no change to how the game plays**
-- [ ] Relics, the choice of them before a run, and the second slot. Drawing
-      still shows the standard numbers (places of splitlings and called grunts, the
-      King's frenzy), so it has to read the run's own from here on
+- [x] Internal refactor: drawing reads the run's own numbers (places of splitlings
+      and called grunts, the King's frenzy), not the standard ones
+- [x] The five relics in the rules, each with its balance check
+- [ ] Buying relics and the second slot, and remembering which are carried
+- [ ] The choice of them on the unlock screen, shown before a run
 - [ ] Vows
 - Each relic and vow gets its balance check in the step that adds it, and is tried
   out before its price is settled; pairs of relics are checked once all are in
@@ -251,16 +253,17 @@ they touch:
 - The vows as described hardly cost the simple bot anything: it wins as often with
   both (50%) as with none (48%, give or take five points), so the extra bones would
   be free. They should be made harsher.
-- Hollow bones and Faint call make little difference either (48% and 54% won).
+- Hollow bones, Faint call and First rites made little difference as first
+  described, so each now does more. Over 300 seeds with the Vigil the simple bot
+  wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
+  Cracked shields, and 61% with the best pairs.
 - The unlock screen fits a phone with two things for sale. With all twelve it
   scrolls, and Back would be at the very bottom, so it should then stay in view.
 - Cracked shields: only a shield bearer's shield shatters, not the Bulwark's, which
   grows back. A demon killed by the shards must count once, even where one
   shield breaks another. A chain bolt must not jump to one the shards killed.
 - With different unlocks the same `?seed=` no longer gives two players the same
-  gates. Proposed: seeded runs ignore unlocks, as they already give no bones.
-- Second breath does not help when the King reaches the hero. Proposed: it does
-  help against his shots.
+  gates. So seeded runs carry no relics or vows, as they already give no bones.
 
 Alternatives considered:
 - Plain power to buy (more damage, more health). Simple, but it soon makes the

@@ -41,6 +41,8 @@ const EXAMPLES: { [Type in GameEvent['type']]: [Extract<GameEvent, { type: Type 
     gateTaken: [{ type: 'gateTaken', kind: 'damage', amount: 2, ...gate }, 'gateGood'],
     bossArrived: [{ type: 'bossArrived', kind: 'bulwark', ...demon }, 'bossArrive'],
     demonScattered: [{ type: 'demonScattered', kind: 'grunt', ...demon }, 'scatter'],
+    shieldShattered: [{ type: 'shieldShattered', x: 0, distance: 3, radius: 1 }, 'burst'],
+    secondBreath: [{ type: 'secondBreath', x: 0 }, 'gateSpecial'],
     runEnded: [{ type: 'runEnded' }, 'runFell'],
   };
 

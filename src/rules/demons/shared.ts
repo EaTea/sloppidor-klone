@@ -94,17 +94,31 @@ export interface DemonTraits {
   gruntsPerCall: number;
   /** The share of the Ossuary King's health below which his frenzy starts. */
   kingFrenzyFromShare: number;
+  /** Multiplies the health a splitter enters with, and so its splitlings' too. */
+  splitterHealthFactor: number;
+  /** Multiplies the health a summoner enters with, and so its grunts' too. */
+  summonerHealthFactor: number;
+  /**
+   * The damage a shield bearer's breaking shield does to the demons around it,
+   * as a part of that shield's whole strength; 0 for a shield that just breaks.
+   */
+  shardShare: number;
+  /** How far across the shards reach, as a burst's radius (see `caughtInEllipse`). */
+  shardRadius: number;
 }
 
 /**
- * The traits of the standard run setup. Drawing does not see a run's traits yet:
- * it relies on these, through the defaults of `splitPlaces` and `summonPlaces`
- * and through `FRENZY_FROM_SHARE`, until a run can have other numbers.
+ * The traits of the standard run setup (see ../runSetup.ts). Demons and drawing
+ * never read these directly: both go by the run's own `setup.demonTraits`.
  */
 export const STANDARD_DEMON_TRAITS: Readonly<DemonTraits> = {
   splitlingCount: 3,
   gruntsPerCall: 2,
   kingFrenzyFromShare: 0.3,
+  splitterHealthFactor: 1,
+  summonerHealthFactor: 1,
+  shardShare: 0,
+  shardRadius: 0,
 };
 
 /** What a demon can go by during one step. */
