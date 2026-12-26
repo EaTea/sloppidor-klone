@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mixColours } from '../../src/drawing/colours';
 import { createEffects, updateEffects } from '../../src/drawing/effects';
 import { createGame } from '../../src/rules/game';
+import { setupWithRelics } from '../../src/rules/relics';
 import { toTestViewAttributes } from '../../src/testView';
 
 describe('mixColours', () => {
@@ -30,9 +31,22 @@ describe('toTestViewAttributes', () => {
   it('writes x to two decimals, never as minus zero', () => {
     const state = createGame(1);
     state.hero.x = -0.001;
-    expect(toTestViewAttributes(state, 3)).toEqual({ heroX: '0.00', shotsFired: '3' });
+    expect(toTestViewAttributes(state, 3)).toEqual({
+      heroX: '0.00',
+      shotsFired: '3',
+      setupChanges: '',
+    });
 
     state.hero.x = -0.456;
     expect(toTestViewAttributes(state, 3).heroX).toBe('-0.46');
+  });
+
+  it('names what the relics of the run changed', () => {
+    const setup = setupWithRelics(['secondBreath', 'crackedShields']);
+    const state = createGame(1, 'crossbow', undefined, setup);
+
+    expect(toTestViewAttributes(state, 0).setupChanges).toBe(
+      'secondBreathHealth shardRadius shardShare',
+    );
   });
 });

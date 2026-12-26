@@ -224,6 +224,21 @@ describe('what was bought, in storage', () => {
     expect(parseProgress(text)).toEqual({ bones: 5, hasBeatenKing: true, unlocked });
   });
 
+  it('holds relics and the second slot, in the order they are sold', () => {
+    const { source, stored } = refusableStorage(wonText(5000, ['lancer']));
+
+    const slot = buyWithBones(source, loadProgress(source), 'secondRelic');
+    buyWithBones(source, slot, 'hollowBones');
+
+    // Stored as bought, and put in order as it is read.
+    expect(stored()).toBe(wonText(800, ['lancer', 'secondRelic', 'hollowBones']));
+    expect(loadProgress(source).progress.unlocked).toEqual([
+      'lancer',
+      'hollowBones',
+      'secondRelic',
+    ]);
+  });
+
   it('keeps names it does not know when it writes', () => {
     const { source, stored } = refusableStorage(wonText(900, ['sickle', 'sickle', 4]));
 

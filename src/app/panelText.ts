@@ -1,5 +1,6 @@
 /** The words on the panel of each screen. Pure; panel.ts puts them on the page. */
 import type { GameState } from '../rules/game';
+import { RELICS, type RelicKind } from '../rules/relics';
 import type { BestScoresUpdate } from './bestScores';
 import { MOST_BONES_BEFORE_FIRST_WIN, type ProgressUpdate } from './progress';
 import type { Screen } from './flow';
@@ -19,6 +20,31 @@ export interface PanelText {
   offersUnlocks: boolean;
   /** True on the panels that come before a run, where a loadout can be picked. */
   offersLoadouts: boolean;
+}
+
+/** The relics a panel may speak of; both empty where runs carry none. */
+export interface CarriedForRuns {
+  /** What the present run set out with; for the paused panel. */
+  ofRun: readonly RelicKind[];
+  /** What the next one will set out with; for the panels that come before it. */
+  ofNextRun: readonly RelicKind[];
+}
+
+/** For a page whose runs carry nothing. */
+const NONE_CARRIED: CarriedForRuns = { ofRun: [], ofNextRun: [] };
+
+/** Such as "Carrying Hollow bones and Faint call."; empty with none. */
+function carryingOf(relics: readonly RelicKind[]): string {
+  if (relics.length === 0) {
+    return '';
+  }
+
+  return `Carrying ${relics.map((relic) => RELICS[relic].name).join(' and ')}.`;
+}
+
+/** The sentences there are, with a space between them. */
+function sentences(...parts: string[]): string {
+  return parts.filter((part) => part !== '').join(' ');
 }
 
 /** A count with its noun, singular or plural to match it, such as 1,204 kills. */
@@ -57,15 +83,22 @@ function bestLineOf(record: Readonly<BestScoresUpdate> | null): string {
 }
 
 /**
- * The line about bones saved, before any run: empty if there are none, or if
- * `record` is null because this page's runs give none.
+ * The line about bones saved, before any run, and what that run will carry:
+ * empty if there is neither, or if `record` is null because this page's runs
+ * give no bones.
  */
-function savedBonesLineOf(record: Readonly<ProgressUpdate> | null): string {
-  if (!record || record.progress.bones === 0) {
+function savedBonesLineOf(record: Readonly<ProgressUpdate> | null, carrying: string): string {
+  if (!record) {
     return '';
   }
 
-  return `${countOf(record.progress.bones, 'bone')} saved.`;
+  const { bones } = record.progress;
+  if (carrying) {
+    // Shorter than "saved", so that both fit.
+    return sentences(bones === 0 ? '' : `${countOf(bones, 'bone')}.`, carrying);
+  }
+
+  return bones === 0 ? '' : `${countOf(bones, 'bone')} saved.`;
 }
 
 /**
@@ -98,7 +131,7 @@ function runBonesLineOf(record: Readonly<ProgressUpdate> | null): string {
 /**
  * The panel for a screen, with the run's numbers in it; null while playing.
  * `record` is the best scores and `progress` the bones kept, each with what the
- * last run changed. Called by src/main.ts.
+ * last run changed, and `carried` the relics to mention. Called by src/main.ts.
  */
 export function toPanelText(
   screen: Screen,
@@ -107,11 +140,13 @@ export function toPanelText(
   >,
   record: Readonly<BestScoresUpdate> | null = null,
   progress: Readonly<ProgressUpdate> | null = null,
+  carried: Readonly<CarriedForRuns> = NONE_CARRIED,
 ): PanelText | null {
   // Only where this page's runs give bones, and once the King has fallen.
   const offersUnlocks = progress?.progress.hasBeatenKing === true;
   // As in the display, never "wave 0".
   const wave = Math.max(1, run.waveNumber);
+  const carrying = carryingOf(carried.ofNextRun);
 
   switch (screen) {
     case 'title':
@@ -121,7 +156,7 @@ export function toPanelText(
           'Steer with the arrows, A and D, mouse or finger; you fire on your own. ' +
           'Stop the demons, and shoot a gate before you reach it to make it stronger.',
         best: bestLineOf(record),
-        bones: savedBonesLineOf(progress),
+        bones: savedBonesLineOf(progress, carrying),
         button: 'Start run',
         offersUnlocks,
         offersLoadouts: true,
@@ -131,7 +166,10 @@ export function toPanelText(
 
       return {
         title: 'Paused',
-        message: `${loadout}Wave ${wave}, ${countOf(run.kills, 'demon')} killed.`,
+        message: sentences(
+          `${loadout}Wave ${wave}, ${countOf(run.kills, 'demon')} killed.`,
+          carryingOf(carried.ofRun),
+        ),
         best: '',
         bones: '',
         button: 'Carry on',
@@ -147,7 +185,7 @@ export function toPanelText(
             `You broke the Ossuary King and walked out alive in ${timeOf(run.elapsedSeconds)}, ` +
             `with ${countOf(run.kills, 'demon')} killed.`,
           best: bestLineOf(record),
-          bones: runBonesLineOf(progress),
+          bones: sentences(runBonesLineOf(progress), carrying),
           button: 'Run again',
           offersUnlocks,
           offersLoadouts: true,
@@ -157,7 +195,7 @@ export function toPanelText(
         title: 'You fell',
         message: `You killed ${countOf(run.kills, 'demon')} and reached wave ${wave}.`,
         best: bestLineOf(record),
-        bones: runBonesLineOf(progress),
+        bones: sentences(runBonesLineOf(progress), carrying),
         button: 'Run again',
         offersUnlocks,
         offersLoadouts: true,

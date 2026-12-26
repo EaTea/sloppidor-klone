@@ -6,7 +6,7 @@
  * (the splitter's family in slimeDemons.ts) and the bosses in bossLooks.ts. Each kind has an outline of its own as well as
  * a colour, so it can be told far off and without seeing colour.
  */
-import { DEMONS, type Demon, type DemonKind } from '../rules/demons';
+import { DEMONS, type Demon, type DemonKind, type DemonTraits } from '../rules/demons';
 import { GRUNT } from '../rules/demons/grunt';
 import { summonPlaces } from '../rules/demons/summoner';
 import { BOSS_LOOKS } from './bossLooks';
@@ -69,6 +69,8 @@ export interface DemonMotion {
   calm?: boolean;
   /** Stored pictures to stamp; absent, every demon is drawn shape by shape. */
   sprites?: DemonSprites;
+  /** The run's own numbers for what demons do, which some looks and marks show. */
+  traits: Readonly<DemonTraits>;
 }
 
 /** How far a demon's wind-up has got: see `DemonPose.windUp`. */
@@ -81,14 +83,18 @@ function windUpOf(demon: Readonly<Demon>, calm: boolean): number {
   return calm ? 1 : 1 - Math.max(0, left) / windUpSeconds;
 }
 
-/** Rings on the floor where a summoner's grunts are about to appear. */
+/**
+ * Rings on the floor where a summoner's grunts are about to appear, one for each
+ * of the `count` it calls in this run. Called by `drawDemon` during a wind-up.
+ */
 function drawSummonMarks(
   context: CanvasRenderingContext2D,
   view: View,
   demon: Readonly<Demon>,
   windUp: number,
+  count: number,
 ): void {
-  for (const place of summonPlaces(demon)) {
+  for (const place of summonPlaces(demon, count)) {
     const at = project(view, place.x, place.distance);
     const radius = GRUNT.radius * view.halfWidth * at.scale * (1 + windUp);
 
@@ -126,6 +132,7 @@ function poseOf(demon: Readonly<Demon>, motion: DemonMotion, step: number): Demo
     step: Math.round(step * WALK_FRAMES) / WALK_FRAMES,
     windUp: Math.ceil(windUp * WIND_UP_FRAMES) / WIND_UP_FRAMES,
     blink,
+    traits: motion.traits,
     tint: (colour) => {
       if (isFlashing) {
         return BONE;
@@ -152,7 +159,7 @@ export function drawDemon(
 
   fillOval(context, '#1c050955', feet, radius * 1.05, radius * 0.28); // shadow
   if (demon.kind === 'summoner' && pose.windUp > 0) {
-    drawSummonMarks(context, view, demon, pose.windUp);
+    drawSummonMarks(context, view, demon, pose.windUp, motion.traits.gruntsPerCall);
   }
 
   // A hop with each step, and a slow breath while standing.

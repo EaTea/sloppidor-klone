@@ -6,7 +6,7 @@
  *        (  )(  )(  )   --killed-->   o    o    o    0.24 apart (standard)
  */
 import { DEMON_MAX_X, clamp } from '../world';
-import { STANDARD_DEMON_TRAITS, walkStraight, type DemonType, type NewDemon } from './shared';
+import { walkStraight, type DemonType, type NewDemon } from './shared';
 
 /** How far apart the splitlings appear. */
 export const SPLIT_SPACING = 0.24;
@@ -18,14 +18,14 @@ const SPLITLING_HEALTH_SHARE = 1 / 5;
 /**
  * Where the splitlings of a splitter that died at a spot appear: `count` of them
  * side by side, centred on the spot, the row moved in from a wall so that they
- * keep apart. Used by SPLITTER below with the run's count, and by drawing, which
- * shows it breaking apart towards these places. Drawing relies on the default,
- * the standard count, until a run can have another.
+ * keep apart. A count of 0 gives no places. Used by SPLITTER below, and by
+ * drawing (../../drawing/blasts.ts), which shows it breaking apart towards these
+ * places; both pass the run's `DemonTraits.splitlingCount`.
  */
 export function splitPlaces(
   x: number,
   distance: number,
-  count = STANDARD_DEMON_TRAITS.splitlingCount,
+  count: number,
 ): { x: number; distance: number }[] {
   // From the middle of the row to its outermost places.
   const halfRow = (SPLIT_SPACING * (count - 1)) / 2;

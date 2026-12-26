@@ -88,6 +88,7 @@ export function createRenderer(
       glows: glowsOf(effects),
       calm,
       sprites,
+      traits: state.setup.demonTraits,
     };
     for (const thing of farToNear(state.demons, state.gates)) {
       if (thing.type === 'demon') {
@@ -97,7 +98,8 @@ export function createRenderer(
       }
     }
     drawGatePulses(context, view, effects.pulses, calm);
-    drawSplits(context, view, effects.splits, calm);
+    const { splitlingCount } = state.setup.demonTraits;
+    drawSplits(context, view, effects.splits, splitlingCount, calm);
     drawFalls(context, view, effects.falls, calm);
     drawArcs(context, view, effects.arcs);
     drawPops(context, view, effects.pops, calm);

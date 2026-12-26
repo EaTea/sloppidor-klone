@@ -103,6 +103,8 @@ export interface GameState {
   setup: Readonly<RunSetup>;
   /** The weapon held, with this run's own stats and upgrades. */
   weapon: Arsenal;
+  /** True once the run's second breath has saved the hero. */
+  secondBreathUsed: boolean;
   /** What gates have offered so far. */
   offered: OfferHistory;
   /** Time left until the weapon fires again. Zero or less means now. */
@@ -179,6 +181,7 @@ export function createGame(
       taken: [],
       hasSpecial: false,
     },
+    secondBreathUsed: false,
     offered: { latestWeaponPair: 0, specials: [] },
     fireCooldownSeconds: 0,
     shots: [],
@@ -255,7 +258,16 @@ function startDueGates(state: GameState): void {
  * whether a wave sent it or another demon made it, and is kept off the walls.
  */
 function addDemon(state: GameState, newDemon: Readonly<NewDemon>): void {
-  const { kind, distance, health, phase } = newDemon;
+  const { kind, distance, phase } = newDemon;
+  // Here, so that it holds however the splitter arrives; its splitlings take
+  // their share of the result.
+  const { splitterHealthFactor, summonerHealthFactor } = state.setup.demonTraits;
+  let { health } = newDemon;
+  if (kind === 'splitter') {
+    health *= splitterHealthFactor;
+  } else if (kind === 'summoner') {
+    health *= summonerHealthFactor;
+  }
   const x = clamp(newDemon.x, -DEMON_MAX_X, DEMON_MAX_X);
 
   state.demons.push({
@@ -372,15 +384,27 @@ function addEnemyShots(state: GameState, fired: readonly EnemyShot[], events: Ga
  * shot that hit, off the hero's health, and ends the run, reporting it, if none
  * is left. The run's perk may soften each hurt, rounded so that health stays a
  * whole number. The events keep the unsoftened figure. The final boss getting
- * through is fatal, whatever the perk and however much health is left.
+ * through is fatal, whatever the perk and however much health is left. A second
+ * breath, if the run has one unused, saves from all of a step's other hurts.
  */
 function hurtHero(state: GameState, events: GameEvent[]): void {
+  let hasBossArrived = false;
+
   for (const event of events) {
     if (event.type === 'demonReachedHero' || event.type === 'enemyShotHitHero') {
       const isFatal = event.type === 'demonReachedHero' && DEMONS[event.kind].boss?.isFinal;
+      hasBossArrived ||= isFatal === true;
       const hurt = isFatal ? Infinity : Math.round(event.hurt * state.modifiers.hurtFactor);
       state.hero.health = Math.max(0, state.hero.health - hurt);
     }
+  }
+
+  const { secondBreathHealth } = state.setup;
+  const canBeSaved = secondBreathHealth > 0 && !state.secondBreathUsed && !hasBossArrived;
+  if (state.hero.health <= 0 && canBeSaved) {
+    state.hero.health = Math.min(secondBreathHealth, state.modifiers.maxHealth);
+    state.secondBreathUsed = true;
+    events.push({ type: 'secondBreath', x: state.hero.x });
   }
 
   if (state.hero.health <= 0) {

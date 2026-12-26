@@ -36,8 +36,10 @@ export interface GateOfferReport {
  * hero's health. `enemyShotFired` is where a demon's shot started. `runEnded`
  * comes once: in the step the health reaches 0, or when the celebration after
  * the final boss's death is over. `bossArrived` is a boss appearing at the far
- * end. `demonScattered` is a demon swept away as the final boss dies, which is
- * no kill. For gates, `amount` is what the
+ * end. `shieldShattered` is a shield breaking into shards that hurt the demons
+ * within `radius`; it comes just before the hits they cause. `secondBreath` is
+ * the run's one rescue from a fatal hit, at the hero's `x`. `demonScattered` is a
+ * demon swept away as the final boss dies, which is no kill. For gates, `amount` is what the
  * gate offers (negative for a penalty): after the level was gained, or as
  * taken; for a weapon gate it is the bonus damage. `weapon` is the one the
  * offer is about: the weapon offered, or the one the upgrade or special is for.
@@ -49,6 +51,8 @@ export type GameEvent =
   | ({ type: 'demonHit' } & DemonLocation)
   | ({ type: 'demonKilled' } & DemonLocation)
   | ({ type: 'demonReachedHero'; hurt: number } & DemonLocation)
+  | { type: 'shieldShattered'; x: number; distance: number; radius: number }
+  | { type: 'secondBreath'; x: number }
   | { type: 'enemyShotFired'; x: number; distance: number }
   | { type: 'enemyShotHitHero'; x: number; hurt: number }
   | ({ type: 'gateLevelledUp'; x: number; distance: number } & GateOfferReport)

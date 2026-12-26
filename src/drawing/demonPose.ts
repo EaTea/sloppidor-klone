@@ -5,7 +5,7 @@
  * A look draws in units of the demon's radius, with (0, 0) between the feet and
  * negative y upwards.
  */
-import type { Demon } from '../rules/demons';
+import type { Demon, DemonTraits } from '../rules/demons';
 
 /** How one demon stands in the frame being drawn. */
 export interface DemonPose {
@@ -21,6 +21,11 @@ export interface DemonPose {
   windUp: number;
   /** True for the moment its eyes are shut. */
   blink: boolean;
+  /**
+   * The run's numbers for what demons do. A look of a kind drawn from a stored
+   * picture must not read these unless demons.ts puts them in the picture's key.
+   */
+  traits: Readonly<DemonTraits>;
   /** A colour of the demon's own, or pale while it shows a hit. */
   tint: (colour: string) => string;
 }

@@ -1,6 +1,12 @@
 /** The order in which a frame is drawn, on a stand-in for the canvas. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEffects, updateEffects, type Effects } from '../../src/drawing/effects';
+import { drawSplits } from '../../src/drawing/blasts';
+import {
+  createEffects,
+  SPLIT_SECONDS,
+  updateEffects,
+  type Effects,
+} from '../../src/drawing/effects';
 import { drawBoneFlights } from '../../src/drawing/boneFlights';
 import { drawEnemyShots } from '../../src/drawing/enemyShots';
 import { createRenderer, viewOfCanvas } from '../../src/drawing/renderer';
@@ -37,7 +43,7 @@ function createShotAt() {
 }
 
 /** Draws one frame and returns what was asked of the canvas, and its view. */
-function render(effects: Effects) {
+function render(effects: Effects, game = createShotAt()) {
   let canvas!: HTMLCanvasElement;
   const { calls } = recordCalls((context) => {
     canvas = {
@@ -47,7 +53,7 @@ function render(effects: Effects) {
       height: 780,
       getContext: () => context,
     } as unknown as HTMLCanvasElement;
-    createRenderer(canvas)(createShotAt(), effects, false);
+    createRenderer(canvas)(game, effects, false);
   });
 
   return { calls, view: viewOfCanvas(canvas) };
@@ -98,6 +104,24 @@ describe('createRenderer', () => {
     expect(plain(calls).slice(-bones.length - shots.length - 1, -shots.length - 1)).toEqual(
       plain(bones),
     );
+  });
+
+  it.each([3, 2, 1, 0])('breaks a splitter towards the %s places of this run', (splitlingCount) => {
+    const effects = createEffects(createSeededRandom(1));
+    effects.splits.push({ x: 0.3, distance: 8, secondsLeft: SPLIT_SECONDS / 2 });
+    const game = createShotAt();
+    game.setup = { ...game.setup, demonTraits: { ...game.setup.demonTraits, splitlingCount } };
+
+    const { calls, view } = render(effects, game);
+    const split = recordCalls((context) =>
+      drawSplits(context, view, effects.splits, splitlingCount, false),
+    ).calls;
+    // One gob, with its curved trail, flies to each place.
+    const gobs = split.filter(({ name }) => name === 'quadraticCurveTo');
+    const drawnInFrame = plain(calls).map((call) => JSON.stringify(call)).join();
+
+    expect(gobs).toHaveLength(splitlingCount);
+    expect(drawnInFrame).toContain(plain(split).map((call) => JSON.stringify(call)).join());
   });
 
   it('shows a hurt much more gently to those who ask for less motion', () => {
