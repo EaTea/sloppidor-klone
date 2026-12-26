@@ -191,6 +191,8 @@ body:not([data-screen='playing']) #pause {
 
 /* Before and after a run the numbers would only clutter the choice. */
 body[data-screen='title'] :is(.hud, .stats),
-body[data-screen='over'] :is(.hud, .stats) {
+body[data-screen='over'] :is(.hud, .stats),
+body[data-screen='titleUnlocks'] :is(.hud, .stats),
+body[data-screen='overUnlocks'] :is(.hud, .stats) {
   visibility: hidden;
 }

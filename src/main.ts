@@ -16,22 +16,31 @@
  * last two steps (drawing/smoothMotion.ts), so that motion is smooth on screens
  * faster than the rules.
  *
+ * The unlock screen (app/unlockPanel.ts) buys with the saved bones, and what is
+ * bought joins the loadout choice.
+ *
  * The rules only run while the flow says `playing`. When a run ends, it is also
  * counted towards the best scores and its bones are saved; the panel then shows
  * both.
  */
 import type { BestScoresUpdate } from './app/bestScores';
 import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
-import { transition, type FlowAction, type Screen } from './app/flow';
+import { screenBehind, transition, type FlowAction, type Screen } from './app/flow';
 import { listenForFlow } from './app/flowListeners';
 import { createLoadoutPicker } from './app/loadoutPicker';
 import { loadLoadoutChoice, saveLoadoutChoice } from './app/loadoutStorage';
 import { findPanelElements, showScreen } from './app/panel';
 import { toPanelText } from './app/panelText';
-import { loadProgress, recordRunBones } from './app/progressStorage';
+import {
+  buyWithBones,
+  loadProgress,
+  recordRunBones,
+  refreshProgress,
+} from './app/progressStorage';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
-import { openLoadouts } from './app/unlocks';
+import { boughtNewsOf, createUnlockList } from './app/unlockPanel';
+import { openLoadouts, type UnlockKind } from './app/unlocks';
 import { parseBoss } from './bossChoice';
 import { createEffects } from './drawing/effects';
 import { stepEffects } from './drawing/effectsStep';
@@ -134,6 +143,23 @@ function showPresentScreen(): void {
   showScreen(panel, screen, text, weaponNote);
 }
 
+/** Shows what is open to be picked, which buying, here or in another tab, adds to. */
+function showLoadouts(): void {
+  loadoutPicker.show(openLoadouts(savings.progress.unlocked), chosenLoadout);
+}
+
+/** Buys from the unlock screen, and brings everything on the page up to date. */
+function buy(kind: UnlockKind): void {
+  savings = buyWithBones(storage, savings, kind);
+  unlockList.show(savings.progress);
+  showLoadouts();
+  // Also puts the focus on Back, as the button pressed is gone.
+  showPresentScreen();
+  if (savings.progress.unlocked.includes(kind)) {
+    panel.unlockNews.textContent = boughtNewsOf(kind);
+  }
+}
+
 /** Applies something the player or the game did to the app's flow. */
 function dispatch(action: FlowAction): void {
   const change = transition(screen, action);
@@ -150,7 +176,17 @@ function dispatch(action: FlowAction): void {
     // Whatever was held when the game stopped must not carry on afterwards.
     releaseEverything(input);
   }
+  if (action === 'openUnlocks') {
+    // Another tab may have saved or bought something since.
+    savings = refreshProgress(storage, savings);
+    panel.unlockNews.textContent = '';
+    unlockList.show(savings.progress);
+    showLoadouts();
+  }
   showPresentScreen();
+  if (action === 'closeUnlocks') {
+    panel.unlocksButton.focus({ preventScroll: true });
+  }
 }
 
 listenForInput(canvas, input, {
@@ -168,7 +204,8 @@ const loadoutPicker = createLoadoutPicker(panel.loadoutCards, (kind) => {
     run = createRun();
   }
 });
-loadoutPicker.show(openAtStart, chosenLoadout);
+const unlockList = createUnlockList(panel.unlockList, buy);
+showLoadouts();
 showPresentScreen();
 
 startFrameLoop(
@@ -195,7 +232,7 @@ startFrameLoop(
         }
         dispatch('runEnded');
       }
-    } else if (screen === 'over') {
+    } else if (screenBehind(screen) === 'over') {
       // Let the last flash and burst die away behind the panel.
       holdWorld(motion);
       stepEffects(motion, run.effects, [], TICK_SECONDS);

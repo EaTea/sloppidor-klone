@@ -21,8 +21,8 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Lancer    | Lance      | Each hit on a gate counts 30% more.             | Demons that get through hurt 30% more (rounded to whole health). |
 | Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Each hit on a gate counts 10% less.     |
 
-Lancer and Stormcaller are to be bought with bones. There is nowhere to buy them
-yet; once bought, they are offered with the others. With more than three
+Lancer and Stormcaller are bought with bones on the unlock screen (see
+"Bones"); once bought, they are offered with the others. With more than three
 loadouts, the choice shows as small tiles, with the chosen one's weapon, perk and
 drawback below.
 
@@ -140,7 +140,13 @@ none. The run's count shows under the wave. From each demon that gives some,
 gold-rimmed bones hop up and then swoop to the hero (not if the system asks for
 less motion), and the count flashes gold as they arrive. When a run ends, won or
 lost, its bones are saved, and the panel shows what it gathered and how many are
-saved. A run you leave unfinished gives none. They cannot be spent yet.
+saved. A run you leave unfinished gives none.
+
+Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
+main button on the title and game over panels. It lists what is for sale, at
+present the Lancer and Stormcaller loadouts at 800 bones each, with how many
+more bones you need for those you cannot afford. **Back** returns to where you
+were. Buying a loadout does not change which one is picked.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such
@@ -149,9 +155,10 @@ cap afterwards. A fastest win already remembered counts as having beaten him.
 Runs with `?weapon=`, `?boss=` or a `?seed=` give no bones and show none.
 
 They are kept in local storage, apart from the best scores, under the key
-`ossuary-run:progress`. To clear them, delete that key as above and reload
-(while a fastest win is remembered, the King still counts as beaten). If the
-browser blocks storage, they are held only until the page is closed.
+`ossuary-run:progress`, with whether the King has been beaten (`hasBeatenKing`)
+and what has been bought (`unlocked`). To clear them, delete that key as above
+and reload (while a fastest win is remembered, the King still counts as beaten).
+If the browser blocks storage, they are held only until the page is closed.
 
 ## Controls
 
@@ -161,6 +168,7 @@ the arrow keys; Enter starts the run from there too.
 
 - **Pause:** the Pause button, Escape or P, and the same to carry on. Leaving the
   window or tab pauses too.
+- **Back from the unlock screen:** the Back button or Escape.
 - **Keyboard:** left and right arrows, or A and D.
 - **Sound off and on:** the speaker button, or M.
 - **Mouse:** the hero heads for the pointer.
@@ -320,7 +328,8 @@ The repository owner must do this once: set **Settings > Pages > Source** to
 ```
 index.html        the page
 src/main.ts       entry point: connects input, rules and drawing
-src/app/          title, playing, paused and game over, and their panel
+src/app/          title, playing, paused, game over and unlocks, and their panel
+src/app/unlock*   what bones buy, and the screen that sells it
 src/rules/        game rules (demons, bosses, waves, gates, hits): no DOM access
 src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
 src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists them

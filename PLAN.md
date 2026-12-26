@@ -219,7 +219,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Lancer and Stormcaller, the first things to buy; not yet offered to anyone
 - [x] Saving what is bought, and spending bones safely with two tabs open
 - [x] A loadout picker with room for more than three on a phone
-- [ ] Unlock screen, opened by the first win. Until then the game over panel says
+- [x] Unlock screen, opened by the first win. Until then the game over panel says
       that beating the King opens it, which would have promised too much before
 - **Open PR: a reason to beat the King**
 - [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared

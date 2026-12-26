@@ -1,7 +1,7 @@
 /**
- * Wires the things that change screens (the two buttons, Enter on a loadout,
- * Escape and P, and the window losing attention) to the flow. The end of a run comes from the rules
- * instead, through src/main.ts.
+ * Wires the things that change screens (the buttons, Enter on a loadout,
+ * Escape and P, and the window losing attention) to the flow. The end of a run
+ * comes from the rules instead, through src/main.ts.
  */
 import { normaliseKey } from '../input/conversions';
 import type { FlowAction } from './flow';
@@ -27,11 +27,64 @@ function listenForPress(button: HTMLElement, onPress: () => void): void {
   });
 }
 
+/** How long after the unlock screen opens or closes presses are ignored. */
+const SWAP_SETTLE_MS = 400;
+
+/**
+ * The Unlocks and Back buttons, which swap one panel for another.
+ *
+ * Unlike `listenForPress` they act on `click` only. A finger acted on as it
+ * lifts would be followed by its click, landing on whatever had appeared under
+ * it: after Back, perhaps "Run again", and on the unlock screen a buy button.
+ * The same goes for the second of a double tap, so for a moment after a swap
+ * presses by finger or mouse (not by keyboard) are swallowed on the whole panel.
+ */
+function listenForUnlockSwaps(
+  elements: PanelElements,
+  dispatch: (action: FlowAction) => void,
+): void {
+  let swappedAtMs = -Infinity;
+  const isSettling = () => performance.now() - swappedAtMs < SWAP_SETTLE_MS;
+  const swallow = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  // Capturing, so as to get there before the buttons' own listeners.
+  elements.panel.addEventListener(
+    'click',
+    (event) => {
+      // A click made by Enter or Space counts no presses of a mouse or finger.
+      if (event.detail > 0 && isSettling()) {
+        swallow(event);
+      }
+    },
+    true,
+  );
+  elements.panel.addEventListener(
+    'pointerup',
+    (event) => {
+      if (isSettling()) {
+        swallow(event);
+      }
+    },
+    true,
+  );
+
+  const swap = (action: FlowAction) => () => {
+    swappedAtMs = performance.now();
+    dispatch(action);
+  };
+  elements.unlocksButton.addEventListener('click', swap('openUnlocks'));
+  elements.backButton.addEventListener('click', swap('closeUnlocks'));
+}
+
 /** Starts listening. Called once by src/main.ts. */
 export function listenForFlow(
   elements: PanelElements,
   dispatch: (action: FlowAction) => void,
 ): void {
+  listenForUnlockSwaps(elements, dispatch);
   listenForPress(elements.button, () => dispatch('pressButton'));
   // Not `togglePause`, which a tap's extra click would undo.
   listenForPress(elements.pauseButton, () => dispatch('pause'));
@@ -60,6 +113,10 @@ export function listenForFlow(
     const key = normaliseKey(event.key);
     if (key === 'Escape' || key === 'p') {
       dispatch('togglePause');
+    }
+    // Only Escape leaves the unlock screen; this does nothing anywhere else.
+    if (key === 'Escape') {
+      dispatch('closeUnlocks');
     }
   });
 

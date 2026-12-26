@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { playToGameOver, startRun } from './helpers';
+import { expectToFit, PHONE_SIZES, playToGameOver, startRun } from './helpers';
 
 /** The radio button of a loadout, whose name starts with the loadout's. */
 function choice(page: Page, name: string) {
@@ -106,46 +106,6 @@ const LONGEST_LINES = [
   { line: 'bones at the cap', fastestWin: null },
 ] as const;
 
-/** Nothing scrolls, leaves the screen, overlaps, or is too small. */
-async function expectToFit(page: Page, width: number, height: number): Promise<void> {
-  const layout = await page.locator('.overlay').evaluate((overlay) => {
-    const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, .loadout-details, button')]
-      // The heading is kept, unseen, for screen readers off the title.
-      .filter((part) => part.getBoundingClientRect().height > 1)
-      // The mute button lies over every panel, so it must keep clear too.
-      .concat(document.getElementById('sound')!)
-      .map((part) => part.getBoundingClientRect().toJSON() as DOMRect);
-    const texts = [
-      ...overlay.querySelectorAll('p, .loadout span, .loadout b, .loadout-details span, button'),
-    ];
-
-    return {
-      scrolls:
-        overlay.scrollHeight > overlay.clientHeight || overlay.scrollWidth > overlay.clientWidth,
-      parts,
-      smallestText: Math.min(...texts.map((text) => parseFloat(getComputedStyle(text).fontSize))),
-    };
-  });
-
-  expect(layout.scrolls).toBe(false);
-  expect(layout.smallestText).toBeGreaterThanOrEqual(13);
-  for (const [index, part] of layout.parts.entries()) {
-    expect(part.left).toBeGreaterThanOrEqual(0);
-    expect(part.top).toBeGreaterThanOrEqual(0);
-    expect(part.right).toBeLessThanOrEqual(width);
-    expect(part.bottom).toBeLessThanOrEqual(height);
-    expect(part.height).toBeGreaterThanOrEqual(20);
-    for (const other of layout.parts.slice(index + 1)) {
-      const overlaps =
-        part.left < other.right &&
-        other.left < part.right &&
-        part.top < other.bottom &&
-        other.top < part.bottom;
-      expect(overlaps).toBe(false);
-    }
-  }
-}
-
 /** Every loadout is big enough to press with a finger. */
 async function expectTallChoices(page: Page): Promise<void> {
   for (const card of await page.locator('.loadout').all()) {
@@ -191,17 +151,6 @@ test('a remembered loadout that was not bought gives way to the Vigil', async ({
   const stored = await page.evaluate(() => window.localStorage.getItem('ossuary-run:loadout'));
   expect(stored).toBe(remembered);
 });
-
-/** The phone sizes the panels must fit, upright and on their side. */
-const PHONE_SIZES = [
-  [360, 640],
-  // The same phone with the browser's bars showing, and the smallest ones.
-  [360, 560],
-  [320, 568],
-  [568, 320],
-  [640, 360],
-  [844, 390],
-] as const;
 
 /** The smallest of them, upright and on its side. */
 const SMALLEST_SIZES = ['320x568', '568x320'];
