@@ -104,7 +104,7 @@ export const LOADOUTS: Record<LoadoutKind, Loadout> = {
 /**
  * The loadouts anyone may pick without buying. Listed by hand rather than worked
  * out from `LOADOUTS`, so that a loadout added later is not given away by
- * default. Read by the loadout picker and by src/main.ts.
+ * default. Read by `openLoadouts` (app/unlocks.ts).
  */
 export const FREE_LOADOUTS: readonly LoadoutKind[] = ['vigil', 'butcher', 'alchemist'];
 

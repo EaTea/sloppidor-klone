@@ -1,7 +1,7 @@
 /*
  * The overlay with its panel: the title, pause and end screens and the loadout
- * cards. The media queries at the end fit them to small screens; where two can
- * match at once, the later one wins, so keep their order.
+ * choice, as cards or tiles. The media queries at the end fit them to small
+ * screens; where two can match at once, the later one wins, so keep their order.
  */
 
 /* Dims the game and holds the panel in the middle. */
@@ -237,11 +237,113 @@ body:not([data-screen='title']) h1 {
   color: #ffab91;
 }
 
+/*
+ * More than three loadouts: small tiles, then the chosen one's words. The ids
+ * let these rules hold against those for cards in the media queries below.
+ */
+#loadout-cards.tiled {
+  text-align: center;
+}
+
+/* At most four in a row, with a shorter last row in the middle. */
+.loadout-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.tiled .loadout {
+  width: calc((100% - 3 * 0.4rem) / 4);
+}
+
+#loadout-cards.tiled .loadout-card {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.25rem 0;
+}
+
+#loadout-cards.tiled .loadout-picture {
+  width: 48px;
+  height: 27px;
+}
+
+#loadout-cards.tiled .loadout-name {
+  font-size: 0.8125rem;
+}
+
+/*
+ * The tick sits on the corner, since a narrow tile has no room beside its name
+ * and the picture leaves none inside.
+ */
+.tiled .loadout input:checked + .loadout-card .loadout-name::after {
+  content: none;
+}
+
+.tiled .loadout input:checked + .loadout-card::after {
+  content: '✓';
+  position: absolute;
+  top: -0.5rem;
+  right: -0.35rem;
+  width: 1.1rem;
+  border-radius: 50%;
+  background: var(--molten);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.1rem;
+  text-shadow: none;
+}
+
+/* All in the same cell, so the block is as tall as the longest of them. */
+.loadout-details {
+  display: grid;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+
+.loadout-detail {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  visibility: hidden;
+}
+
+.loadout-detail.is-chosen {
+  visibility: visible;
+}
+
+/* All the tiles in one row where there is width for it, or little height. */
+@media (min-width: 40rem), (max-height: 30rem) and (min-width: 30rem) {
+  .loadout-tiles {
+    flex-wrap: nowrap;
+  }
+
+  .tiled .loadout {
+    flex: 1;
+    min-width: 0;
+    max-width: 7rem;
+  }
+
+  .loadout-detail {
+    flex-flow: row wrap;
+    justify-content: center;
+    align-content: start;
+    column-gap: 0.9rem;
+    min-height: 1.3rem;
+  }
+}
+
 /* Side by side where there is width for it, picture on top. */
 @media (min-width: 40rem) {
   #loadout-cards {
     grid-template-columns: repeat(3, 1fr);
     max-width: 44rem;
+  }
+
+  #loadout-cards.tiled {
+    grid-template-columns: 1fr;
   }
 
   .loadout-card {
@@ -334,6 +436,11 @@ body:not([data-screen='title']) h1 {
   .loadout-name {
     font-size: 1.1875rem;
   }
+
+  .loadout-details {
+    font-size: 1rem;
+    line-height: 1.15;
+  }
 }
 
 /* A small phone on its side: narrow cards side by side, without the pictures. */
@@ -345,6 +452,14 @@ body:not([data-screen='title']) h1 {
   #loadout-cards {
     grid-template-columns: repeat(3, 1fr);
     max-width: none;
+  }
+
+  #loadout-cards.tiled {
+    grid-template-columns: 1fr;
+  }
+
+  .loadout-details {
+    font-size: 0.875rem;
   }
 
   .loadout-card {

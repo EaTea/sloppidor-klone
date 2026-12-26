@@ -31,6 +31,7 @@ import { toPanelText } from './app/panelText';
 import { loadProgress, recordRunBones } from './app/progressStorage';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
+import { openLoadouts } from './app/unlocks';
 import { parseBoss } from './bossChoice';
 import { createEffects } from './drawing/effects';
 import { stepEffects } from './drawing/effectsStep';
@@ -47,7 +48,7 @@ import { createInputState, readInput, releaseEverything, resetInput } from './in
 import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
-import { DEFAULT_LOADOUT, FREE_LOADOUTS, LOADOUTS } from './rules/loadouts';
+import { DEFAULT_LOADOUT, LOADOUTS } from './rules/loadouts';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed, parseSeed } from './seed';
@@ -77,12 +78,6 @@ const weaponNote =
 const tryBoss = parseBoss(window.location.search) ?? undefined;
 // A function, because a browser that blocks storage may throw on this access.
 const storage = () => window.localStorage;
-const rememberedLoadout = loadLoadoutChoice(storage);
-// One that must be bought cannot be started yet, so the default stands in. What
-// is stored is left as it is.
-let chosenLoadout = FREE_LOADOUTS.includes(rememberedLoadout)
-  ? rememberedLoadout
-  : DEFAULT_LOADOUT;
 /** A run that tries something from the address is no measure of the game. */
 const runsCount = tryWeapon === null && tryBoss === undefined;
 /** The best scores, and what the last run changed in them. */
@@ -95,6 +90,11 @@ let record: BestScoresUpdate = {
 const givesBones = runsCount && parseSeed(window.location.search) === null;
 /** The bones saved, and what the last run added. */
 let savings = loadProgress(storage);
+const openAtStart = openLoadouts(savings.progress.unlocked);
+const rememberedLoadout = loadLoadoutChoice(storage);
+// One that has not been bought cannot be started, so the default stands in. What
+// is stored is left as it is.
+let chosenLoadout = openAtStart.includes(rememberedLoadout) ? rememberedLoadout : DEFAULT_LOADOUT;
 
 const sound = createGameSound(
   createSoundPlayer(createBrowserContext),
@@ -160,7 +160,7 @@ listenForInput(canvas, input, {
 });
 listenForFlow(panel, dispatch);
 listenForSound(soundButton, sound);
-createLoadoutPicker(panel.loadoutCards, chosenLoadout, (kind) => {
+const loadoutPicker = createLoadoutPicker(panel.loadoutCards, (kind) => {
   chosenLoadout = kind;
   saveLoadoutChoice(storage, kind);
   // Behind the title the hero shows the choice; a finished run is left alone.
@@ -168,6 +168,7 @@ createLoadoutPicker(panel.loadoutCards, chosenLoadout, (kind) => {
     run = createRun();
   }
 });
+loadoutPicker.show(openAtStart, chosenLoadout);
 showPresentScreen();
 
 startFrameLoop(

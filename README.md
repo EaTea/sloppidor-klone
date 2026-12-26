@@ -21,7 +21,10 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Lancer    | Lance      | Each hit on a gate counts 30% more.             | Demons that get through hurt 30% more (rounded to whole health). |
 | Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Each hit on a gate counts 10% less.     |
 
-Lancer and Stormcaller are to be bought with bones, and cannot be picked yet.
+Lancer and Stormcaller are to be bought with bones. There is nowhere to buy them
+yet; once bought, they are offered with the others. With more than three
+loadouts, the choice shows as small tiles, with the chosen one's weapon, perk and
+drawback below.
 
 ## Weapons
 
