@@ -168,9 +168,9 @@ Relics are helps that a run carries, bought with bones on the unlock screen.
 | Relic           | Price | What it does |
 | --------------- | ----- | ------------ |
 | Cracked shields | 1,200 | A shield bearer's shield that breaks shatters: its shards do three times the shield's strength to the demons around (not to the bearer, nor past an unfinished gate), and can break other shields. The Bulwark's does not shatter. |
-| Hollow bones    | 1,200 | Splitters have 30% of their health and leave one splitling, not three. |
+| Hollow bones    | 1,200 | Splitters have 30% of their health and leave one splitling, not three, frail too. |
 | Faint call      | 1,500 | Summoners have 30% of their health and call one grunt at a time, not two, frail too. |
-| First rites     | 1,500 | Every gate arrives already strengthened twice. |
+| First rites     | 1,500 | Every gate arrives already strengthened twice, or as far as it goes: one for shots or pierce arrives full, so it stops no shots. No gate is a penalty. |
 | Second breath   | 2,500 | Once a run, a fatal hit leaves 25 health. It does not save you if the King gets through. |
 
 A relic you buy is carried at once. After that **Carry** on its row picks it up
@@ -356,7 +356,8 @@ src/rules/        game rules (demons, bosses, waves, gates, hits): no DOM access
 src/rules/weapons/  one file for each weapon; src/rules/weapons.ts lists them
 src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists them
 src/rules/bosses.ts  when each boss comes
-src/rules/runSetup.ts  what a run is given besides its loadout, standard for now
+src/rules/runSetup.ts  what a run is given besides its loadout
+src/rules/relics.ts  the relics, each a change to that
 src/input/        keyboard, mouse and touch
 src/sound/        sound effects and music, synthesised with Web Audio
 src/app/sound*    the mute button, M key and how the choice is remembered
@@ -367,6 +368,7 @@ public/           icons and font licences, copied into the site as they are
 src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
 src/app/bestScores*  the best scores and how they are remembered
+src/app/carriedRelics*  which relics are carried and how that is remembered
 src/app/progress*  the bones saved, whether the King is beaten, and how both are remembered
 src/seed.ts       reads the seed from the page address
 src/weaponChoice.ts  reads the weapon from the page address

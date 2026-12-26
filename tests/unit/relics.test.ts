@@ -100,6 +100,17 @@ describe('setting up a run with relics', () => {
     expect(setupWithRelics([...ALL_RELICS].reverse())).toEqual(setupWithRelics(ALL_RELICS));
   });
 
+  // As the README tells players; the tests below only see which way each goes.
+  it('gives each relic the numbers it promises', () => {
+    const traitsOf = (relic: RelicKind) => setupWithRelics([relic]).demonTraits;
+
+    expect(traitsOf('crackedShields')).toMatchObject({ shardShare: 3, shardRadius: 1.5 });
+    expect(traitsOf('hollowBones')).toMatchObject({ splitlingCount: 1, splitterHealthFactor: 0.3 });
+    expect(traitsOf('faintCall')).toMatchObject({ gruntsPerCall: 1, summonerHealthFactor: 0.3 });
+    expect(setupWithRelics(['firstRites']).gateStartLevels).toBe(2);
+    expect(setupWithRelics(['secondBreath']).secondBreathHealth).toBe(25);
+  });
+
   it('has a short line for every relic', () => {
     for (const relic of Object.values(RELICS)) {
       expect(relic.effect.length).toBeLessThanOrEqual(45);
@@ -232,7 +243,9 @@ describe('hollow bones', () => {
   it('leaves one frail splitling instead of three', () => {
     expect(splitlingsOf()).toHaveLength(3);
     expect(splitlingsOf('hollowBones')).toHaveLength(1);
-    expect(splitlingsOf('hollowBones')[0]!.fullHealth).toBeLessThan(splitlingsOf()[0]!.fullHealth);
+    expect(splitlingsOf('hollowBones')[0]!.fullHealth).toBeCloseTo(
+      splitlingsOf()[0]!.fullHealth * 0.3,
+    );
   });
 });
 
@@ -255,8 +268,8 @@ describe('faint call', () => {
 
     expect(plainGrunts).toHaveLength(2);
     expect(faintGrunts).toHaveLength(1);
-    expect(faint!.fullHealth).toBeLessThan(plain!.fullHealth);
-    expect(faintGrunts[0]!.fullHealth).toBeLessThan(plainGrunts[0]!.fullHealth);
+    expect(faint!.fullHealth).toBeCloseTo(plain!.fullHealth * 0.3);
+    expect(faintGrunts[0]!.fullHealth).toBeCloseTo(plainGrunts[0]!.fullHealth * 0.3);
   });
 });
 

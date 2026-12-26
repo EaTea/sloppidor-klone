@@ -141,7 +141,8 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the unlock screen is merged and relics come next.
+Status: agreed with the owner; the unlock screen is merged, relics are in review and
+vows come next.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -178,7 +179,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | Cracked shields | Relic   | 1,200 | A shield that breaks shatters and hurts the demons around it.     |
 | Hollow bones    | Relic   | 1,200 | Splitters are frail (30% health) and leave one splitling.         |
 | Faint call      | Relic   | 1,500 | Summoners are frail (30% health) and call one grunt, frail too.   |
-| First rites     | Relic   | 1,500 | Every gate arrives already strengthened twice.                    |
+| First rites     | Relic   | 1,500 | Every gate arrives strengthened twice, or as far as it goes.       |
 | Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
 | Restless dead   | Vow     | 1,000 | Harder: grunts weave as they come. A quarter more bones.          |
@@ -227,7 +228,8 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - **Open PR: no change to how the game plays**
 - [x] Internal refactor: drawing reads the run's own numbers (places of splitlings
       and called grunts, the King's frenzy), not the standard ones
-- [x] The five relics in the rules, each with its balance check
+- [x] The five relics in the rules, each measured over 300 seeds with the Vigil. A
+      test keeps watch on the strongest pair only, as each run takes a while
 - [x] Buying relics and the second slot, and remembering which are carried
 - [x] The choice of them on the unlock screen, shown before a run
 - **Open PR: relics, on their own, since they are whole without the vows and the two
@@ -240,7 +242,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - **Open PR: no change to how the game plays**
 - [ ] Grave sickle, with its special upgrade, loadout, look and balance check
 - [ ] Funeral bell, with the same
-- [ ] Final prices, measured again
+- [ ] Final prices, measured again, with every loadout and not the Vigil alone
 - **Open PR: two new weapons to win**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
@@ -259,6 +261,9 @@ they touch:
   described, so each now does more. Over 300 seeds with the Vigil the simple bot
   wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
   Cracked shields, and 61% with the best pairs.
+- To settle with the owner, from the review of the relics: Cracked shields helps
+  most yet is among the cheapest, and First rites takes away penalty gates and the
+  shooting that shots and pierce gates ask for.
 - The unlock screen fits a phone with two things for sale. With all twelve it
   scrolls, and Back would be at the very bottom, so it should then stay in view.
 - Cracked shields: only a shield bearer's shield shatters, not the Bulwark's, which
