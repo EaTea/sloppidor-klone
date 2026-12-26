@@ -217,7 +217,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       gold-trailed bones, and a count that lights gold as they arrive
 - **Open PR: bones are earned and kept, with nothing to buy yet**
 - [x] Lancer and Stormcaller, the first things to buy; not yet offered to anyone
-- [ ] Saving what is bought, and spending bones safely with two tabs open
+- [x] Saving what is bought, and spending bones safely with two tabs open
 - [ ] A loadout picker with room for more than three on a phone
 - [ ] Unlock screen, opened by the first win. Until then the game over panel says
       that beating the King opens it, which would have promised too much before

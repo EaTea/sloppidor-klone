@@ -139,7 +139,11 @@ describe('toPanelText and bones', () => {
 
   /** What the page knows after a run that gathered and saved these. */
   function record(bones: number, gathered = 0, hasBeatenKing = false) {
-    return { progress: { bones, hasBeatenKing }, gathered };
+    return {
+      progress: { bones, hasBeatenKing, unlocked: [] },
+      gathered,
+      opensUnlocks: false,
+    };
   }
 
   /** The line about bones on a screen. */
