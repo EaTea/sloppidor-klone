@@ -60,6 +60,11 @@
   white-space: nowrap;
 }
 
+/* Bones are arriving: see the effects' bonesGlow. */
+#bones-line[data-glow='true'] {
+  color: var(--gold);
+}
+
 /* A whole row under the others, so it can cover nothing in the top one. */
 #boss {
   flex-basis: 100%;

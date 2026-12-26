@@ -77,16 +77,27 @@ export const SPLIT_SECONDS = 0.4;
 export const MAX_SPLITS = 6;
 
 /**
- * How long a bone takes to reach the hero, and the longest it may wait before
- * setting off, so that several from one demon string out. A little over half a
- * second in all.
+ * The two beats of a bone's flight: it hops up out of the dead demon and hangs
+ * there clear of the burst, then swoops to the hero. It may also wait a little
+ * before hopping, so that several from one demon string out.
  */
-export const BONE_TRAVEL_SECONDS = 0.45;
+export const BONE_HOP_SECONDS = 0.25;
+export const BONE_SWOOP_SECONDS = 0.55;
+export const BONE_TRAVEL_SECONDS = BONE_HOP_SECONDS + BONE_SWOOP_SECONDS;
 export const BONE_DELAY_SECONDS = 0.12;
 /** The furthest a bone's path bows to either side: see `BoneFlight.bow`. */
 const BONE_BOW = 0.3;
-/** Late waves kill many demons a second, and a boss alone sends ten. */
-export const MAX_BONE_FLIGHTS = 24;
+/**
+ * Late waves kill many demons a second. A boss's ten are sent even past this, as
+ * that death is the one everyone looks at.
+ */
+export const MAX_BONE_FLIGHTS = 32;
+/**
+ * How long the arrival of a bone lights the count and rings the hero. Each
+ * arrival starts it again, so a crowd holds it lit. It is more than a third of a
+ * second, so that it can never flash more than three times in one.
+ */
+export const BONES_GLOW_SECONDS = 0.35;
 
 /**
  * How many bones are seen for a demon's worth: a hint of it rather than a count,
@@ -102,13 +113,19 @@ function bonesSeenFor({ bones, boss }: (typeof DEMONS)[keyof typeof DEMONS]): nu
   return bones >= 3 ? 3 : 1;
 }
 
-/** Sends a dead demon's bones on their way to the hero, newest kept at the cap. */
+/**
+ * Sends a dead demon's bones on their way to the hero. At the cap no more set off,
+ * rather than those in the air being dropped: under a long run of kills, dropping
+ * would take every bone before it arrived, and the count would never light.
+ */
 function sendBones(effects: Effects, event: Extract<GameEvent, { type: 'demonKilled' }>): void {
   const { boneFlights, random, showsBones } = effects;
   if (!showsBones) {
     return;
   }
-  const count = bonesSeenFor(DEMONS[event.kind]);
+  const demon = DEMONS[event.kind];
+  const room = demon.boss ? Infinity : Math.max(0, MAX_BONE_FLIGHTS - boneFlights.length);
+  const count = Math.min(bonesSeenFor(demon), room);
 
   for (let made = 0; made < count; made += 1) {
     boneFlights.push({
@@ -118,7 +135,6 @@ function sendBones(effects: Effects, event: Extract<GameEvent, { type: 'demonKil
       bow: between(random, -BONE_BOW, BONE_BOW),
     });
   }
-  boneFlights.splice(0, Math.max(0, boneFlights.length - MAX_BONE_FLIGHTS));
 }
 
 /** The big burst of a boss dying: a great many bits, a shake and a ring. */
@@ -175,8 +191,8 @@ function takeSortOf(event: Extract<GameEvent, { type: 'gateTaken' }>): TakeSort 
 }
 
 /**
- * Fades the flashes, glows, shake, recoil, hurt, notes and falls, and moves the
- * particles on.
+ * Fades the flashes, glows, shake, recoil, hurt, notes and falls, moves the
+ * particles on, and lights the count of bones when a flying one arrives.
  */
 function ageEffects(effects: Effects, secondsPassed: number): void {
   effects.recoil = Math.max(0, effects.recoil - secondsPassed * RECOIL_FADE_PER_SECOND);
@@ -224,6 +240,11 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   for (const mark of marks.flat()) {
     mark.secondsLeft -= secondsPassed;
   }
+
+  // Before the arrived bones are dropped below.
+  effects.bonesGlow = effects.boneFlights.some((flight) => flight.secondsLeft <= 0)
+    ? BONES_GLOW_SECONDS
+    : Math.max(0, effects.bonesGlow - secondsPassed);
   effects.blasts = effects.blasts.filter((blast) => blast.secondsLeft > 0);
   effects.arcs = effects.arcs.filter((arc) => arc.secondsLeft > 0);
   effects.splits = effects.splits.filter((split) => split.secondsLeft > 0);

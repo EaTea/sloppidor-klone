@@ -31,13 +31,14 @@ const HUD_NAMES = Object.keys(ELEMENT_IDS) as HudName[];
 
 /**
  * The words that go into the page, how full the health bar is, how much of a
- * boss's health is left in whole percent (null when there is no boss), and
- * whether the count of bones is shown at all.
+ * boss's health is left in whole percent (null when there is no boss), whether
+ * the count of bones is shown at all, and whether it is lit gold.
  */
 export type HudText = Record<HudName, string> & {
   healthBarWidth: string;
   bossPercent: number | null;
   showsBones: boolean;
+  bonesGlow: boolean;
 };
 
 /** The page elements they are written into. */
@@ -77,8 +78,9 @@ export function findHudElements(page: Document): HudElements {
 /**
  * Converts game values to what is shown. `givesBones` is false for a run whose
  * bones will not be kept (src/main.ts decides), and then none are counted.
+ * `bonesGlow` is what is left of the effects' glow for bones arriving.
  */
-export function toHudText(state: GameState, givesBones = true): HudText {
+export function toHudText(state: GameState, givesBones = true, bonesGlow = 0): HudText {
   const { kind, stats } = state.weapon;
   const weapon = WEAPONS[kind];
   const boss = bossIn(state.demons);
@@ -91,6 +93,7 @@ export function toHudText(state: GameState, givesBones = true): HudText {
     wave: String(Math.max(1, state.waveNumber)),
     bones: String(state.bones),
     showsBones: givesBones,
+    bonesGlow: bonesGlow > 0,
     weapon: weapon.name,
     shotsLabel: weapon.shotsLabel,
     specialLabel: weapon.specialLabel,
@@ -119,6 +122,11 @@ export function writeHud(elements: HudElements, text: HudText): void {
   }
   if (elements.bonesLine.hidden === text.showsBones) {
     elements.bonesLine.hidden = !text.showsBones;
+  }
+  // Colour only (styles/hud.css), so it suits those who ask for less motion.
+  const glow = String(text.bonesGlow);
+  if (elements.bonesLine.getAttribute('data-glow') !== glow) {
+    elements.bonesLine.setAttribute('data-glow', glow);
   }
   writeBossBar(elements, text.bossPercent);
 }

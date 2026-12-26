@@ -33,6 +33,8 @@
   --blood: #a1122a;
   --teal: #3fd0b4;
   --molten: #ffb52e;
+  /* As GOLD in drawing/colours.ts. */
+  --gold: #ffd34d;
 }
 
 html,

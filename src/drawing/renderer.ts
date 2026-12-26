@@ -113,7 +113,14 @@ export function createRenderer(
     });
     drawTakes(context, view, effects.takes, calm);
     drawParticles(context, view, effects.particles, calm);
-    drawBoneFlights(context, view, effects.boneFlights, state.hero.x, calm);
+    drawBoneFlights(
+      context,
+      view,
+      effects.boneFlights,
+      state.hero.x,
+      calm,
+      effects.bonesGlow,
+    );
     drawEnemyShots(context, view, state.enemyShots);
     context.translate(-shake.x, -shake.y);
     drawNotes(context, view, effects.notes, calm);

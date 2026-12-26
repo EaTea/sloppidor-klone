@@ -112,6 +112,11 @@ export interface Effects {
   pulses: GatePulse[];
   takes: Take[];
   boneFlights: BoneFlight[];
+  /**
+   * Seconds left of the gold that marks a bone's arrival, on the hero and in the
+   * HUD's count (hud.ts). 0 when neither is lit.
+   */
+  bonesGlow: number;
   /** False for a run whose bones will not be kept: none are then seen to fly. */
   showsBones: boolean;
   random: RandomSource;
@@ -138,6 +143,7 @@ export function createEffects(random: RandomSource, showsBones = true): Effects 
     pulses: [],
     takes: [],
     boneFlights: [],
+    bonesGlow: 0,
     showsBones,
     random,
   };

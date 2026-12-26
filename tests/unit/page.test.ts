@@ -42,14 +42,17 @@ describe('toHudText', () => {
 describe('the bones in the display', () => {
   /** A page of stand-ins with just what the display writes to, by id. */
   function fakePage() {
-    const elements = new Map<string, { textContent: string; hidden: boolean }>();
+    type Fake = { textContent: string; hidden: boolean; attributes: Map<string, string> };
+    const elements = new Map<string, Fake>();
     const getElementById = (id: string) => {
+      const attributes = new Map<string, string>();
       const element = elements.get(id) ?? {
         textContent: '',
         hidden: false,
+        attributes,
         style: { width: '' },
-        getAttribute: () => null,
-        setAttribute: () => {},
+        getAttribute: (name: string) => attributes.get(name) ?? null,
+        setAttribute: (name: string, value: string) => void attributes.set(name, value),
       };
       elements.set(id, element);
       return element;
@@ -70,5 +73,17 @@ describe('the bones in the display', () => {
 
     writeHud(hud, toHudText(state, false));
     expect(elements.get('bones-line')?.hidden).toBe(true);
+  });
+
+  it('marks the count of bones gold while they arrive', () => {
+    const { elements, page } = fakePage();
+    const hud = findHudElements(page);
+    const glow = () => elements.get('bones-line')?.attributes.get('data-glow');
+
+    writeHud(hud, toHudText(createGame(1), true, 0.2));
+    expect(glow()).toBe('true');
+
+    writeHud(hud, toHudText(createGame(1)));
+    expect(glow()).toBe('false');
   });
 });

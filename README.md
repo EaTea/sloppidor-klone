@@ -129,11 +129,11 @@ storage the game still plays, and remembers them only until the page is closed.
 
 Demons give bones: a grunt or runner 1; a brute, shield bearer, splitter or
 spitter 3; a summoner 5; a mid boss 30; the Ossuary King 300. Splitlings give
-none. The run's count shows under the wave, and little bones are seen flying to
-the hero from each demon that gives some (not if the system asks for less
-motion). When a run ends, won or lost, its bones are saved, and the panel shows
-what it gathered and how many are saved. A run you leave unfinished gives none.
-They cannot be spent yet.
+none. The run's count shows under the wave. From each demon that gives some,
+gold-rimmed bones hop up and then swoop to the hero (not if the system asks for
+less motion), and the count flashes gold as they arrive. When a run ends, won or
+lost, its bones are saved, and the panel shows what it gathered and how many are
+saved. A run you leave unfinished gives none. They cannot be spent yet.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such

@@ -203,7 +203,7 @@ startFrameLoop(
     const picture = blendPicture(motion, run.game, run.effects, fraction);
     render(picture.game, picture.effects, screen === 'paused');
     // The numbers, and what steering goes by, are the real ones, not blended.
-    writeHud(hud, toHudText(run.game, givesBones));
+    writeHud(hud, toHudText(run.game, givesBones, run.effects.bonesGlow));
     writeTestView(canvas, toTestViewAttributes(run.game, shotsFired));
     sound.frame(screen, run.game);
   },

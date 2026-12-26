@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { bonePoseOf, drawBoneFlights } from '../../src/drawing/boneFlights';
 import {
   BONE_DELAY_SECONDS,
+  BONE_HOP_SECONDS,
   BONE_TRAVEL_SECONDS,
+  BONES_GLOW_SECONDS,
   createEffects,
   MAX_BONE_FLIGHTS,
   updateEffects,
@@ -71,13 +73,29 @@ describe('bone flights', () => {
     expect(effects.boneFlights).toEqual([]);
   });
 
-  it('keeps only the newest at the cap', () => {
-    const effects = after(...Array.from({ length: 30 }, () => death('grunt')));
-    expect(effects.boneFlights).toHaveLength(MAX_BONE_FLIGHTS);
+  it('sends no more at the cap, but always those of a boss', () => {
+    const effects = after(...Array.from({ length: 40 }, () => death('grunt')));
+    const inTheAir = [...effects.boneFlights];
+    expect(inTheAir).toHaveLength(MAX_BONE_FLIGHTS);
 
-    updateEffects(effects, [{ ...death('grunt'), x: -0.7 } as GameEvent], TICK_SECONDS);
-    expect(effects.boneFlights).toHaveLength(MAX_BONE_FLIGHTS);
-    expect(effects.boneFlights.at(-1)!.x).toBe(-0.7);
+    updateEffects(effects, [death('brute')], TICK_SECONDS);
+    expect(effects.boneFlights).toEqual(inTheAir);
+
+    updateEffects(effects, [death('bulwark')], TICK_SECONDS);
+    expect(effects.boneFlights).toHaveLength(MAX_BONE_FLIGHTS + 10);
+  });
+
+  it('still brings bones home, and lights the count, under a long run of kills', () => {
+    const effects = createEffects(createSeededRandom(1));
+    const kills = [death('brute'), death('brute')];
+    let wasLit = false;
+    for (let seconds = 0; seconds < BONE_TRAVEL_SECONDS * 2; seconds += TICK_SECONDS) {
+      updateEffects(effects, kills, TICK_SECONDS);
+      wasLit ||= effects.bonesGlow > 0;
+    }
+
+    // At some moment: they come home in crowds, with a gap between.
+    expect(wasLit).toBe(true);
   });
 
   it('spreads the bones of one demon apart, and ages them away', () => {
@@ -105,10 +123,94 @@ describe('bone flights', () => {
     }
   });
 
+  it('hops above the demon, hangs, then swoops down ever faster', () => {
+    const flight = after(death('grunt')).boneFlights[0]!;
+    /** The pose `age` seconds after the hop begins. */
+    const at = (age: number) =>
+      bonePoseOf(VIEW, { ...flight, secondsLeft: BONE_TRAVEL_SECONDS - age }, 0);
+
+    const top = at(BONE_HOP_SECONDS);
+    expect(at(0).y - top.y).toBeGreaterThan(30);
+    expect(at(BONE_HOP_SECONDS - 0.05).y).toBeCloseTo(top.y);
+
+    const fallen = [0.2, 0.4, 0.6].map((share) => at(BONE_HOP_SECONDS + share * 0.55).y);
+    expect(fallen[1]! - fallen[0]!).toBeGreaterThan(fallen[0]! - top.y);
+    expect(fallen[2]! - fallen[1]!).toBeGreaterThan(fallen[1]! - fallen[0]!);
+  });
+
+  it('moves without a jump from the first moment to the last', () => {
+    const flight = after(death('grunt')).boneFlights[0]!;
+    const poses = Array.from({ length: 81 }, (_, step) =>
+      bonePoseOf(VIEW, { ...flight, secondsLeft: BONE_TRAVEL_SECONDS * (1 - step / 80) }, -0.5),
+    );
+
+    for (const [index, pose] of poses.slice(1).entries()) {
+      const before = poses[index]!;
+      expect(Math.hypot(pose.x - before.x, pose.y - before.y)).toBeLessThan(20);
+    }
+  });
+
+  it('is never drawn shorter than 22 px on a phone, until it shrinks into the hero', () => {
+    const flight = { ...after(death('grunt')).boneFlights[0]!, distance: 60 };
+
+    expect(bonePoseOf(VIEW, flight, 0).length).toBe(22);
+  });
+
+  it('trails gold on the swoop only, and rings the hero on arrival', () => {
+    const flight = after(death('grunt')).boneFlights[0]!;
+    const fills = (secondsLeft: number, glow = 0) =>
+      recordCalls((context) =>
+        drawBoneFlights(context, VIEW, [{ ...flight, secondsLeft }], 0, false, glow),
+      ).calls;
+    const count = (calls: ReturnType<typeof fills>, wanted: string) =>
+      calls.filter(({ name }) => name === wanted).length;
+
+    expect(count(fills(BONE_TRAVEL_SECONDS), 'fill')).toBe(1);
+    expect(count(fills(0.2), 'fill')).toBe(2);
+    expect(count(fills(0.2, 0.2), 'stroke')).toBe(count(fills(0.2), 'stroke') + 1);
+  });
+
+  it('lights the count when a bone arrives, not before', () => {
+    const effects = after(death('grunt'));
+    updateEffects(effects, [], BONE_TRAVEL_SECONDS / 2);
+    expect(effects.bonesGlow).toBe(0);
+
+    updateEffects(effects, [], BONE_TRAVEL_SECONDS);
+    expect(effects.bonesGlow).toBe(BONES_GLOW_SECONDS);
+    updateEffects(effects, [], BONES_GLOW_SECONDS);
+    expect(effects.bonesGlow).toBe(0);
+  });
+
+  it('never flashes more than three times a second, however they arrive', () => {
+    for (const stepsApart of [2, 5, 19, 21, 22, 23, 40]) {
+      const effects = createEffects(createSeededRandom(1));
+      let flashes = 0;
+      let wasLit = false;
+      for (let step = 0; step < 600; step += 1) {
+        updateEffects(effects, step % stepsApart === 0 ? [death('grunt')] : [], TICK_SECONDS);
+        const isLit = effects.bonesGlow > 0;
+        flashes += isLit && !wasLit ? 1 : 0;
+        wasLit = isLit;
+      }
+
+      // Ten seconds' worth.
+      expect(flashes).toBeGreaterThan(0);
+      expect(flashes).toBeLessThanOrEqual(30);
+    }
+  });
+
+  it('never lights the count in a run whose bones are not kept', () => {
+    const effects = createEffects(createSeededRandom(1), false);
+    updateEffects(effects, [death('brute')], TICK_SECONDS);
+    updateEffects(effects, [], BONE_TRAVEL_SECONDS);
+
+    expect(effects.bonesGlow).toBe(0);
+  });
+
   it('draws each bone, and none for people who ask for less motion', () => {
     const { boneFlights } = after(death('brute'));
     const drawn = (calm: boolean) =>
-      recordCalls((context) => drawBoneFlights(context, VIEW, boneFlights, 0, calm)).calls;
+      recordCalls((context) => drawBoneFlights(context, VIEW, boneFlights, 0, calm, 0.2)).calls;
 
     expect(drawn(false).filter(({ name }) => name === 'fill')).toHaveLength(3);
     expect(drawn(true)).toEqual([]);
