@@ -112,11 +112,13 @@ export interface Effects {
   pulses: GatePulse[];
   takes: Take[];
   boneFlights: BoneFlight[];
-  /**
-   * Seconds left of the gold that marks a bone's arrival, on the hero and in the
-   * HUD's count (hud.ts). 0 when neither is lit.
-   */
+  /** Seconds left of the gold that a bone's arrival gives the HUD's count (hud.ts). */
   bonesGlow: number;
+  /**
+   * Seconds left of the gold ring round the hero for bones arriving. Apart from
+   * `bonesGlow`, as a ring that restarted with every arrival would flicker.
+   */
+  bonesRing: number;
   /** False for a run whose bones will not be kept: none are then seen to fly. */
   showsBones: boolean;
   random: RandomSource;
@@ -144,6 +146,7 @@ export function createEffects(random: RandomSource, showsBones = true): Effects 
     takes: [],
     boneFlights: [],
     bonesGlow: 0,
+    bonesRing: 0,
     showsBones,
     random,
   };

@@ -1,6 +1,7 @@
 /** The bones seen flying from a dead demon to the hero: decoration only. */
 import { describe, expect, it } from 'vitest';
 import { bonePoseOf, drawBoneFlights } from '../../src/drawing/boneFlights';
+import { GOLD } from '../../src/drawing/colours';
 import {
   BONE_DELAY_SECONDS,
   BONE_HOP_SECONDS,
@@ -168,6 +169,13 @@ describe('bone flights', () => {
     expect(count(fills(BONE_TRAVEL_SECONDS), 'fill')).toBe(1);
     expect(count(fills(0.2), 'fill')).toBe(2);
     expect(count(fills(0.2, 0.2), 'stroke')).toBe(count(fills(0.2), 'stroke') + 1);
+
+    // The trail comes before its bone, and the ring before both.
+    const [trail] = fills(0.2).filter(({ name }) => name === 'fill');
+    expect(Number(trail!.alpha)).toBeGreaterThan(0.5);
+    const [ring, rim] = fills(0.2, 0.3).filter(({ name }) => name === 'stroke');
+    expect(Number(ring!.alpha)).toBeGreaterThan(0.5);
+    expect([ring!.strokeColour, rim!.strokeColour]).toEqual([GOLD, GOLD]);
   });
 
   it('lights the count when a bone arrives, not before', () => {
@@ -185,17 +193,23 @@ describe('bone flights', () => {
     for (const stepsApart of [2, 5, 19, 21, 22, 23, 40]) {
       const effects = createEffects(createSeededRandom(1));
       let flashes = 0;
+      let rings = 0;
       let wasLit = false;
+      let ringBefore = 0;
       for (let step = 0; step < 600; step += 1) {
         updateEffects(effects, step % stepsApart === 0 ? [death('grunt')] : [], TICK_SECONDS);
         const isLit = effects.bonesGlow > 0;
         flashes += isLit && !wasLit ? 1 : 0;
         wasLit = isLit;
+        rings += effects.bonesRing > ringBefore ? 1 : 0;
+        ringBefore = effects.bonesRing;
       }
 
       // Ten seconds' worth.
       expect(flashes).toBeGreaterThan(0);
       expect(flashes).toBeLessThanOrEqual(30);
+      expect(rings).toBeGreaterThan(0);
+      expect(rings).toBeLessThanOrEqual(30);
     }
   });
 

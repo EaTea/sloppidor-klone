@@ -119,7 +119,7 @@ export function createRenderer(
       effects.boneFlights,
       state.hero.x,
       calm,
-      effects.bonesGlow,
+      effects.bonesRing,
     );
     drawEnemyShots(context, view, state.enemyShots);
     context.translate(-shake.x, -shake.y);

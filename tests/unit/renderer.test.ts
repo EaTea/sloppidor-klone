@@ -84,10 +84,11 @@ describe('createRenderer', () => {
   it('draws flying bones just under the enemy shots, on their way to the hero', () => {
     const effects = createEffects(createSeededRandom(1));
     effects.boneFlights.push({ x: 0.3, distance: 8, secondsLeft: 0.2, bow: 0.1 });
+    effects.bonesRing = 0.2;
 
     const { calls, view } = render(effects);
     const bones = recordCalls((context) =>
-      drawBoneFlights(context, view, effects.boneFlights, 0, false),
+      drawBoneFlights(context, view, effects.boneFlights, 0, false, 0.2),
     ).calls;
     const shots = recordCalls((context) =>
       drawEnemyShots(context, view, createShotAt().enemyShots),

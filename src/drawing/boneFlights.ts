@@ -188,15 +188,15 @@ function drawBone(context: CanvasRenderingContext2D, { x, y, length, angle }: Bo
   context.restore();
 }
 
-/** Draws the gold ring at the hero's chest, widening and fading as `glow` runs out. */
+/** Draws the gold ring at the hero's chest, widening and fading as `ring` runs out. */
 function drawArrivalRing(
   context: CanvasRenderingContext2D,
   view: View,
   heroX: number,
-  glow: number,
+  ring: number,
 ): void {
   const chest = project(view, heroX, 0, CHEST_HEIGHT);
-  const left = clamp(glow / BONES_GLOW_SECONDS, 0, 1);
+  const left = clamp(ring / BONES_GLOW_SECONDS, 0, 1);
 
   context.save();
   context.globalAlpha = left;
@@ -215,8 +215,8 @@ function drawArrivalRing(
 }
 
 /**
- * Draws every flying bone, and the ring of those just arrived (`glow` is the
- * effects' `bonesGlow`). None of it for people who ask for less motion (`calm`):
+ * Draws every flying bone, and the ring of those just arrived (`ring` is the
+ * effects' `bonesRing`). None of it for people who ask for less motion (`calm`):
  * the count under the wave, which still lights, tells them what they got.
  */
 export function drawBoneFlights(
@@ -225,14 +225,14 @@ export function drawBoneFlights(
   flights: readonly BoneFlight[],
   heroX: number,
   calm: boolean,
-  glow = 0,
+  ring = 0,
 ): void {
   if (calm) {
     return;
   }
 
-  if (glow > 0) {
-    drawArrivalRing(context, view, heroX, glow);
+  if (ring > 0) {
+    drawArrivalRing(context, view, heroX, ring);
   }
 
   // All the trails first, so that none lies over another's bone.

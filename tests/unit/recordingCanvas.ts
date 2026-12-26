@@ -11,6 +11,8 @@ export interface Call {
   values: unknown[];
   /** The `globalAlpha` at the time, if it had been set. */
   alpha: unknown;
+  /** The `strokeStyle` at the time, if it had been set. */
+  strokeColour: unknown;
 }
 
 /**
@@ -30,7 +32,12 @@ export function recordCalls(draw: (context: CanvasRenderingContext2D) => void): 
       name in properties
         ? properties[name]
         : (...values: unknown[]) => {
-            calls.push({ name, values, alpha: properties['globalAlpha'] });
+            calls.push({
+              name,
+              values,
+              alpha: properties['globalAlpha'],
+              strokeColour: properties['strokeStyle'],
+            });
             return { width: 10, addColorStop: () => {} };
           },
     set: (properties, name: string, value) => {

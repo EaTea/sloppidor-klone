@@ -40,6 +40,15 @@ test('bones are added to those saved, shown, and kept over a reload', async ({ p
   await storeBeforeVisit(page, '{"version":1,"bones":1200,"hasBeatenKing":false}');
   await startRun(page);
   await expect(page.locator('#bones-line')).toBeVisible();
+
+  // The count lights as the first bones land. Short steps, so as not to pass it.
+  await expect(async () => {
+    await page.clock.runFor(200);
+    await expect(page.locator('#bones-line')).toHaveAttribute('data-glow', 'true', {
+      timeout: 100,
+    });
+  }).toPass({ timeout: 20_000, intervals: [0] });
+
   await playToGameOver(page);
   const gathered = await gatheredBones(page);
   expect(gathered).toBeGreaterThan(1);

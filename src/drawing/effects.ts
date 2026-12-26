@@ -93,9 +93,10 @@ const BONE_BOW = 0.3;
  */
 export const MAX_BONE_FLIGHTS = 32;
 /**
- * How long the arrival of a bone lights the count and rings the hero. Each
- * arrival starts it again, so a crowd holds it lit. It is more than a third of a
- * second, so that it can never flash more than three times in one.
+ * How long the arrival of a bone lights the count and rings the hero. A crowd
+ * holds the count lit, since each arrival starts it again, but a ring runs its
+ * course before the next begins. It is more than a third of a second, so that
+ * neither can flash more than three times in one.
  */
 export const BONES_GLOW_SECONDS = 0.35;
 
@@ -242,9 +243,14 @@ function ageEffects(effects: Effects, secondsPassed: number): void {
   }
 
   // Before the arrived bones are dropped below.
-  effects.bonesGlow = effects.boneFlights.some((flight) => flight.secondsLeft <= 0)
+  const hasArrival = effects.boneFlights.some((flight) => flight.secondsLeft <= 0);
+  effects.bonesGlow = hasArrival
     ? BONES_GLOW_SECONDS
     : Math.max(0, effects.bonesGlow - secondsPassed);
+  effects.bonesRing =
+    hasArrival && effects.bonesRing === 0
+      ? BONES_GLOW_SECONDS
+      : Math.max(0, effects.bonesRing - secondsPassed);
   effects.blasts = effects.blasts.filter((blast) => blast.secondsLeft > 0);
   effects.arcs = effects.arcs.filter((arc) => arc.secondsLeft > 0);
   effects.splits = effects.splits.filter((split) => split.secondsLeft > 0);
