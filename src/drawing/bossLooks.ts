@@ -11,7 +11,6 @@
  * `pose.tint`), which holds steady under fast fire and so does not flicker.
  */
 import { bulwarkShieldLeft, BULWARK_SHIELD_SHARE } from '../rules/demons/bulwark';
-import { FRENZY_FROM_SHARE } from '../rules/demons/ossuaryKing';
 import { BONE, INK, VENOM } from './colours';
 import type { DemonLook, DemonPose } from './demonPose';
 import { fillOval, fillPolygon } from './shapes';
@@ -288,9 +287,13 @@ function drawBulwark(context: CanvasRenderingContext2D, pose: Readonly<DemonPose
   drawWindUp(context, 0, -3.85, pose.windUp, 0.55);
 }
 
-/** The Ossuary King: a great skull crowned with three more, in a wide cloak. */
+/**
+ * The Ossuary King: a great skull crowned with three more, in a wide cloak. His
+ * eyes turn once he is in the frenzy, from the share of health this run has for
+ * it, as in the rules (../rules/demons/ossuaryKing.ts).
+ */
 function drawOssuaryKing(context: CanvasRenderingContext2D, pose: Readonly<DemonPose>): void {
-  const isFrenzied = pose.demon.health < pose.demon.fullHealth * FRENZY_FROM_SHARE;
+  const isFrenzied = pose.demon.health < pose.demon.fullHealth * pose.traits.kingFrenzyFromShare;
   const eyes = isFrenzied ? VENOM : '#3fd0b4';
   const sway = pose.step * 0.1;
 

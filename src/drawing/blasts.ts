@@ -116,13 +116,16 @@ const SPRAY = [
 
 /**
  * A splitter coming apart: a ring bursting from where it was, bits thrown up and
- * out, and gobs arcing over to where its three pieces are. For people who ask
- * for less motion all of it is drawn at its full reach and only fades.
+ * out, and gobs arcing over to where its pieces are: as many as the run's
+ * `splitlingCount`, which renderer.ts passes on (with none, only ring and bits).
+ * For people who ask for less motion all of it is drawn at its full reach and
+ * only fades.
  */
 export function drawSplits(
   context: CanvasRenderingContext2D,
   view: View,
   splits: readonly Split[],
+  splitlingCount: number,
   calm: boolean,
 ): void {
   for (const split of splits) {
@@ -145,7 +148,7 @@ export function drawSplits(
       fillOval(context, SLIME, tip, size * 0.45, size * 0.45);
     }
 
-    for (const place of splitPlaces(split.x, split.distance)) {
+    for (const place of splitPlaces(split.x, split.distance, splitlingCount)) {
       const to = project(view, place.x, place.distance, 0.12);
       // Half way over, a gob is at its highest.
       const hop = calm ? 0 : Math.sin(flung * Math.PI) * size * 3;
