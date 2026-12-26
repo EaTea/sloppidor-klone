@@ -4,7 +4,8 @@
  *
  *   createGame(seed, start, triedBoss, setup) --> GameState.setup --> gates.ts
  *                                                         |
- *                                                         `--> game.ts --> demons
+ *                                                         `--> game.ts --> demons,
+ *                                                                          hits.ts
  */
 import { STANDARD_DEMON_TRAITS, type DemonTraits } from './demons/shared';
 import type { WeaponKind } from './weapons';

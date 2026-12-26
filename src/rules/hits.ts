@@ -46,7 +46,10 @@ export interface HitScene {
   events: GameEvent[];
   /** New shots made by hits. game.ts adds them to the run after every shot has moved. */
   spawnedShots: Shot[];
-  /** The run's own numbers for what demons do, handed to `DemonType.takeHit`. */
+  /**
+   * The run's own numbers for what demons do. No hit goes by them yet: they are
+   * for the relic that makes a breaking shield hurt the demons around it.
+   */
   traits: Readonly<DemonTraits>;
 }
 
@@ -101,12 +104,17 @@ function targetsFrom(shot: Shot, fromDistance: number, scene: HitScene): Demon[]
 /**
  * Takes damage off a demon and reports it. All damage to demons goes through
  * here, so this is where its kind says how much of it gets through. It knows
- * nothing of shots: the caller must pick a demon that is still alive, and see to
- * it that one cause does not damage it twice. Called by `damageWithShot`.
+ * nothing of shots: the caller must see to it that one cause does not damage a
+ * demon twice. The dead are left alone, so that none is reported killed again.
+ * Called by `damageWithShot`.
  */
 function damageDemon(demon: Demon, damage: number, scene: HitScene): void {
+  if (demon.health <= 0) {
+    return;
+  }
+
   // `??`, not `||`: a shield may let nothing through, which still counts as a hit.
-  demon.health -= DEMONS[demon.kind].takeHit?.(demon, damage, scene.traits) ?? damage;
+  demon.health -= DEMONS[demon.kind].takeHit?.(demon, damage) ?? damage;
   scene.events.push({
     type: demon.health > 0 ? 'demonHit' : 'demonKilled',
     ...locationOf(demon),
@@ -148,11 +156,11 @@ function burstAt(
 
 /**
  * Hits a demon in the shot's path, and any others the behaviour picks because of
- * it. New shots the hit makes are put in the scene's `spawnedShots`. The shot is used up unless
- * it has pierce left to carry it on. A demon that stops shots (a shield) takes
- * the hit and nothing more: no pierce, split, jump or burst after the strike
- * gets past it. What a shot does where it ends, such as a flask's burst, still
- * happens there.
+ * it. New shots the hit makes are put in the scene's `spawnedShots`. The shot is
+ * used up unless it has pierce left to carry it on. A demon that stops shots (a
+ * shield) takes the hit and nothing more: no pierce, split, jump or burst after
+ * the strike gets past it. What a shot does where it ends, such as a flask's
+ * burst, still happens there.
  */
 function strikeDemon(
   shot: Shot,

@@ -254,6 +254,9 @@ they touch:
 - Hollow bones and Faint call make little difference either (48% and 54% won).
 - The unlock screen fits a phone with two things for sale. With all twelve it
   scrolls, and Back would be at the very bottom, so it should then stay in view.
+- Cracked shields: only a shield bearer's shield shatters, not the Bulwark's, which
+  grows back. A demon killed by the shards must count once, even where one
+  shield breaks another. A chain bolt must not jump to one the shards killed.
 - With different unlocks the same `?seed=` no longer gives two players the same
   gates. Proposed: seeded runs ignore unlocks, as they already give no bones.
 - Second breath does not help when the King reaches the hero. Proposed: it does
