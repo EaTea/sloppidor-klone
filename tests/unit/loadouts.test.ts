@@ -3,7 +3,12 @@ import { toHudText } from '../../src/hud';
 import { DEMONS, type DemonKind } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
 import { offerableKinds, type GatePair } from '../../src/rules/gates';
-import { LOADOUTS, NEUTRAL_MODIFIERS, type LoadoutKind } from '../../src/rules/loadouts';
+import {
+  FREE_LOADOUTS,
+  LOADOUTS,
+  NEUTRAL_MODIFIERS,
+  type LoadoutKind,
+} from '../../src/rules/loadouts';
 import { applyUpgrade, swapWeapon } from '../../src/rules/upgrades';
 import { WEAPONS } from '../../src/rules/weapons';
 import { HERO_MAX_SPEED, TICK_SECONDS } from '../../src/rules/world';
@@ -96,6 +101,13 @@ describe('a run started with a loadout', () => {
   });
 });
 
+describe('the free loadouts', () => {
+  it('are the first three, so those bought with bones are not given away', () => {
+    expect(FREE_LOADOUTS).toEqual(['vigil', 'butcher', 'alchemist']);
+    expect(KINDS).toEqual([...FREE_LOADOUTS, 'lancer', 'stormcaller']);
+  });
+});
+
 describe('the Vigil', () => {
   it('has each hit on a gate count half as much again, with any weapon', () => {
     const plain = createGame(1, 'crossbow');
@@ -171,5 +183,52 @@ describe('the Alchemist', () => {
     state.hero.health = 98;
     startWave(state, 2);
     expect(state.hero.health).toBe(100);
+  });
+});
+
+describe('the Lancer', () => {
+  it('moves 30% faster', () => {
+    const state = quietRun('lancer');
+
+    step(state, 1);
+
+    expect(state.hero.x).toBeCloseTo(1.3 * HERO_MAX_SPEED * TICK_SECONDS);
+  });
+
+  it.each([
+    ['grunt', 6],
+    ['brute', 18],
+  ] as const)('is hurt less by a %s: %i, a whole number', (kind, hurt) => {
+    const state = quietRun('lancer');
+    addArrivingDemon(state, kind);
+
+    step(state);
+
+    expect(state.hero.health).toBe(100 - hurt);
+  });
+
+  it('has each hit on a gate count a tenth less', () => {
+    const plain = createGame(1, 'lance');
+    plain.nextWaveSeconds = plain.nextGateSeconds = Infinity;
+
+    expect(gateHitsAfterOneShot(quietRun('lancer'))).toBeCloseTo(0.9 * gateHitsAfterOneShot(plain));
+  });
+});
+
+describe('the Stormcaller', () => {
+  it('has 130 health, shown as a full bar', () => {
+    const state = quietRun('stormcaller');
+    applyUpgrade(state, 'health', 30);
+
+    expect(state.hero.health).toBe(130);
+    expect(toHudText(state)).toMatchObject({ health: '130', healthBarWidth: '100%' });
+  });
+
+  it('moves a fifth slower', () => {
+    const state = quietRun('stormcaller');
+
+    step(state, 1);
+
+    expect(state.hero.x).toBeCloseTo(0.8 * HERO_MAX_SPEED * TICK_SECONDS);
   });
 });

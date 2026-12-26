@@ -58,7 +58,7 @@ test('bones are added to those saved, shown, and kept over a reload', async ({ p
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(`${gathered} bones gathered, ${totalShown} saved.`);
   expect(await storedProgress(page)).toBe(
-    `{"version":1,"bones":${total},"hasBeatenKing":false}`,
+    `{"version":1,"bones":${total},"hasBeatenKing":false,"unlocked":[]}`,
   );
 
   await page.reload();

@@ -1,9 +1,9 @@
 /**
- * The panel over the game on the title, paused and game over screens. Plain
- * HTML, so it is read by assistive technology. Styled in styles/panel.css, which
- * shows and hides things by the `data-screen` attribute on the body.
+ * The panel over the game on the title, paused, game over and unlock screens.
+ * Plain HTML, so it is read by assistive technology. Styled in styles/panel.css,
+ * which shows and hides things by the `data-screen` attribute on the body.
  */
-import type { Screen } from './flow';
+import { isUnlocks, type Screen } from './flow';
 import type { PanelText } from './panelText';
 
 /** The id in index.html of each element used here or by flowListeners.ts. */
@@ -14,6 +14,11 @@ const ELEMENT_IDS = {
   best: 'panel-best',
   bones: 'panel-bones',
   button: 'panel-button',
+  unlocksButton: 'unlocks-button',
+  backButton: 'back-button',
+  unlocks: 'unlocks',
+  unlockList: 'unlock-list',
+  unlockNews: 'unlock-news',
   loadouts: 'loadouts',
   loadoutCards: 'loadout-cards',
   weaponNote: 'weapon-note',
@@ -38,7 +43,8 @@ export function findPanelElements(page: Document): PanelElements {
 
 /**
  * Opens the screen's panel with its words and puts the focus on its button, so
- * Enter or Space continues; or closes it, when `text` is null.
+ * Enter or Space continues (on the unlock screen, on Back, so that they buy
+ * nothing); or closes it, when `text` is null.
  *
  * `weaponNote` is null in the usual case. When the address asks for a weapon to
  * try, it says so and takes the loadout choice's place.
@@ -64,6 +70,10 @@ export function showScreen(
   elements.bones.textContent = text.bones;
   elements.bones.hidden = text.bones === '';
   elements.button.textContent = text.button;
+  elements.button.hidden = text.button === '';
+  elements.unlocksButton.hidden = !text.offersUnlocks;
+  elements.backButton.hidden = !isUnlocks(screen);
+  elements.unlocks.hidden = !isUnlocks(screen);
   elements.loadouts.hidden = !text.offersLoadouts || weaponNote !== null;
   elements.weaponNote.hidden = !text.offersLoadouts || weaponNote === null;
   elements.weaponNote.textContent = weaponNote;
@@ -72,5 +82,6 @@ export function showScreen(
     'aria-labelledby',
     screen === 'title' ? 'page-title' : ELEMENT_IDS.title,
   );
-  elements.button.focus({ preventScroll: true });
+  const main = isUnlocks(screen) ? elements.backButton : elements.button;
+  main.focus({ preventScroll: true });
 }

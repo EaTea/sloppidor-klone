@@ -1,7 +1,8 @@
 /*
- * The overlay with its panel: the title, pause and end screens and the loadout
- * cards. The media queries at the end fit them to small screens; where two can
- * match at once, the later one wins, so keep their order.
+ * The overlay with its panel: the title, pause and end screens, the loadout
+ * choice, as cards or tiles, and the unlock screen. The media queries at the end
+ * fit them to small screens; where two can match at once, the later one wins, so
+ * keep their order.
  */
 
 /* Dims the game and holds the panel in the middle. */
@@ -118,6 +119,107 @@ body:not([data-screen='title']) h1 {
 
 #panel {
   width: 100%;
+}
+
+/* The main button and, beside it on the same line, the way to the unlocks. */
+.panel-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.9rem;
+}
+
+/* Plainer than the main button: an outline on the dark. */
+#panel #unlocks-button {
+  border: 2px solid #f6e7cfb0;
+  background: #1c0509e6;
+  box-shadow: 0 0 0 2px var(--ink);
+  color: var(--bone);
+  font-size: 1.25rem;
+}
+
+#panel #unlocks-button:hover {
+  border-color: var(--molten);
+}
+
+/*
+ * The bones to spend are only as wide as their words, like the heading: on a
+ * short screen the line rises level with the mute button.
+ */
+body:is([data-screen='titleUnlocks'], [data-screen='overUnlocks']) #panel #panel-message {
+  width: fit-content;
+}
+
+/* Heard, not seen: the row says as much to everyone else. */
+#panel #unlock-news {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/*
+ * The things for sale, one below another or side by side as width allows. A
+ * longer list than fits scrolls with the whole overlay.
+ */
+#unlock-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.6rem;
+  max-width: 22rem;
+  margin: 0 auto 1.25rem;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+/* As a loadout card: picture and words, with the offer across the foot. */
+.unlock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: space-between;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 3px solid #f6e7cf59;
+  border-radius: 4px;
+  background: #1c0509e6;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 18px #a1122a40;
+}
+
+.unlock-offer {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-items: center;
+  gap: 0.2rem;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+#panel .unlock-offer button {
+  width: 100%;
+  min-height: 44px;
+  font-size: 1.1875rem;
+}
+
+/* Too dear for now: dimmed, but still focusable, so that it can be read. */
+#panel .unlock-offer button[aria-disabled='true'] {
+  background: #b9a68c;
+  box-shadow: 0 0 0 2px var(--ink);
+  cursor: default;
+}
+
+.unlock-missing {
+  color: #ffab91;
+}
+
+.unlock-owned {
+  color: #7fe6d0;
+  font-size: 1.1875rem;
+  font-weight: bold;
 }
 
 #loadouts {
@@ -237,11 +339,117 @@ body:not([data-screen='title']) h1 {
   color: #ffab91;
 }
 
+/*
+ * More than three loadouts: small tiles, then the chosen one's words. The ids
+ * let these rules hold against those for cards in the media queries below.
+ */
+#loadout-cards.tiled {
+  text-align: center;
+}
+
+/* At most four in a row, with a shorter last row in the middle. */
+.loadout-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.tiled .loadout {
+  width: calc((100% - 3 * 0.4rem) / 4);
+}
+
+#loadout-cards.tiled .loadout-card {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.25rem 0;
+}
+
+#loadout-cards.tiled .loadout-picture {
+  width: 48px;
+  height: 27px;
+}
+
+#loadout-cards.tiled .loadout-name {
+  font-size: 0.8125rem;
+}
+
+/*
+ * The tick sits on the corner, since a narrow tile has no room beside its name
+ * and the picture leaves none inside.
+ */
+.tiled .loadout input:checked + .loadout-card .loadout-name::after {
+  content: none;
+}
+
+.tiled .loadout input:checked + .loadout-card::after {
+  content: '✓';
+  position: absolute;
+  top: -0.5rem;
+  right: -0.35rem;
+  width: 1.1rem;
+  border-radius: 50%;
+  background: var(--molten);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.1rem;
+  text-shadow: none;
+}
+
+/* All in the same cell, so the block is as tall as the longest of them. */
+.loadout-details {
+  display: grid;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+
+.loadout-detail {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  visibility: hidden;
+}
+
+.loadout-detail.is-chosen {
+  visibility: visible;
+}
+
+/* All the tiles in one row where there is width for it, or little height. */
+@media (min-width: 40rem), (max-height: 30rem) and (min-width: 30rem) {
+  .loadout-tiles {
+    flex-wrap: nowrap;
+  }
+
+  .tiled .loadout {
+    flex: 1;
+    min-width: 0;
+    max-width: 7rem;
+  }
+
+  .loadout-detail {
+    flex-flow: row wrap;
+    justify-content: center;
+    align-content: start;
+    column-gap: 0.9rem;
+    min-height: 1.3rem;
+  }
+}
+
 /* Side by side where there is width for it, picture on top. */
 @media (min-width: 40rem) {
+  #unlock-list {
+    max-width: 44rem;
+  }
+
   #loadout-cards {
     grid-template-columns: repeat(3, 1fr);
     max-width: 44rem;
+  }
+
+  #loadout-cards.tiled {
+    grid-template-columns: 1fr;
   }
 
   .loadout-card {
@@ -271,6 +479,11 @@ body:not([data-screen='title']) h1 {
   }
 
   #loadout-cards {
+    margin-bottom: 0.75rem;
+  }
+
+  #unlock-list {
+    max-width: 44rem;
     margin-bottom: 0.75rem;
   }
 }
@@ -334,6 +547,11 @@ body:not([data-screen='title']) h1 {
   .loadout-name {
     font-size: 1.1875rem;
   }
+
+  .loadout-details {
+    font-size: 1rem;
+    line-height: 1.15;
+  }
 }
 
 /* A small phone on its side: narrow cards side by side, without the pictures. */
@@ -345,6 +563,14 @@ body:not([data-screen='title']) h1 {
   #loadout-cards {
     grid-template-columns: repeat(3, 1fr);
     max-width: none;
+  }
+
+  #loadout-cards.tiled {
+    grid-template-columns: 1fr;
+  }
+
+  .loadout-details {
+    font-size: 0.875rem;
   }
 
   .loadout-card {

@@ -13,13 +13,16 @@ export interface PanelText {
   best: string;
   /** The line about bones; empty when there is nothing to say. */
   bones: string;
+  /** The main button's words; empty if the panel has none. */
   button: string;
+  /** True on the panels with a way to the unlock screen. */
+  offersUnlocks: boolean;
   /** True on the panels that come before a run, where a loadout can be picked. */
   offersLoadouts: boolean;
 }
 
 /** A count with its noun, singular or plural to match it, such as 1,204 kills. */
-function countOf(count: number, noun: string): string {
+export function countOf(count: number, noun: string): string {
   return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`;
 }
 
@@ -66,22 +69,30 @@ function savedBonesLineOf(record: Readonly<ProgressUpdate> | null): string {
 }
 
 /**
- * The line about bones after a run: what it gathered and what is now saved, and
- * why no more is, when the cap before a first win has been reached.
+ * The line about bones after a run: what it gathered and what is now saved.
+ * Until the first win it says that beating the King opens the unlocks, and when
+ * the cap has been reached, that no more is saved; the first win says they are
+ * open, until something has been bought.
  */
 function runBonesLineOf(record: Readonly<ProgressUpdate> | null): string {
   if (!record) {
     return '';
   }
 
-  const { bones, hasBeatenKing } = record.progress;
+  const { bones, hasBeatenKing, unlocked } = record.progress;
   const gathered = `${countOf(record.gathered, 'bone')} gathered`;
   const saved = `${bones.toLocaleString('en-US')} saved`;
-  if (!hasBeatenKing && bones >= MOST_BONES_BEFORE_FIRST_WIN) {
-    return `${gathered}. ${saved}, the most you can keep until the King falls.`;
+  if (!hasBeatenKing) {
+    const isCapped = bones >= MOST_BONES_BEFORE_FIRST_WIN;
+    const total = isCapped ? `${saved} (the most for now)` : saved;
+
+    return `${gathered}, ${total}. Beat the King to spend them.`;
   }
 
-  return `${gathered}, ${saved}.`;
+  const isNews = record.opensUnlocks && unlocked.length === 0;
+  const news = isNews ? ' You can now spend them on unlocks.' : '';
+
+  return `${gathered}, ${saved}.${news}`;
 }
 
 /**
@@ -97,6 +108,8 @@ export function toPanelText(
   record: Readonly<BestScoresUpdate> | null = null,
   progress: Readonly<ProgressUpdate> | null = null,
 ): PanelText | null {
+  // Only where this page's runs give bones, and once the King has fallen.
+  const offersUnlocks = progress?.progress.hasBeatenKing === true;
   // As in the display, never "wave 0".
   const wave = Math.max(1, run.waveNumber);
 
@@ -110,6 +123,7 @@ export function toPanelText(
         best: bestLineOf(record),
         bones: savedBonesLineOf(progress),
         button: 'Start run',
+        offersUnlocks,
         offersLoadouts: true,
       };
     case 'paused': {
@@ -121,6 +135,7 @@ export function toPanelText(
         best: '',
         bones: '',
         button: 'Carry on',
+        offersUnlocks: false,
         offersLoadouts: false,
       };
     }
@@ -134,6 +149,7 @@ export function toPanelText(
           best: bestLineOf(record),
           bones: runBonesLineOf(progress),
           button: 'Run again',
+          offersUnlocks,
           offersLoadouts: true,
         };
       }
@@ -143,7 +159,20 @@ export function toPanelText(
         best: bestLineOf(record),
         bones: runBonesLineOf(progress),
         button: 'Run again',
+        offersUnlocks,
         offersLoadouts: true,
+      };
+    case 'titleUnlocks':
+    case 'overUnlocks':
+      // The list and its Back button are unlockPanel.ts's.
+      return {
+        title: 'Unlocks',
+        message: progress ? `${countOf(progress.progress.bones, 'bone')} to spend.` : '',
+        best: '',
+        bones: '',
+        button: '',
+        offersUnlocks: false,
+        offersLoadouts: false,
       };
     case 'playing':
       return null;

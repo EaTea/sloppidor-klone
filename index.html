@@ -79,7 +79,14 @@
           <div id="loadout-cards"></div>
         </fieldset>
         <p id="weapon-note" hidden></p>
-        <button id="panel-button" type="button">Start run</button>
+        <div id="unlocks" hidden><ul id="unlock-list"></ul></div>
+        <!-- Says what was just bought to screen readers. -->
+        <p id="unlock-news" aria-live="polite"></p>
+        <div class="panel-buttons">
+          <button id="panel-button" type="button">Start run</button>
+          <button id="unlocks-button" type="button" hidden>Unlocks</button>
+          <button id="back-button" type="button" hidden>Back</button>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

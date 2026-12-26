@@ -141,7 +141,7 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the groundwork is merged and bones are under way.
+Status: agreed with the owner; bones are merged and the unlock screen is under way.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -216,9 +216,11 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Making that plain to see, after Ed played it and missed it: bigger, slower,
       gold-trailed bones, and a count that lights gold as they arrive
 - **Open PR: bones are earned and kept, with nothing to buy yet**
-- [ ] Unlock screen, opened by the first win. Until then the game over panel says
+- [x] Lancer and Stormcaller, the first things to buy
+- [x] Saving what is bought, and spending bones safely with two tabs open
+- [x] A loadout picker with room for more than three on a phone
+- [x] Unlock screen, opened by the first win. Until then the game over panel says
       that beating the King opens it, which would have promised too much before
-- [ ] Lancer and Stormcaller, the first things to buy
 - **Open PR: a reason to beat the King**
 - [ ] Internal refactor: let a breaking shield hurt the demons around it. Shared
       numbers are not enough for that, since a hit does not know of the run
@@ -250,6 +252,8 @@ they touch:
   both (50%) as with none (48%, give or take five points), so the extra bones would
   be free. They should be made harsher.
 - Hollow bones and Faint call make little difference either (48% and 54% won).
+- The unlock screen fits a phone with two things for sale. With all twelve it
+  scrolls, and Back would be at the very bottom, so it should then stay in view.
 - With different unlocks the same `?seed=` no longer gives two players the same
   gates. Proposed: seeded runs ignore unlocks, as they already give no bones.
 - Second breath does not help when the King reaches the hero. Proposed: it does

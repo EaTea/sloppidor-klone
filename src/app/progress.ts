@@ -1,14 +1,18 @@
 /**
- * What is kept from run to run towards unlocks: the bones saved, and whether the
- * King has ever been beaten. Pure: progressStorage.ts keeps it between visits,
- * panelText.ts puts it into words, and src/main.ts decides which runs give bones.
+ * What is kept from run to run towards unlocks: the bones saved, whether the
+ * King has ever been beaten, and what has been bought. Pure: progressStorage.ts
+ * keeps it between visits, panelText.ts puts it into words, and src/main.ts
+ * decides which runs give bones.
  */
 import type { Outcome } from '../rules/game';
+import { UNLOCKS, type UnlockKind } from './unlocks';
 
 /** What has been kept so far. */
 export interface Progress {
   bones: number;
   hasBeatenKing: boolean;
+  /** What has been bought, each once. */
+  unlocked: readonly UnlockKind[];
 }
 
 /** What a run that has ended brings. */
@@ -22,10 +26,12 @@ export interface ProgressUpdate {
   progress: Progress;
   /** Bones the run gathered, of which a cap may have let fewer be saved. */
   gathered: number;
+  /** True only if that run was the first win over the King, which opens the unlocks. */
+  opensUnlocks: boolean;
 }
 
 /** Before any run has been finished. */
-export const NO_PROGRESS: Progress = { bones: 0, hasBeatenKing: false };
+export const NO_PROGRESS: Progress = { bones: 0, hasBeatenKing: false, unlocked: [] };
 
 /**
  * The most that lost runs save until the King has been beaten once, so that a
@@ -48,7 +54,22 @@ export function addFinishedRun(previous: Progress, run: FinishedRunBones): Progr
   const bones = Math.min(previous.bones + run.bones, cap);
 
   return {
-    progress: { bones, hasBeatenKing },
+    progress: { bones, hasBeatenKing, unlocked: previous.unlocked },
     gathered: run.bones,
+    opensUnlocks: !previous.hasBeatenKing && run.outcome === 'won',
   };
+}
+
+/**
+ * The progress after buying something with saved bones; null if it cannot be
+ * bought: the King has not been beaten, it is owned already, or the bones are
+ * too few. Called by progressStorage.ts, which re-reads what is saved first.
+ */
+export function buyUnlock(progress: Progress, kind: UnlockKind): Progress | null {
+  const { price } = UNLOCKS[kind];
+  if (!progress.hasBeatenKing || progress.unlocked.includes(kind) || progress.bones < price) {
+    return null;
+  }
+
+  return { ...progress, bones: progress.bones - price, unlocked: [...progress.unlocked, kind] };
 }

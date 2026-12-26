@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { transition, type FlowAction, type Screen } from '../../src/app/flow';
+import {
+  isUnlocks,
+  screenBehind,
+  transition,
+  type FlowAction,
+  type Screen,
+} from '../../src/app/flow';
 import { toPanelText } from '../../src/app/panelText';
 
-const SCREENS: Screen[] = ['title', 'playing', 'paused', 'over'];
-const ACTIONS: FlowAction[] = ['pressButton', 'togglePause', 'pause', 'runEnded'];
+const SCREENS: Screen[] = ['title', 'playing', 'paused', 'over', 'titleUnlocks', 'overUnlocks'];
+const ACTIONS: FlowAction[] = [
+  'pressButton',
+  'togglePause',
+  'pause',
+  'runEnded',
+  'openUnlocks',
+  'closeUnlocks',
+];
 
 describe('transition', () => {
   it('does exactly what the diagram shows, and nothing else', () => {
@@ -17,12 +30,30 @@ describe('transition', () => {
 
     expect(changes).toEqual([
       'title pressButton -> playing (new run)',
+      'title openUnlocks -> titleUnlocks',
       'playing togglePause -> paused',
       'playing pause -> paused',
       'playing runEnded -> over',
       'paused pressButton -> playing',
       'paused togglePause -> playing',
       'over pressButton -> playing (new run)',
+      'over openUnlocks -> overUnlocks',
+      'titleUnlocks closeUnlocks -> title',
+      'overUnlocks closeUnlocks -> over',
+    ]);
+  });
+});
+
+describe('the unlock screens', () => {
+  it('are told apart from the rest, and know what they were opened from', () => {
+    expect(SCREENS.filter(isUnlocks)).toEqual(['titleUnlocks', 'overUnlocks']);
+    expect(SCREENS.map(screenBehind)).toEqual([
+      'title',
+      'playing',
+      'paused',
+      'over',
+      'title',
+      'over',
     ]);
   });
 });
@@ -139,7 +170,11 @@ describe('toPanelText and bones', () => {
 
   /** What the page knows after a run that gathered and saved these. */
   function record(bones: number, gathered = 0, hasBeatenKing = false) {
-    return { progress: { bones, hasBeatenKing }, gathered };
+    return {
+      progress: { bones, hasBeatenKing, unlocked: [] },
+      gathered,
+      opensUnlocks: false,
+    };
   }
 
   /** The line about bones on a screen. */
@@ -154,18 +189,54 @@ describe('toPanelText and bones', () => {
   });
 
   it('shows what a run gathered and the total, won or lost', () => {
-    expect(lineOn('over', record(1204, 512))).toBe('512 bones gathered, 1,204 saved.');
-    expect(lineOn('over', record(1, 1))).toBe('1 bone gathered, 1 saved.');
-    expect(toPanelText('over', { ...lost, outcome: 'won' }, null, record(1204, 512))?.bones).toBe(
+    expect(lineOn('over', record(1204, 512, true))).toBe('512 bones gathered, 1,204 saved.');
+    expect(lineOn('over', record(1, 1, true))).toBe('1 bone gathered, 1 saved.');
+    expect(toPanelText('over', { ...lost, outcome: 'won' }, null, record(1204, 512, true))?.bones).toBe(
       '512 bones gathered, 1,204 saved.',
     );
   });
 
-  it('says why no more is saved at the cap, until the King has been beaten', () => {
+  it('says before a first win what spending them takes, and that the cap is reached', () => {
+    expect(lineOn('over', record(900, 512))).toBe(
+      '512 bones gathered, 900 saved. Beat the King to spend them.',
+    );
     expect(lineOn('over', record(3000, 512))).toBe(
-      '512 bones gathered. 3,000 saved, the most you can keep until the King falls.',
+      '512 bones gathered, 3,000 saved (the most for now). Beat the King to spend them.',
     );
     expect(lineOn('over', record(3000, 512, true))).toBe('512 bones gathered, 3,000 saved.');
+  });
+
+  it('says on the first win that the unlocks are open', () => {
+    const won = { ...lost, outcome: 'won' as const };
+    const first = { ...record(1900, 1900, true), opensUnlocks: true };
+
+    expect(toPanelText('over', won, null, first)?.bones).toBe(
+      '1,900 bones gathered, 1,900 saved. You can now spend them on unlocks.',
+    );
+
+    // Back on the same panel after spending them, it would be stale.
+    const spent = { bones: 300, hasBeatenKing: true, unlocked: ['lancer', 'stormcaller'] as const };
+    expect(toPanelText('over', won, null, { ...first, progress: spent })?.bones).toBe(
+      '1,900 bones gathered, 300 saved.',
+    );
+  });
+
+  it.each(['title', 'over'] as const)('offers unlocks on the %s panel after a win', (screen) => {
+    expect(toPanelText(screen, lost, null, record(0, 0, true))?.offersUnlocks).toBe(true);
+    expect(toPanelText(screen, lost, null, record(900))?.offersUnlocks).toBe(false);
+    expect(toPanelText(screen, lost, null, null)?.offersUnlocks).toBe(false);
+  });
+
+  it.each(['titleUnlocks', 'overUnlocks'] as const)('words the %s panel', (screen) => {
+    expect(toPanelText(screen, lost, null, record(1204, 0, true))).toEqual({
+      title: 'Unlocks',
+      message: '1,204 bones to spend.',
+      best: '',
+      bones: '',
+      button: '',
+      offersUnlocks: false,
+      offersLoadouts: false,
+    });
   });
 
   it('says nothing while paused, or when runs give no bones', () => {

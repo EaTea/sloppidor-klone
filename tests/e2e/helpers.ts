@@ -37,3 +37,63 @@ export async function expectHeroAt(page: Page, x: string): Promise<void> {
 export async function shotsFired(page: Page): Promise<number> {
   return Number(await page.locator('canvas').getAttribute('data-shots-fired'));
 }
+
+/** The phone sizes the panels must fit, upright and on their side. */
+export const PHONE_SIZES = [
+  [360, 640],
+  // The same phone with the browser's bars showing, and the smallest ones.
+  [360, 560],
+  [320, 568],
+  [568, 320],
+  [640, 360],
+  [844, 390],
+] as const;
+
+/** Nothing scrolls, leaves the screen, overlaps, or is too small. */
+export async function expectToFit(page: Page, width: number, height: number): Promise<void> {
+  const layout = await page.locator('.overlay').evaluate((overlay) => {
+    const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, .loadout-details, .unlock, button')]
+      // The heading is kept, unseen, for screen readers off the title, and so is
+      // the news of a purchase.
+      .filter((part) => part.getBoundingClientRect().height > 1)
+      // The mute button lies over every panel, so it must keep clear too.
+      .concat(document.getElementById('sound')!);
+    const boxes = parts.map((part) => part.getBoundingClientRect().toJSON() as DOMRect);
+    // A row for sale holds its own button, which must not count as overlapping it.
+    const nested = parts.map((part) => parts.map((other) => part.contains(other)));
+    const texts = [
+      ...overlay.querySelectorAll(
+        'p, .loadout span, .loadout b, .loadout-details span, .unlock span, .unlock b, button',
+      ),
+    ];
+
+    return {
+      scrolls:
+        overlay.scrollHeight > overlay.clientHeight || overlay.scrollWidth > overlay.clientWidth,
+      parts: boxes,
+      nested,
+      smallestText: Math.min(...texts.map((text) => parseFloat(getComputedStyle(text).fontSize))),
+    };
+  });
+
+  expect(layout.scrolls).toBe(false);
+  expect(layout.smallestText).toBeGreaterThanOrEqual(13);
+  for (const [index, part] of layout.parts.entries()) {
+    expect(part.left).toBeGreaterThanOrEqual(0);
+    expect(part.top).toBeGreaterThanOrEqual(0);
+    expect(part.right).toBeLessThanOrEqual(width);
+    expect(part.bottom).toBeLessThanOrEqual(height);
+    expect(part.height).toBeGreaterThanOrEqual(20);
+    for (const [otherIndex, other] of layout.parts.entries()) {
+      if (otherIndex <= index || layout.nested[index]![otherIndex]) {
+        continue;
+      }
+      const overlaps =
+        part.left < other.right &&
+        other.left < part.right &&
+        part.top < other.bottom &&
+        other.top < part.bottom;
+      expect(overlaps).toBe(false);
+    }
+  }
+}

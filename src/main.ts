@@ -16,21 +16,31 @@
  * last two steps (drawing/smoothMotion.ts), so that motion is smooth on screens
  * faster than the rules.
  *
+ * The unlock screen (app/unlockPanel.ts) buys with the saved bones, and what is
+ * bought joins the loadout choice.
+ *
  * The rules only run while the flow says `playing`. When a run ends, it is also
  * counted towards the best scores and its bones are saved; the panel then shows
  * both.
  */
 import type { BestScoresUpdate } from './app/bestScores';
 import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
-import { transition, type FlowAction, type Screen } from './app/flow';
+import { screenBehind, transition, type FlowAction, type Screen } from './app/flow';
 import { listenForFlow } from './app/flowListeners';
 import { createLoadoutPicker } from './app/loadoutPicker';
 import { loadLoadoutChoice, saveLoadoutChoice } from './app/loadoutStorage';
 import { findPanelElements, showScreen } from './app/panel';
 import { toPanelText } from './app/panelText';
-import { loadProgress, recordRunBones } from './app/progressStorage';
+import {
+  buyWithBones,
+  loadProgress,
+  recordRunBones,
+  refreshProgress,
+} from './app/progressStorage';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
+import { buyNewsOf, createUnlockList } from './app/unlockPanel';
+import { openLoadouts, UNLOCKS, type UnlockKind } from './app/unlocks';
 import { parseBoss } from './bossChoice';
 import { createEffects } from './drawing/effects';
 import { stepEffects } from './drawing/effectsStep';
@@ -47,7 +57,7 @@ import { createInputState, readInput, releaseEverything, resetInput } from './in
 import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
-import { LOADOUTS } from './rules/loadouts';
+import { DEFAULT_LOADOUT, LOADOUTS, type LoadoutKind } from './rules/loadouts';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed, parseSeed } from './seed';
@@ -77,7 +87,6 @@ const weaponNote =
 const tryBoss = parseBoss(window.location.search) ?? undefined;
 // A function, because a browser that blocks storage may throw on this access.
 const storage = () => window.localStorage;
-let chosenLoadout = loadLoadoutChoice(storage);
 /** A run that tries something from the address is no measure of the game. */
 const runsCount = tryWeapon === null && tryBoss === undefined;
 /** The best scores, and what the last run changed in them. */
@@ -90,6 +99,11 @@ let record: BestScoresUpdate = {
 const givesBones = runsCount && parseSeed(window.location.search) === null;
 /** The bones saved, and what the last run added. */
 let savings = loadProgress(storage);
+const openAtStart = openLoadouts(savings.progress.unlocked);
+const rememberedLoadout = loadLoadoutChoice(storage);
+// One that has not been bought cannot be started, so the default stands in. What
+// is stored is left as it is.
+let chosenLoadout = openAtStart.includes(rememberedLoadout) ? rememberedLoadout : DEFAULT_LOADOUT;
 
 const sound = createGameSound(
   createSoundPlayer(createBrowserContext),
@@ -129,6 +143,37 @@ function showPresentScreen(): void {
   showScreen(panel, screen, text, weaponNote);
 }
 
+/** Shows what is open to be picked, which buying, here or in another tab, adds to. */
+function showLoadouts(): void {
+  loadoutPicker.show(openLoadouts(savings.progress.unlocked), chosenLoadout);
+}
+
+/** Makes a loadout the one the next run starts with, and remembers it. */
+function chooseLoadout(kind: LoadoutKind): void {
+  chosenLoadout = kind;
+  saveLoadoutChoice(storage, kind);
+  // Behind the title the hero shows the choice; a finished run is left alone.
+  if (screenBehind(screen) === 'title') {
+    run = createRun();
+  }
+}
+
+/**
+ * Buys from the unlock screen, and brings everything on the page up to date. A
+ * loadout is also picked, since whoever has just bought one wants to play it.
+ */
+function buy(kind: UnlockKind): void {
+  savings = buyWithBones(storage, savings, kind);
+  if (savings.progress.unlocked.includes(kind)) {
+    chooseLoadout(UNLOCKS[kind].loadout);
+  }
+  unlockList.show(savings.progress);
+  showLoadouts();
+  // Also puts the focus on Back, as the button pressed is gone.
+  showPresentScreen();
+  panel.unlockNews.textContent = buyNewsOf(kind, savings.progress);
+}
+
 /** Applies something the player or the game did to the app's flow. */
 function dispatch(action: FlowAction): void {
   const change = transition(screen, action);
@@ -145,7 +190,18 @@ function dispatch(action: FlowAction): void {
     // Whatever was held when the game stopped must not carry on afterwards.
     releaseEverything(input);
   }
+  if (action === 'openUnlocks') {
+    // Another tab may have saved or bought something since.
+    savings = refreshProgress(storage, savings);
+    unlockList.show(savings.progress);
+    showLoadouts();
+  }
   showPresentScreen();
+  if (action === 'closeUnlocks') {
+    // Unseen but still there for a screen reader, and no longer news.
+    panel.unlockNews.textContent = '';
+    panel.unlocksButton.focus({ preventScroll: true });
+  }
 }
 
 listenForInput(canvas, input, {
@@ -155,14 +211,9 @@ listenForInput(canvas, input, {
 });
 listenForFlow(panel, dispatch);
 listenForSound(soundButton, sound);
-createLoadoutPicker(panel.loadoutCards, chosenLoadout, (kind) => {
-  chosenLoadout = kind;
-  saveLoadoutChoice(storage, kind);
-  // Behind the title the hero shows the choice; a finished run is left alone.
-  if (screen === 'title') {
-    run = createRun();
-  }
-});
+const loadoutPicker = createLoadoutPicker(panel.loadoutCards, chooseLoadout);
+const unlockList = createUnlockList(panel.unlockList, buy);
+showLoadouts();
 showPresentScreen();
 
 startFrameLoop(
@@ -189,7 +240,7 @@ startFrameLoop(
         }
         dispatch('runEnded');
       }
-    } else if (screen === 'over') {
+    } else if (screenBehind(screen) === 'over') {
       // Let the last flash and burst die away behind the panel.
       holdWorld(motion);
       stepEffects(motion, run.effects, [], TICK_SECONDS);

@@ -36,7 +36,7 @@ export const NEUTRAL_MODIFIERS: Readonly<RunModifiers> = {
 };
 
 /** The name a loadout is remembered by. */
-export type LoadoutKind = 'vigil' | 'butcher' | 'alchemist';
+export type LoadoutKind = 'vigil' | 'butcher' | 'alchemist' | 'lancer' | 'stormcaller';
 
 /** One of the choices offered before a run. */
 export interface Loadout {
@@ -49,7 +49,10 @@ export interface Loadout {
   modifiers: Readonly<RunModifiers>;
 }
 
-/** Every loadout, in the order they are offered. All are open from the start. */
+/**
+ * Every loadout, in the order they are offered. Only those in `FREE_LOADOUTS`
+ * are open from the start; the rest are bought with bones.
+ */
 export const LOADOUTS: Record<LoadoutKind, Loadout> = {
   vigil: {
     name: 'Vigil',
@@ -77,7 +80,38 @@ export const LOADOUTS: Record<LoadoutKind, Loadout> = {
     drawback: 'Starts at 60 health',
     modifiers: { ...NEUTRAL_MODIFIERS, healthPerWave: 4, startingHealth: 60 },
   },
+  lancer: {
+    name: 'Lancer',
+    weapon: 'lance',
+    perk: '30% faster, hurt 30% less',
+    drawback: 'Gates fill 10% slower',
+    modifiers: {
+      ...NEUTRAL_MODIFIERS,
+      speedFactor: 1.3,
+      hurtFactor: 0.7,
+      gateStrengthFactor: 0.9,
+    },
+  },
+  stormcaller: {
+    name: 'Stormcaller',
+    weapon: 'chainBolt',
+    perk: 'Starts with 130 health',
+    drawback: 'Moves 20% slower',
+    modifiers: {
+      ...NEUTRAL_MODIFIERS,
+      maxHealth: 130,
+      startingHealth: 130,
+      speedFactor: 0.8,
+    },
+  },
 };
+
+/**
+ * The loadouts anyone may pick without buying. Listed by hand rather than worked
+ * out from `LOADOUTS`, so that a loadout added later is not given away by
+ * default. Read by `openLoadouts` (app/unlocks.ts).
+ */
+export const FREE_LOADOUTS: readonly LoadoutKind[] = ['vigil', 'butcher', 'alchemist'];
 
 /** The choice of a player who has never made one. */
 export const DEFAULT_LOADOUT: LoadoutKind = 'vigil';
