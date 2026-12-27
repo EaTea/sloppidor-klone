@@ -250,11 +250,21 @@ export function swayAroundLane(
 }
 
 /**
- * The `phase` that has a demon begin its swing in the middle of its lane, for one
- * that appears in plain sight and must not jump aside at once. Those with an odd
- * `index` set off the other way. Used by the summoner for the grunts it calls.
+ * The `phase` of a grunt that another demon calls, in plain sight, `index` being
+ * its place in the call. Where the run's grunts weave, it begins its swing in the
+ * middle of its lane, as it would otherwise jump aside at once; every other one
+ * sets off the other way. Where they walk straight it is `standard`, whatever the
+ * caller gives them. Used by the summoner and the Bonecaller.
  */
-export function phaseFromMidLane(moment: Readonly<DemonMoment>, index: number): number {
+export function phaseOfCalledGrunt(
+  moment: Readonly<DemonMoment>,
+  index: number,
+  standard: number,
+): number {
+  if (moment.traits.gruntWeaveWidth === 0) {
+    return standard;
+  }
+
   const fullTurn = Math.PI * 2;
   const turned = (moment.elapsedSeconds * WEAVE_RADIANS_PER_SECOND) % fullTurn;
 

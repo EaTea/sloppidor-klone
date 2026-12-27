@@ -1,9 +1,11 @@
 /**
  * Both vows together must leave runs winnable. The aim is that the simple bot,
- * with the Vigil and no relic, wins at least about 20% with both. Over 300 seeds
- * it won 44% with none, 30% with Restless dead, 37% with Crowned in rage and 27%
- * with both. That they make runs harder is not checked here: over so few seeds
- * the shares wander by some ten points, and telling 27% from 44% takes minutes.
+ * with no relic, wins at least about 20% with both. Over 300 seeds it won 29%
+ * with the Vigil (none: 44%), 26% with the Alchemist and 21% with the Lancer,
+ * which they press hardest. Over the few seeds played here the share wanders by
+ * some ten points, so the limit is that far below the aim: it catches a vow that
+ * became hopeless, not one a little too harsh. That they make runs harder is not
+ * checked, as telling such shares apart takes minutes.
  */
 import { describe, expect, it } from 'vitest';
 import { LOADOUTS } from '../../../src/rules/loadouts';
@@ -14,9 +16,9 @@ import { botTarget, play } from '../bot';
 const SEEDS = Array.from({ length: 20 }, (_unused, index) => index + 1);
 
 describe('balance of both vows', () => {
-  it('still lets some runs be won', () => {
+  it.each(['vigil', 'lancer'] as const)('still lets some runs of the %s be won', (loadout) => {
     const setup = setupWithVows(STANDARD_RUN_SETUP, ['restlessDead', 'crownedInRage']);
-    const runs = SEEDS.map((seed) => play(LOADOUTS.vigil, seed, (state) => botTarget(state), setup));
+    const runs = SEEDS.map((seed) => play(LOADOUTS[loadout], seed, (state) => botTarget(state), setup));
     const won = runs.filter((run) => run.outcome === 'won').length / runs.length;
 
     expect(won).toBeGreaterThanOrEqual(0.1);

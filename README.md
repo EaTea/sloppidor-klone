@@ -48,7 +48,7 @@ jumps, burst size), in sizes that suit it.
 
 | Demon         | Looks like                                            | What it does                                                                  | What it asks of you |
 | ------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------- |
-| Grunt         | Small and black, two horns.                           | Walks straight at you.                                                        | Keep shooting. |
+| Grunt         | Small and black, two horns.                           | Walks straight at you (see also "Vows").                                       | Keep shooting. |
 | Runner        | Thin and violet, one spike.                           | Fast and frail, and weaves. From wave 2.                                      | Catch it early. |
 | Brute         | Big and blue, bone shoulders.                         | Slow and tough, and hurts most. From wave 3.                                  | Give it time and fire. |
 | Shield bearer | Iron helm behind a pale tower shield.                 | Its shield takes all damage and stops every shot, so those behind are safe. It cracks, then breaks. From wave 5. | Break the shield, or go round it with bursts and jumps. |
@@ -101,14 +101,14 @@ name and health show under the top row while it lives.
 Every boss walks in, stops at the same distance, which all weapons reach, and
 ignores knockback. If it still lives 45 seconds later it walks on: a mid boss that
 reaches the hero hurts 45 and is gone; the final boss reaching the hero ends the
-run, whatever the loadout. Boss shots hurt 10. The floor shows where an attack is
+run, whatever the loadout. In his frenzy the King comes sooner. Boss shots hurt 10. The floor shows where an attack is
 going before it is fired, and every one can be dodged by the slowest loadout.
 
 | Boss                   | Looks like                                   | What it does                                                                                             | What it asks of you |
 | ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------- |
 | The Bonecaller (mid)   | Branching antlers, skull mask, rust robe.    | Sways from side to side, calls three grunts every 5 s and spits down its own lane every 3.2 s.           | Follow it, and choose between it and its grunts. |
 | The Bulwark (mid)      | A great grey wall with battlements.          | Its shield stops shots and grows back 8 s after breaking. Every 3.5 s it sends a row of shots with one gap. | Find the gap. |
-| The Ossuary King (end) | Crown of skulls, violet cloak; the biggest.  | Above 60% health, three shots aimed around you. From 60%, rows with a gap, and two splitters, once. Below 30%, both in turn, faster, as it creeps forward. | Everything at once. |
+| The Ossuary King (end) | Crown of skulls, violet cloak; the biggest.  | Above 60% health, three shots aimed around you. From 60%, rows with a gap, and two splitters, once. Below 30%, both in turn, faster, as it creeps forward (see also "Vows"). | Everything at once. |
 
 Killing the Ossuary King wins the run: after a moment to watch it fall, in which
 nothing can hurt you, the panel gives your kills and time. At no health left, or
@@ -190,8 +190,8 @@ the unlock screen.
 
 | Vow             | Price | What it does |
 | --------------- | ----- | ------------ |
-| Restless dead   | 1,000 | Grunts weave, are 15% faster and have half as much health again. |
-| Crowned in rage | 1,500 | The King's frenzy starts at the first hit, and he comes on faster in it. |
+| Restless dead   | 1,000 | Grunts weave, are 15% faster and have 35% more health. |
+| Crowned in rage | 1,500 | The King's frenzy starts at the first hit, and he comes on faster in it: he reaches you, which ends the run, about 30 seconds after it. |
 
 A vow you buy is switched on at once. After that **Take** on its row switches it
 on or off. Vows need no slot, so both can be on together. As a run ends, each vow

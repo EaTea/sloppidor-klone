@@ -7,7 +7,7 @@ import { DEMON_MAX_X, clamp } from '../world';
 import { GRUNT } from './grunt';
 import {
   isTimeToAct,
-  phaseFromMidLane,
+  phaseOfCalledGrunt,
   walkToStand,
   type Demon,
   type DemonMoment,
@@ -46,18 +46,14 @@ export function summonPlaces(
 
 /**
  * The grunts of one call. Health grows by wave, so theirs is found from the
- * summoner's own: a grunt's share of what a summoner of that wave has. In a run
- * whose grunts weave they set off from the places that were marked for them.
+ * summoner's own: a grunt's share of what a summoner of that wave has.
  */
 function callGrunts(demon: Readonly<Demon>, moment: Readonly<DemonMoment>): NewDemon[] {
-  const { gruntsPerCall, gruntWeaveWidth } = moment.traits;
-
-  return summonPlaces(demon, gruntsPerCall).map((place, index) => ({
+  return summonPlaces(demon, moment.traits.gruntsPerCall).map((place, index) => ({
     kind: 'grunt',
     ...place,
     health: (demon.fullHealth * GRUNT.health) / SUMMONER_HEALTH,
-    phase:
-      gruntWeaveWidth > 0 ? phaseFromMidLane(moment, index) : demon.phase + 1 + index * 2,
+    phase: phaseOfCalledGrunt(moment, index, demon.phase + 1 + index * 2),
   }));
 }
 

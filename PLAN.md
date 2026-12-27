@@ -182,7 +182,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | First rites     | Relic   | 1,500 | Every gate arrives strengthened twice, or as far as it goes.       |
 | Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
-| Restless dead   | Vow     | 1,000 | Harder: grunts weave, 15% faster and with half as much health again. A quarter more bones. |
+| Restless dead   | Vow     | 1,000 | Harder: grunts weave, 15% faster and with 35% more health. A quarter more bones. |
 | Crowned in rage | Vow     | 1,500 | Harder: the King's frenzy starts at the first hit, and he comes on faster in it. A quarter more bones. |
 
 - A new weapon brings a loadout, and joins those that weapon gates can offer. The
@@ -257,13 +257,17 @@ vows and no relic.
 Found by the review of the groundwork, to settle with the owner before the steps
 they touch:
 - The vows as first described hardly cost the simple bot anything, so the extra bones
-  would have been free. With the harsher ones it wins 44% with none, 30% with
-  Restless dead, 37% with Crowned in rage and 27% with both (300 seeds, the Vigil).
+  would have been free. With the harsher ones the Vigil wins 44% with none,
+  38% with Restless dead, 37% with Crowned in rage and 29% with both (300 seeds).
+  With both the Alchemist wins 26% and the Lancer 21%.
   Weaving alone, and an early frenzy alone, made no clear difference.
 - Hollow bones, Faint call and First rites made little difference as first
   described, so each now does more. Over 300 seeds with the Vigil the simple bot
   wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
   Cracked shields, and 61% with the best pairs.
+- To settle with the owner, from the review of the vows: most bones come before the
+  King, so even runs lost to a vow pay more than runs without, and Crowned in rage
+  pays a quarter more in runs that never reach him. It could pay on a win only.
 - To settle with the owner, from the review of the relics: Cracked shields helps
   most yet is among the cheapest, and First rites takes away penalty gates and the
   shooting that shots and pierce gates ask for.

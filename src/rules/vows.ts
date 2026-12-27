@@ -35,12 +35,13 @@ export const VOWS: Record<VowKind, Vow> = {
     name: 'Restless dead',
     effect: 'Grunts weave, faster and hardier',
     apply: (setup) =>
-      withTraits(setup, { gruntWeaveWidth: 0.3, gruntSpeedFactor: 1.15, gruntHealthFactor: 1.5 }),
+      withTraits(setup, { gruntWeaveWidth: 0.3, gruntSpeedFactor: 1.15, gruntHealthFactor: 1.35 }),
   },
   crownedInRage: {
     name: 'Crowned in rage',
-    effect: 'The King rages from the first hit',
-    // A frenzy from a share of 1 starts as soon as any health is gone.
+    effect: 'The King rages at once and closes in fast',
+    // A frenzy from a share of 1 starts as soon as any health is gone. From where
+    // he stands, at 15, he then reaches the hero in 30 s, which ends the run.
     apply: (setup) => withTraits(setup, { kingFrenzyFromShare: 1, kingCreepSpeed: 0.5 }),
   },
 };

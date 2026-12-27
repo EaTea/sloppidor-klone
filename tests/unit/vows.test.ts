@@ -80,7 +80,7 @@ describe('setting up a run with vows', () => {
     expect(traitsOf('restlessDead')).toMatchObject({
       gruntWeaveWidth: 0.3,
       gruntSpeedFactor: 1.15,
-      gruntHealthFactor: 1.5,
+      gruntHealthFactor: 1.35,
     });
     expect(traitsOf('crownedInRage')).toMatchObject({
       kingFrenzyFromShare: 1,
@@ -181,7 +181,7 @@ describe('restless dead', () => {
     step(state);
 
     expect(before - grunt.distance).toBeCloseTo(DEMONS.grunt.speed * 1.15 * TICK_SECONDS, 8);
-    expect(grunt.fullHealth).toBeCloseTo(150);
+    expect(grunt.fullHealth).toBeCloseTo(135);
     expect(grunt.health).toBe(grunt.fullHealth);
   });
 
@@ -196,20 +196,26 @@ describe('restless dead', () => {
     const [plain] = calledGrunts();
     const [restless] = calledGrunts('restlessDead');
 
-    expect(restless!.fullHealth).toBeCloseTo(plain!.fullHealth * 1.5);
+    expect(restless!.fullHealth).toBeCloseTo(plain!.fullHealth * 1.35);
   });
 
-  it('has called grunts set off from where they were marked, not beside it', () => {
+  it.each([
+    ['summoner', { secondsToNext: 0 }, 2],
+    ['bonecaller', { boss: { attacks: 0, stoodSeconds: 0, secondsToCall: 0 } }, 3],
+  ] as const)('has grunts called by a %s set off from their places', (caller, changes, count) => {
     const state = emptyRun('restlessDead');
     state.elapsedSeconds = 41.3;
-    addDemon(state, 'summoner', 17, { secondsToNext: 0 });
+    addDemon(state, caller, 15, changes);
     step(state);
     const grunts = state.demons.filter((demon) => demon.kind === 'grunt');
     step(state);
 
-    expect(grunts).toHaveLength(2);
-    for (const grunt of grunts) {
-      expect(Math.abs(grunt.x - grunt.laneX)).toBeLessThan(0.05);
+    expect(grunts).toHaveLength(count);
+    for (const [index, grunt] of grunts.entries()) {
+      const moved = grunt.x - grunt.laneX;
+      expect(Math.abs(moved)).toBeLessThan(0.05);
+      // Neighbours go opposite ways, so that they do not march in step.
+      expect(Math.sign(moved)).toBe(index % 2 === 0 ? 1 : -1);
     }
   });
 

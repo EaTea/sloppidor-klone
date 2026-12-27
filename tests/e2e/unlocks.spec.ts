@@ -332,18 +332,19 @@ test('a run under a vow saves a quarter more bones, and says so', async ({ page 
   expect(JSON.parse(stored!).bones).toBe(total);
 });
 
-test('the unlock screen shows relics picked up in another tab', async ({ page, isMobile }) => {
-  const progress = { version: 1, bones: 0, hasBeatenKing: true, unlocked: ['hollowBones'] };
+test('the unlock screen shows relics and vows taken in another tab', async ({ page, isMobile }) => {
+  const unlocked = ['hollowBones', 'restlessDead'];
+  const progress = { version: 1, bones: 0, hasBeatenKing: true, unlocked };
   await visitWith(page, JSON.stringify(progress));
   await page.evaluate(() => {
     window.localStorage.setItem('ossuary-run:relics', '{"version":1,"relics":["hollowBones"]}');
+    window.localStorage.setItem('ossuary-run:vows', '{"version":1,"vows":["restlessDead"]}');
   });
   await press(page, buttons(page).unlocks, isMobile);
 
-  await expect(page.getByRole('button', { name: 'Carry Hollow bones' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  for (const name of ['Carry Hollow bones', 'Take Restless dead']) {
+    await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  }
 });
 
 /** Everything bought, the pair with the longest names carried and both vows on. */
