@@ -1,17 +1,20 @@
 /**
  * What bones can buy. Pure data and questions about it: progress.ts does the
  * buying, progressStorage.ts remembers what was bought, src/main.ts asks which
- * loadouts are open, and carriedRelics.ts which relics may be carried.
+ * loadouts are open, carriedRelics.ts which relics may be carried
+ * and swornVows.ts which vows may be taken.
  *
  *   UNLOCKS --bought (Progress.unlocked)--> openLoadouts --> loadout picker
  *                                     |
- *                                     `--> ownedRelics, relicSlots --> carried relics
+ *                                     +--> ownedRelics, relicSlots --> carried relics
+ *                                     `--> ownedVows --> vows taken
  */
 import { FREE_LOADOUTS, LOADOUTS, type LoadoutKind } from '../rules/loadouts';
 import { RELICS, type RelicKind } from '../rules/relics';
+import { VOWS, type VowKind } from '../rules/vows';
 
-/** The name a purchase is remembered by. A relic goes by its own name. */
-export type UnlockKind = 'lancer' | 'stormcaller' | RelicKind | 'secondRelic';
+/** The name a purchase is remembered by. Relics and vows go by their own names. */
+export type UnlockKind = 'lancer' | 'stormcaller' | RelicKind | 'secondRelic' | VowKind;
 
 /** What every thing for sale has. */
 interface UnlockBase {
@@ -36,6 +39,11 @@ export type Unlock = UnlockBase &
       }
     /** A second slot, so that two relics can be carried. */
     | { sort: 'Slot' }
+    | {
+        sort: 'Vow';
+        /** The vow that may be taken once it is bought. */
+        vow: VowKind;
+      }
   );
 
 /** The entry for a loadout, named as the loadout is. */
@@ -48,6 +56,11 @@ function relicUnlock(relic: RelicKind, price: number): Unlock {
   return { name: RELICS[relic].name, sort: 'Relic', price, relic };
 }
 
+/** The entry for a vow, named as the vow is. */
+function vowUnlock(vow: VowKind, price: number): Unlock {
+  return { name: VOWS[vow].name, sort: 'Vow', price, vow };
+}
+
 /** Everything for sale, in the order it is shown. */
 export const UNLOCKS: Record<UnlockKind, Unlock> = {
   lancer: loadoutUnlock('lancer', 800),
@@ -58,6 +71,8 @@ export const UNLOCKS: Record<UnlockKind, Unlock> = {
   firstRites: relicUnlock('firstRites', 1500),
   secondBreath: relicUnlock('secondBreath', 2500),
   secondRelic: { name: 'Second relic', sort: 'Slot', price: 3000 },
+  restlessDead: vowUnlock('restlessDead', 1000),
+  crownedInRage: vowUnlock('crownedInRage', 1500),
 };
 
 /** True if a name, from outside the program, is of something this game sells. */
@@ -91,5 +106,13 @@ export function ownedRelics(unlocked: readonly UnlockKind[]): RelicKind[] {
   return (Object.keys(UNLOCKS) as UnlockKind[]).flatMap((kind) => {
     const unlock = UNLOCKS[kind];
     return unlock.sort === 'Relic' && unlocked.includes(kind) ? [unlock.relic] : [];
+  });
+}
+
+/** The vows that have been bought, in the order they are sold. */
+export function ownedVows(unlocked: readonly UnlockKind[]): VowKind[] {
+  return (Object.keys(UNLOCKS) as UnlockKind[]).flatMap((kind) => {
+    const unlock = UNLOCKS[kind];
+    return unlock.sort === 'Vow' && unlocked.includes(kind) ? [unlock.vow] : [];
   });
 }

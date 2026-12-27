@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { buyNewsOf, carryLineOf, carryNewsOf, toUnlockRows } from '../../src/app/unlockPanel';
+import { NO_CHOICES } from '../../src/app/runChoices';
+import {
+  buyNewsOf,
+  carryLineOf,
+  carryNewsOf,
+  toUnlockRows,
+  vowNewsOf,
+} from '../../src/app/unlockPanel';
 import type { UnlockKind } from '../../src/app/unlocks';
 
 /** The offers of the rows for these savings. */
 function offers(bones: number, unlocked: UnlockKind[] = []) {
-  return toUnlockRows({ bones, hasBeatenKing: true, unlocked }, []).map((row) => row.offer);
+  return toUnlockRows({ bones, hasBeatenKing: true, unlocked }, NO_CHOICES).map((row) => row.offer);
 }
 
 describe('toUnlockRows', () => {
   it('has a row for everything sold, in order', () => {
-    const rows = toUnlockRows({ bones: 0, hasBeatenKing: true, unlocked: [] }, []);
+    const rows = toUnlockRows({ bones: 0, hasBeatenKing: true, unlocked: [] }, NO_CHOICES);
 
     expect(rows.map((row) => [row.sort, row.name])).toEqual([
       ['Loadout', 'Lancer'],
@@ -20,12 +27,14 @@ describe('toUnlockRows', () => {
       ['Relic', 'First rites'],
       ['Relic', 'Second breath'],
       ['Slot', 'Second relic'],
+      ['Vow', 'Restless dead'],
+      ['Vow', 'Crowned in rage'],
     ]);
   });
 
   it('gives a relic its effect, and says whether it is carried', () => {
     const progress = { bones: 0, hasBeatenKing: true, unlocked: ['hollowBones'] as const };
-    const rows = toUnlockRows(progress, ['hollowBones']);
+    const rows = toUnlockRows(progress, { relics: ['hollowBones'], vows: [] });
 
     expect(rows.find((row) => row.kind === 'hollowBones')).toMatchObject({
       effect: 'Splitters are frail and leave one splitling',
@@ -33,6 +42,22 @@ describe('toUnlockRows', () => {
       offer: { isOwned: true },
     });
     expect(rows.find((row) => row.kind === 'faintCall')).toMatchObject({ isCarried: false });
+  });
+
+  it('gives a vow its effect, and says whether it is taken', () => {
+    const progress = { bones: 0, hasBeatenKing: true, unlocked: ['restlessDead'] as const };
+    const rows = toUnlockRows(progress, { relics: [], vows: ['restlessDead'] });
+
+    expect(rows.find((row) => row.kind === 'restlessDead')).toMatchObject({
+      sort: 'Vow',
+      effect: 'Grunts weave, faster and hardier',
+      isTaken: true,
+      offer: { isOwned: true },
+    });
+    expect(rows.find((row) => row.kind === 'crownedInRage')).toMatchObject({
+      isTaken: false,
+      offer: { isOwned: false, label: 'Buy for 1,500 bones' },
+    });
   });
 
   it('offers what can be afforded, naming it', () => {
@@ -95,6 +120,22 @@ describe('carryNewsOf', () => {
       'Hollow bones carried. Faint call put down.',
     );
     expect(carryNewsOf('hollowBones', ['hollowBones'], [])).toBe('Hollow bones put down.');
+  });
+});
+
+describe('the news of vows', () => {
+  it('says a vow was bought and taken, or that the bones had gone', () => {
+    const progress = { bones: 200, hasBeatenKing: true, unlocked: ['restlessDead'] as const };
+
+    expect(buyNewsOf('restlessDead', progress)).toBe('Restless dead bought and taken.');
+    expect(buyNewsOf('crownedInRage', progress)).toBe(
+      'Crowned in rage not bought: only 200 bones left.',
+    );
+  });
+
+  it('says that a vow was taken or put down', () => {
+    expect(vowNewsOf('restlessDead', true)).toBe('Restless dead taken.');
+    expect(vowNewsOf('restlessDead', false)).toBe('Restless dead put down.');
   });
 });
 

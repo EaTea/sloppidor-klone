@@ -6,7 +6,13 @@
 import { DEMON_MAX_X, TIME_TOLERANCE_SECONDS, clamp } from '../world';
 import { attack, bossStateOf, isFighting, walkAsBoss, type AttackPattern } from './bossShared';
 import { GRUNT } from './grunt';
-import type { Demon, DemonMoment, DemonType, NewDemon } from './shared';
+import {
+  phaseOfCalledGrunt,
+  type Demon,
+  type DemonMoment,
+  type DemonType,
+  type NewDemon,
+} from './shared';
 
 export const BONECALLER_HEALTH = 1000;
 /** How far either side of the middle it sways, and how long a sway takes. */
@@ -33,13 +39,13 @@ function sway(this: Readonly<DemonType>, demon: Demon, moment: Readonly<DemonMom
 }
 
 /** Three grunts in a row just ahead of it, each a grunt of the same wave. */
-function callGrunts(demon: Readonly<Demon>): NewDemon[] {
+function callGrunts(demon: Readonly<Demon>, moment: Readonly<DemonMoment>): NewDemon[] {
   return [-CALL_SPACING, 0, CALL_SPACING].map((aside, index) => ({
     kind: 'grunt',
     x: clamp(demon.x + aside, -DEMON_MAX_X, DEMON_MAX_X),
     distance: demon.distance - 1,
     health: (demon.fullHealth * GRUNT.health) / BONECALLER_HEALTH,
-    phase: demon.phase + index * 2,
+    phase: phaseOfCalledGrunt(moment, index, demon.phase + index * 2),
   }));
 }
 
@@ -61,7 +67,7 @@ function act(demon: Demon, moment: Readonly<DemonMoment>) {
   if (boss.markedLanes) {
     boss.markedLanes = [demon.x];
   }
-  return { shots, demons: isCalling ? callGrunts(demon) : [] };
+  return { shots, demons: isCalling ? callGrunts(demon, moment) : [] };
 }
 
 export const BONECALLER: DemonType = {

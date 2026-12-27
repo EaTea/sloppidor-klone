@@ -228,13 +228,13 @@ function store(storage: StorageSource, before: Held, after: Progress): Held {
 export function loadProgress(storage: StorageSource): ProgressRecord {
   const nothing: Held = { progress: NO_PROGRESS, unsavedBones: 0, unsavedUnlocks: [] };
 
-  return { ...currentProgress(storage, nothing), gathered: 0, opensUnlocks: false };
+  return { ...currentProgress(storage, nothing), gathered: 0, extraForVows: 0, opensUnlocks: false };
 }
 
 /**
  * Reads storage again, so that what other tabs saved or spent is shown. For the
- * unlock screen as it opens. What the last run did (`gathered`, `opensUnlocks`)
- * is kept.
+ * unlock screen as it opens. What the last run did (`gathered`, `extraForVows`,
+ * `opensUnlocks`) is kept.
  */
 export function refreshProgress(storage: StorageSource, known: ProgressRecord): ProgressRecord {
   return { ...known, ...currentProgress(storage, known) };
@@ -274,11 +274,12 @@ export function recordRunBones(
   // before has that already in `known`, from loadProgress.
   const hadBeatenKing = known.progress.hasBeatenKing || readProgress(storage)?.hasBeatenKing;
   const before = currentProgress(storage, known);
-  const { progress, gathered } = addFinishedRun(before.progress, run);
+  const { progress, gathered, extraForVows } = addFinishedRun(before.progress, run);
 
   return {
     ...store(storage, before, progress),
     gathered,
+    extraForVows,
     opensUnlocks: !hadBeatenKing && run.outcome === 'won',
   };
 }

@@ -241,26 +241,122 @@ test('a double tap on Buy does not put the relic straight down', async ({ page, 
   await expect(carry).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the unlock screen shows relics picked up in another tab', async ({ page, isMobile }) => {
-  const progress = { version: 1, bones: 0, hasBeatenKing: true, unlocked: ['hollowBones'] };
-  await visitWith(page, JSON.stringify(progress));
-  await page.evaluate(() => {
-    window.localStorage.setItem('ossuary-run:relics', '{"version":1,"relics":["hollowBones"]}');
-  });
-  await press(page, buttons(page).unlocks, isMobile);
+test('a vow is bought, on at once, put down, taken again, kept and sworn to the run', async ({
+  page,
+  isMobile,
+}) => {
+  const { unlocks, back } = buttons(page);
+  const take = page.getByRole('button', { name: 'Take Restless dead' });
+  const news = page.locator('#unlock-news');
+  const changes = () => expect(page.locator('canvas'));
+  const restless = 'gruntHealthFactor gruntSpeedFactor gruntWeaveWidth';
+  await visitWith(page, beaten(5_000));
+  await press(page, unlocks, isMobile);
+  await expect(page.locator('#unlock-list')).toContainText(
+    'Each makes runs harder and pays a quarter more bones.',
+  );
 
-  await expect(page.getByRole('button', { name: 'Carry Hollow bones' })).toHaveAttribute(
+  const buy = page.getByRole('button', { name: 'Buy Restless dead for 1,000 bones' });
+  await press(page, buy, isMobile);
+  await expect(take).toHaveAttribute('aria-pressed', 'true');
+  await expect(take).toHaveText('✓ Taken');
+  await expect(news).toHaveText('Restless dead bought and taken.');
+  // The run waiting behind the title has taken it up already.
+  await changes().toHaveAttribute('data-setup-changes', restless);
+
+  await press(page, take, isMobile);
+  await expect(take).toHaveAttribute('aria-pressed', 'false');
+  await expect(take).toHaveText('Take');
+  await expect(take).toBeFocused();
+  await expect(news).toHaveText('Restless dead put down.');
+  await changes().toHaveAttribute('data-setup-changes', '');
+
+  await press(page, take, isMobile);
+  await expect(news).toHaveText('Restless dead taken.');
+  await press(page, back, isMobile);
+  await expect(page.getByRole('dialog')).toContainText('4,000 bones. Vow: Restless dead.');
+
+  await page.reload();
+  await expect(page.getByRole('dialog')).toContainText('Vow: Restless dead.');
+  await settle(page);
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toContainText('Vow: Restless dead.');
+  await changes().toHaveAttribute('data-setup-changes', restless);
+
+  await page.goto('./?seed=1');
+  await expect(page.getByRole('button', { name: 'Start run' })).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText('Vow');
+  await changes().toHaveAttribute('data-setup-changes', '');
+});
+
+test('a double tap on Buy does not put the vow straight down', async ({ page, isMobile }) => {
+  await visitWith(page, beaten(2_000));
+  await press(page, buttons(page).unlocks, isMobile);
+  await settle(page);
+  const buy = page.getByRole('button', { name: 'Buy Restless dead for 1,000 bones' });
+  await buy.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await buy.boundingBox())!;
+  const middle = [x + width / 2, y + height / 2] as const;
+
+  for (let tap = 0; tap < 2; tap += 1) {
+    await (isMobile ? page.touchscreen.tap(...middle) : page.mouse.click(...middle));
+  }
+
+  await expect(page.getByRole('button', { name: 'Take Restless dead' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
 });
 
-/** Everything bought, the pair with the longest names carried. */
+test('a run under a vow saves a quarter more bones, and says so', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    window.localStorage.setItem('ossuary-run:vows', '{"version":1,"vows":["restlessDead"]}');
+  });
+  const progress = { version: 1, bones: 100, hasBeatenKing: true, unlocked: ['restlessDead'] };
+  await visitWith(page, JSON.stringify(progress));
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await playToGameOver(page);
+
+  // The count in the run is of the bones gathered, with nothing added.
+  const gathered = Number((await page.locator('#bones').textContent())!.replace(/,/g, ''));
+  const extra = Math.floor(gathered * 0.25);
+  const total = 100 + gathered + extra;
+  expect(extra).toBeGreaterThan(0);
+  await expect(page.locator('#panel-bones')).toContainText(
+    `${gathered.toLocaleString('en-US')} bones gathered, ${extra.toLocaleString('en-US')} ` +
+      `more for vows, ${total.toLocaleString('en-US')} saved. Vow: Restless dead.`,
+  );
+  const stored = await page.evaluate((key) => window.localStorage.getItem(key), KEY);
+  expect(JSON.parse(stored!).bones).toBe(total);
+});
+
+test('the unlock screen shows relics and vows taken in another tab', async ({ page, isMobile }) => {
+  const unlocked = ['hollowBones', 'restlessDead'];
+  const progress = { version: 1, bones: 0, hasBeatenKing: true, unlocked };
+  await visitWith(page, JSON.stringify(progress));
+  await page.evaluate(() => {
+    window.localStorage.setItem('ossuary-run:relics', '{"version":1,"relics":["hollowBones"]}');
+    window.localStorage.setItem('ossuary-run:vows', '{"version":1,"vows":["restlessDead"]}');
+  });
+  await press(page, buttons(page).unlocks, isMobile);
+
+  for (const name of ['Carry Hollow bones', 'Take Restless dead']) {
+    await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+/** Everything bought, the pair with the longest names carried and both vows on. */
 async function visitWithEverything(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'ossuary-run:relics',
       '{"version":1,"relics":["crackedShields","secondBreath"]}',
+    );
+    window.localStorage.setItem(
+      'ossuary-run:vows',
+      '{"version":1,"vows":["restlessDead","crownedInRage"]}',
     );
     window.localStorage.setItem(
       'ossuary-run:best-scores',
@@ -276,6 +372,8 @@ async function visitWithEverything(page: Page): Promise<void> {
     'firstRites',
     'secondBreath',
     'secondRelic',
+    'restlessDead',
+    'crownedInRage',
   ];
   await visitWith(
     page,
@@ -359,11 +457,12 @@ for (const [width, height] of PHONE_SIZES) {
     await page.setViewportSize({ width, height });
     await visitWithEverything(page);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.getByRole('dialog')).toContainText('Carrying Cracked shields');
+    await expect(page.getByRole('dialog')).toContainText('Under both vows.');
     await expectToFit(page, width, height);
 
     await buttons(page).unlocks.click();
     await expect(page.locator('#unlock-list')).toContainText('✓ Carried');
+    await expect(page.locator('#unlock-list')).toContainText('✓ Taken');
     await expectListToScrollWell(page);
 
     // With nothing owned there are prices and what is missing to fit as well.
@@ -383,7 +482,7 @@ for (const [width, height] of [
   [320, 568],
   [568, 320],
 ] as const) {
-  test(`the game over panel fits ${width}x${height} with relics`, async ({ page, isMobile }) => {
+  test(`the game over panel fits ${width}x${height} with relics and vows`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone sizes');
     await page.setViewportSize({ width, height });
     await page.clock.install();
@@ -392,7 +491,8 @@ for (const [width, height] of [
     await page.getByRole('button', { name: 'Start run' }).click();
     await playToGameOver(page);
 
-    await expect(page.getByRole('dialog')).toContainText('Carrying Cracked shields');
+    await expect(page.getByRole('dialog')).toContainText('more for vows');
+    await expect(page.getByRole('dialog')).toContainText('Under both vows.');
     await expectToFit(page, width, height);
   });
 }

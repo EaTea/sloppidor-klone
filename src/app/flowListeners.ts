@@ -39,9 +39,10 @@ const SWAP_SETTLE_MS = 400;
  * The same goes for the second of a double tap, so for a moment after a swap
  * presses by finger or mouse (not by keyboard) are swallowed on the whole panel.
  *
- * And after a buy button, whose place a relic's carry button takes: the second tap
- * would put down what the first had just paid for. Carry buttons themselves start
- * no such pause, so that several can be pressed quickly.
+ * And after a buy button, whose place a relic's carry button or a vow's take
+ * button takes: the second tap would put down what the first had just paid for.
+ * Those buttons themselves start no such pause, so that several can be pressed
+ * quickly.
  */
 function listenForUnlockSwaps(
   elements: PanelElements,
@@ -84,7 +85,7 @@ function listenForUnlockSwaps(
   elements.unlockList.addEventListener('click', (event) => {
     const pressed = event.target instanceof Element ? event.target.closest('button') : null;
 
-    // Only a carry button says whether it is pressed in.
+    // Only carry and take buttons say whether they are pressed in.
     if (pressed && !pressed.hasAttribute('aria-pressed')) {
       swappedAtMs = performance.now();
     }

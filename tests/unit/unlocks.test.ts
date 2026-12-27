@@ -3,14 +3,16 @@ import {
   isUnlockKind,
   openLoadouts,
   ownedRelics,
+  ownedVows,
   relicSlots,
   UNLOCKS,
 } from '../../src/app/unlocks';
 import { FREE_LOADOUTS, LOADOUTS } from '../../src/rules/loadouts';
 import { RELICS } from '../../src/rules/relics';
+import { VOWS } from '../../src/rules/vows';
 
 describe('what bones can buy', () => {
-  it('is loadouts, relics and a slot, in this order and at these prices', () => {
+  it('is loadouts, relics, a slot and vows, in this order and at these prices', () => {
     expect(Object.entries(UNLOCKS).map(([kind, { sort, price }]) => [kind, sort, price])).toEqual([
       ['lancer', 'Loadout', 800],
       ['stormcaller', 'Loadout', 800],
@@ -20,6 +22,8 @@ describe('what bones can buy', () => {
       ['firstRites', 'Relic', 1500],
       ['secondBreath', 'Relic', 2500],
       ['secondRelic', 'Slot', 3000],
+      ['restlessDead', 'Vow', 1000],
+      ['crownedInRage', 'Vow', 1500],
     ]);
   });
 
@@ -30,6 +34,9 @@ describe('what bones can buy', () => {
       } else if (unlock.sort === 'Relic') {
         expect(unlock.relic).toBe(kind);
         expect(unlock.name).toBe(RELICS[unlock.relic].name);
+      } else if (unlock.sort === 'Vow') {
+        expect(unlock.vow).toBe(kind);
+        expect(unlock.name).toBe(VOWS[unlock.vow].name);
       } else {
         expect(unlock.name).toBe('Second relic');
       }
@@ -73,5 +80,20 @@ describe('the relics bought', () => {
     expect(relicSlots([])).toBe(1);
     expect(relicSlots(['hollowBones'])).toBe(1);
     expect(relicSlots(['secondRelic'])).toBe(2);
+  });
+});
+
+describe('the vows bought', () => {
+  it('are none at first, and then those bought, in the order they are sold', () => {
+    expect(ownedVows([])).toEqual([]);
+    expect(ownedVows(['crownedInRage', 'hollowBones', 'restlessDead'])).toEqual([
+      'restlessDead',
+      'crownedInRage',
+    ]);
+  });
+
+  it('take no relic slot and open no loadout', () => {
+    expect(relicSlots(['restlessDead', 'crownedInRage'])).toBe(1);
+    expect(openLoadouts(['restlessDead'])).toEqual(FREE_LOADOUTS);
   });
 });

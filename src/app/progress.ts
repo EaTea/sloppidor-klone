@@ -5,6 +5,7 @@
  * decides which runs give bones.
  */
 import type { Outcome } from '../rules/game';
+import { bonesWithVows } from '../rules/vows';
 import { UNLOCKS, type UnlockKind } from './unlocks';
 
 /** What has been kept so far. */
@@ -17,8 +18,11 @@ export interface Progress {
 
 /** What a run that has ended brings. */
 export interface FinishedRunBones {
+  /** Bones gathered in it, before anything is added for vows. */
   bones: number;
   outcome: Outcome;
+  /** How many vows it was under; none if left out. */
+  vowCount?: number;
 }
 
 /** The progress as it now stands, and what the last run did for it. */
@@ -26,6 +30,8 @@ export interface ProgressUpdate {
   progress: Progress;
   /** Bones the run gathered, of which a cap may have let fewer be saved. */
   gathered: number;
+  /** Bones the run's vows added to those gathered; 0 without a vow. */
+  extraForVows: number;
   /** True only if that run was the first win over the King, which opens the unlocks. */
   opensUnlocks: boolean;
 }
@@ -43,19 +49,22 @@ export const MOST_BONES_BEFORE_FIRST_WIN = 3000;
 export const MOST_BONES = 1_000_000;
 
 /**
- * Saves a finished run's bones. The run that first beats the King is not capped,
- * nor is any after it. Savings already above the cap are never taken away.
+ * Saves a finished run's bones, with more for its vows. The run that first beats
+ * the King is not capped, nor is any after it. Savings already above the cap are
+ * never taken away.
  */
 export function addFinishedRun(previous: Progress, run: FinishedRunBones): ProgressUpdate {
   const hasBeatenKing = previous.hasBeatenKing || run.outcome === 'won';
   const cap = hasBeatenKing
     ? MOST_BONES
     : Math.max(previous.bones, MOST_BONES_BEFORE_FIRST_WIN);
-  const bones = Math.min(previous.bones + run.bones, cap);
+  const worth = bonesWithVows(run.bones, run.vowCount ?? 0);
+  const bones = Math.min(previous.bones + worth, cap);
 
   return {
     progress: { bones, hasBeatenKing, unlocked: previous.unlocked },
     gathered: run.bones,
+    extraForVows: worth - run.bones,
     opensUnlocks: !previous.hasBeatenKing && run.outcome === 'won',
   };
 }

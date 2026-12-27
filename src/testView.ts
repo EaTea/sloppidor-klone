@@ -14,7 +14,8 @@ export interface TestViewAttributes {
   shotsFired: string;
   /**
    * `data-setup-changes`: the names of the numbers that the run was given other
-   * than the standard ones, which is how its relics show; empty with none.
+   * than the standard ones, which is how its relics and vows show; empty with
+   * none.
    */
   setupChanges: string;
 }

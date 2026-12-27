@@ -259,11 +259,14 @@ function startDueGates(state: GameState): void {
  */
 function addDemon(state: GameState, newDemon: Readonly<NewDemon>): void {
   const { kind, distance, phase } = newDemon;
-  // Here, so that it holds however the splitter arrives; its splitlings take
-  // their share of the result.
-  const { splitterHealthFactor, summonerHealthFactor } = state.setup.demonTraits;
+  // Here, so that each holds however the demon arrives. Splitlings, and grunts
+  // that a summoner calls, take their share of the result.
+  const { gruntHealthFactor, splitterHealthFactor, summonerHealthFactor } =
+    state.setup.demonTraits;
   let { health } = newDemon;
-  if (kind === 'splitter') {
+  if (kind === 'grunt') {
+    health *= gruntHealthFactor;
+  } else if (kind === 'splitter') {
     health *= splitterHealthFactor;
   } else if (kind === 'summoner') {
     health *= summonerHealthFactor;
