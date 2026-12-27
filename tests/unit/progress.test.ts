@@ -18,6 +18,7 @@ describe('saving the bones of a finished run', () => {
     expect(addFinishedRun(NO_PROGRESS, { bones: 512, outcome: 'fell' })).toEqual({
       progress: saved(512),
       gathered: 512,
+      extraForVows: 0,
       opensUnlocks: false,
     });
     expect(addFinishedRun(saved(512, true), { bones: 8, outcome: 'won' }).progress).toEqual(
@@ -30,6 +31,7 @@ describe('saving the bones of a finished run', () => {
     expect(addFinishedRun(saved(2900), { bones: 512, outcome: 'fell' })).toEqual({
       progress: saved(3000),
       gathered: 512,
+      extraForVows: 0,
       opensUnlocks: false,
     });
     expect(addFinishedRun(saved(3000), { bones: 5, outcome: 'fell' }).progress.bones).toBe(3000);
@@ -46,6 +48,7 @@ describe('saving the bones of a finished run', () => {
     expect(addFinishedRun(saved(4000), { bones: 100, outcome: 'fell' })).toEqual({
       progress: saved(4000),
       gathered: 100,
+      extraForVows: 0,
       opensUnlocks: false,
     });
   });
@@ -89,5 +92,31 @@ describe('buying with bones', () => {
     ['the bones are too few', saved(799, true)],
   ])('is refused when %s', (_reason, progress) => {
     expect(buyUnlock(progress, 'lancer')).toBeNull();
+  });
+});
+
+describe('a run under vows', () => {
+  const beatenBefore = { bones: 100, hasBeatenKing: true, unlocked: [] };
+
+  it('saves a quarter more for each, rounded down, and says how much that was', () => {
+    const update = addFinishedRun(beatenBefore, { bones: 1901, outcome: 'fell', vowCount: 1 });
+
+    expect(update).toMatchObject({ gathered: 1901, extraForVows: 475 });
+    expect(update.progress.bones).toBe(2476);
+    expect(
+      addFinishedRun(beatenBefore, { bones: 1000, outcome: 'fell', vowCount: 2 }).progress.bones,
+    ).toBe(1600);
+  });
+
+  it('adds nothing without a vow', () => {
+    expect(addFinishedRun(beatenBefore, { bones: 50, outcome: 'fell' }).extraForVows).toBe(0);
+  });
+
+  it('is still held to the cap before the first win', () => {
+    const unbeaten = { bones: 2000, hasBeatenKing: false, unlocked: [] };
+    const update = addFinishedRun(unbeaten, { bones: 900, outcome: 'fell', vowCount: 2 });
+
+    expect(update.progress.bones).toBe(MOST_BONES_BEFORE_FIRST_WIN);
+    expect(update.extraForVows).toBe(450);
   });
 });

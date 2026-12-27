@@ -144,10 +144,11 @@ saved. A run you leave unfinished gives none.
 
 Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
 main button on the title and game over panels. It lists what is for sale: the
-Lancer and Stormcaller loadouts at 800 bones each, and relics and a second slot
-for them (see "Relics"), with how many more bones you need for those you cannot
-afford. The list scrolls where the screen is short. **Back** returns to where you
-were. A loadout you buy is picked for your next run at once.
+Lancer and Stormcaller loadouts at 800 bones each, relics and a second slot for
+them (see "Relics") and vows (see "Vows"), with how many more bones you need for
+those you cannot afford. The list scrolls where the screen is short. **Back**
+returns to where you were. A loadout you buy is picked for your next run at
+once.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such
@@ -181,6 +182,26 @@ panel what this one does. Runs with `?weapon=`, `?boss=` or a `?seed=` carry
 none, so that a seed plays the same for everyone.
 
 The choice is kept in local storage under the key `ossuary-run:relics`.
+
+## Vows
+
+Vows make a run harder, and each pays a quarter more bones. They are bought on
+the unlock screen.
+
+| Vow             | Price | What it does |
+| --------------- | ----- | ------------ |
+| Restless dead   | 1,000 | Grunts weave, are 15% faster and have half as much health again. |
+| Crowned in rage | 1,500 | The King's frenzy starts at the first hit, and he comes on faster in it. |
+
+A vow you buy is switched on at once. After that **Take** on its row switches it
+on or off. Vows need no slot, so both can be on together. As a run ends, each vow
+it set out under adds a quarter of the bones gathered (rounded down once, over the
+total), and the game over panel says how many that was. The count during the run
+is of the bones gathered alone. The title and game over panels name the vows of
+the next run, and the paused panel those of this one. Runs with `?weapon=`,
+`?boss=` or a `?seed=` are under none.
+
+The choice is kept in local storage under the key `ossuary-run:vows`.
 
 ## Controls
 
@@ -358,6 +379,7 @@ src/rules/demons/   one file for each demon and boss; src/rules/demons.ts lists 
 src/rules/bosses.ts  when each boss comes
 src/rules/runSetup.ts  what a run is given besides its loadout
 src/rules/relics.ts  the relics, each a change to that
+src/rules/vows.ts  the vows, each a change to that too, and the extra bones they pay
 src/input/        keyboard, mouse and touch
 src/sound/        sound effects and music, synthesised with Web Audio
 src/app/sound*    the mute button, M key and how the choice is remembered
@@ -369,6 +391,10 @@ src/hud.ts        health, counters and weapon stats, as HTML over the canvas
 src/app/loadout*  the loadout choice and how it is remembered
 src/app/bestScores*  the best scores and how they are remembered
 src/app/carriedRelics*  which relics are carried and how that is remembered
+src/app/swornVows.ts  which vows may be on
+src/app/vowsStorage.ts  how the vows taken are remembered
+src/app/listStorage.ts  what those two remembered lists share
+src/app/runChoices.ts  the relics and vows a run takes, together
 src/app/progress*  the bones saved, whether the King is beaten, and how both are remembered
 src/seed.ts       reads the seed from the page address
 src/weaponChoice.ts  reads the weapon from the page address

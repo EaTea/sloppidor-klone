@@ -208,6 +208,8 @@ body:is([data-screen='titleUnlocks'], [data-screen='overUnlocks']) .panel-button
 }
 
 #panel #unlock-list .unlock-note {
+  /* Even lines where it wraps, rather than a word or two left over. */
+  text-wrap: balance;
   margin: -0.15rem auto 0.4rem;
   font-size: 1rem;
   text-align: center;
@@ -271,7 +273,7 @@ body:is([data-screen='titleUnlocks'], [data-screen='overUnlocks']) .panel-button
   font-weight: bold;
 }
 
-/* A relic or the slot: the words, and beside them the button. */
+/* A relic, the slot or a vow: the words, and beside them the button. */
 .unlock-compact {
   grid-template-columns: 1fr 7rem;
   align-content: center;
@@ -293,8 +295,8 @@ body:is([data-screen='titleUnlocks'], [data-screen='overUnlocks']) .panel-button
   color: #d9c3a2;
 }
 
-/* What is carried stands out as the chosen loadout does. */
-.unlock.is-carried {
+/* What is carried or taken stands out as the chosen loadout does. */
+.unlock.is-on {
   border-color: #ffb52e;
   background: linear-gradient(#6a2c12, #4a190c);
   box-shadow:

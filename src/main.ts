@@ -17,12 +17,12 @@
  * faster than the rules.
  *
  * The unlock screen (app/unlockPanel.ts) buys with the saved bones, and what is
- * bought joins the loadout choice. It also chooses the relics carried, which are
- * remembered and go into each ordinary run.
+ * bought joins the loadout choice. It also chooses the relics carried and the
+ * vows taken, which are remembered and go into each ordinary run.
  *
  * The rules only run while the flow says `playing`. When a run ends, it is also
- * counted towards the best scores and its bones are saved; the panel then shows
- * both.
+ * counted towards the best scores and its bones are saved, with more for its
+ * vows; the panel then shows both.
  */
 import type { BestScoresUpdate } from './app/bestScores';
 import { loadBestScores, recordFinishedRun } from './app/bestScoresStorage';
@@ -44,10 +44,13 @@ import {
   recordRunBones,
   refreshProgress,
 } from './app/progressStorage';
+import { NO_CHOICES, type RunChoices } from './app/runChoices';
 import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
-import { buyNewsOf, carryNewsOf, createUnlockList } from './app/unlockPanel';
+import { allowedVows, toggleSworn } from './app/swornVows';
+import { buyNewsOf, carryNewsOf, createUnlockList, vowNewsOf } from './app/unlockPanel';
 import { openLoadouts, relicSlots, UNLOCKS, type UnlockKind } from './app/unlocks';
+import { loadVows, refreshVows, saveVows } from './app/vowsStorage';
 import { parseBoss } from './bossChoice';
 import { createEffects } from './drawing/effects';
 import { stepEffects } from './drawing/effectsStep';
@@ -66,6 +69,7 @@ import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
 import { DEFAULT_LOADOUT, LOADOUTS, type LoadoutKind } from './rules/loadouts';
 import { setupWithRelics, type RelicKind } from './rules/relics';
+import { setupWithVows, type VowKind } from './rules/vows';
 import { WEAPONS } from './rules/weapons';
 import { TICK_SECONDS } from './rules/world';
 import { chooseSeed, parseSeed } from './seed';
@@ -115,6 +119,8 @@ let chosenLoadout = openAtStart.includes(rememberedLoadout) ? rememberedLoadout 
 
 /** Oldest first. Not to be trusted until `allowedCarried` has seen it. */
 let rememberedRelics = loadCarriedRelics(storage);
+/** Not to be trusted until `allowedVows` has seen it. */
+let rememberedVows = loadVows(storage);
 
 const sound = createGameSound(
   createSoundPlayer(createBrowserContext),
@@ -126,25 +132,34 @@ if (!soundButton) {
   throw new Error('index.html is missing the #sound element.');
 }
 
-/** The relics the next run carries, going by what is bought. */
-function carriedRelics(): RelicKind[] {
-  // A run that gives no bones carries no relics either: a seed from the address
-  // must give everyone the same run.
-  return givesBones ? allowedCarried(rememberedRelics, savings.progress.unlocked) : [];
+/** The relics and vows the next run takes, going by what is bought. */
+function nextChoices(): RunChoices {
+  // A run that gives no bones takes neither: a seed from the address must give
+  // everyone the same run.
+  if (!givesBones) {
+    return NO_CHOICES;
+  }
+
+  const { unlocked } = savings.progress;
+
+  return {
+    relics: allowedCarried(rememberedRelics, unlocked),
+    vows: allowedVows(rememberedVows, unlocked),
+  };
 }
 
 /** A new game and no leftover effects: everything that belongs to one run. */
 function createRun() {
-  const relics = carriedRelics();
+  const choices = nextChoices();
 
   return {
     // Kept with the run, as the choice may change once it is over.
-    relics,
+    choices,
     game: createGame(
       chooseSeed(window.location.search, Math.random),
       tryWeapon ?? LOADOUTS[chosenLoadout],
       tryBoss,
-      setupWithRelics(relics),
+      setupWithVows(setupWithRelics(choices.relics), choices.vows),
     ),
     // Particles and shake are decoration, so their chance needs no seed.
     effects: createEffects(Math.random, givesBones),
@@ -162,7 +177,7 @@ function showPresentScreen(): void {
     run.game,
     runsCount ? record : null,
     givesBones ? savings : null,
-    { ofRun: run.relics, ofNextRun: carriedRelics() },
+    { ofRun: run.choices, ofNextRun: nextChoices() },
   );
   showScreen(panel, screen, text, weaponNote);
 }
@@ -176,54 +191,74 @@ function showLoadouts(): void {
 function chooseLoadout(kind: LoadoutKind): void {
   chosenLoadout = kind;
   saveLoadoutChoice(storage, kind);
-  // Behind the title the hero shows the choice; a finished run is left alone.
+  // Behind the title the hero shows the choice.
+  takeUpChoices();
+}
+
+/** The run waiting behind the title takes up a new choice; a finished one is left alone. */
+function takeUpChoices(): void {
   if (screenBehind(screen) === 'title') {
     run = createRun();
   }
 }
 
-/** Remembers what is carried from now on. A finished run keeps what it had. */
+/** Remembers what is carried from now on. */
 function carryRelics(relics: RelicKind[]): void {
   rememberedRelics = relics;
   saveCarriedRelics(storage, relics);
-  // As for a loadout: the run waiting behind the title takes up the choice.
-  if (screenBehind(screen) === 'title') {
-    run = createRun();
-  }
+  takeUpChoices();
+}
+
+/** Remembers which vows are on from now on. */
+function swearVows(vows: VowKind[]): void {
+  rememberedVows = vows;
+  saveVows(storage, vows);
+  takeUpChoices();
 }
 
 /** Picks up an owned relic, or puts it down, as pressed on the unlock screen. */
 function toggleRelic(relic: RelicKind): void {
-  const before = carriedRelics();
+  const before = nextChoices().relics;
   carryRelics(toggleCarried(before, relic, relicSlots(savings.progress.unlocked)));
-  const after = carriedRelics();
+  const after = nextChoices();
   unlockList.show(savings.progress, after, relic);
-  panel.unlockNews.textContent = carryNewsOf(relic, before, after);
+  panel.unlockNews.textContent = carryNewsOf(relic, before, after.relics);
+}
+
+/** Takes an owned vow, or puts it down, as pressed on the unlock screen. */
+function toggleVow(vow: VowKind): void {
+  swearVows(toggleSworn(nextChoices().vows, vow));
+  const after = nextChoices();
+  unlockList.show(savings.progress, after, vow);
+  panel.unlockNews.textContent = vowNewsOf(vow, after.vows.includes(vow));
 }
 
 /**
  * Buys from the unlock screen, and brings everything on the page up to date. A
- * loadout is also picked and a relic carried, since whoever has just bought one
- * wants to play it.
+ * loadout is also picked, a relic carried and a vow taken, since whoever has just
+ * bought one wants to play it.
  */
 function buy(kind: UnlockKind): void {
   savings = buyWithBones(storage, savings, kind);
-  const before = carriedRelics();
+  const before = nextChoices();
   if (savings.progress.unlocked.includes(kind)) {
     const unlock = UNLOCKS[kind];
     if (unlock.sort === 'Loadout') {
       chooseLoadout(unlock.loadout);
-    } else if (unlock.sort === 'Relic' && !before.includes(unlock.relic)) {
-      carryRelics(toggleCarried(before, unlock.relic, relicSlots(savings.progress.unlocked)));
+    } else if (unlock.sort === 'Relic' && !before.relics.includes(unlock.relic)) {
+      const slots = relicSlots(savings.progress.unlocked);
+      carryRelics(toggleCarried(before.relics, unlock.relic, slots));
+    } else if (unlock.sort === 'Vow' && !before.vows.includes(unlock.vow)) {
+      swearVows(toggleSworn(before.vows, unlock.vow));
     }
   }
-  const after = carriedRelics();
+  const after = nextChoices();
   unlockList.show(savings.progress, after);
   showLoadouts();
   // Also puts the focus on Back, as the button pressed is gone. Not on the carry
-  // button in its place, which a second Enter would press.
+  // or take button in its place, which a second Enter would press.
   showPresentScreen();
-  panel.unlockNews.textContent = buyNewsOf(kind, savings.progress, before, after);
+  panel.unlockNews.textContent = buyNewsOf(kind, savings.progress, before.relics, after.relics);
 }
 
 /** Applies something the player or the game did to the app's flow. */
@@ -246,10 +281,9 @@ function dispatch(action: FlowAction): void {
     // Another tab may have saved, bought or picked up something since.
     savings = refreshProgress(storage, savings);
     rememberedRelics = refreshCarriedRelics(storage, rememberedRelics);
-    if (screenBehind(screen) === 'title') {
-      run = createRun();
-    }
-    unlockList.show(savings.progress, carriedRelics());
+    rememberedVows = refreshVows(storage, rememberedVows);
+    takeUpChoices();
+    unlockList.show(savings.progress, nextChoices());
     showLoadouts();
   }
   showPresentScreen();
@@ -272,7 +306,11 @@ listenForInput(canvas, input, {
 listenForFlow(panel, dispatch);
 listenForSound(soundButton, sound);
 const loadoutPicker = createLoadoutPicker(panel.loadoutCards, chooseLoadout);
-const unlockList = createUnlockList(panel.unlockList, { buy, toggle: toggleRelic });
+const unlockList = createUnlockList(panel.unlockList, {
+  buy,
+  toggle: toggleRelic,
+  toggleVow,
+});
 showLoadouts();
 showPresentScreen();
 
@@ -296,7 +334,8 @@ startFrameLoop(
           });
         }
         if (givesBones && outcome) {
-          savings = recordRunBones(storage, savings, { bones, outcome });
+          const vowCount = run.choices.vows.length;
+          savings = recordRunBones(storage, savings, { bones, outcome, vowCount });
         }
         dispatch('runEnded');
       }

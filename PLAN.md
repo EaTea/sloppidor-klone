@@ -142,7 +142,7 @@ the work that needs them and get a pull request of their own.
 ### 5. Unlocks between runs
 
 Status: agreed with the owner; the unlock screen and relics are merged, and vows are
-being built.
+built, ready for review.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -235,8 +235,8 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - **Open PR: relics, on their own, since they are whole without the vows and the two
   together would be too much to review at once**
 - [x] The two vows in the rules, made harsher than first described (see the risks)
-- [ ] Buying vows, remembering which are on, and the extra bones as a run ends
-- [ ] The choice of them on the unlock screen, shown before a run
+- [x] Buying vows, remembering which are on, and the extra bones as a run ends
+- [x] The choice of them on the unlock screen, shown before a run
 - Each relic and vow gets its balance check in the step that adds it, and is tried
   out before its price is settled; pairs of relics are checked once all are in
 - **Open PR: vows, a harder run for more bones**

@@ -173,6 +173,7 @@ describe('toPanelText and bones', () => {
     return {
       progress: { bones, hasBeatenKing, unlocked: [] },
       gathered,
+      extraForVows: 0,
       opensUnlocks: false,
     };
   }
@@ -193,6 +194,16 @@ describe('toPanelText and bones', () => {
     expect(lineOn('over', record(1, 1, true))).toBe('1 bone gathered, 1 saved.');
     expect(toPanelText('over', { ...lost, outcome: 'won' }, null, record(1204, 512, true))?.bones).toBe(
       '512 bones gathered, 1,204 saved.',
+    );
+  });
+
+  it('names what the vows added, and nothing when they added none', () => {
+    const sworn = { ...record(5000, 1900, true), extraForVows: 475 };
+
+    expect(lineOn('over', sworn)).toBe('1,900 bones gathered, 475 more for vows, 5,000 saved.');
+    expect(lineOn('over', { ...record(3000, 1900), extraForVows: 475 })).toBe(
+      '1,900 bones gathered, 475 more for vows, 3,000 saved (the most for now). ' +
+        'Beat the King to spend them.',
     );
   });
 
@@ -248,10 +259,14 @@ describe('toPanelText and bones', () => {
 
 describe('toPanelText and relics', () => {
   const run = { kills: 2, waveNumber: 3, loadoutName: 'Butcher', elapsedSeconds: 60, outcome: null };
-  const relics = { ofRun: ['faintCall'], ofNextRun: ['crackedShields', 'secondBreath'] } as const;
+  const relics = {
+    ofRun: { relics: ['faintCall'], vows: [] },
+    ofNextRun: { relics: ['crackedShields', 'secondBreath'], vows: [] },
+  } as const;
   const savings = (bones: number) => ({
     progress: { bones, hasBeatenKing: true, unlocked: [] },
     gathered: 40,
+    extraForVows: 0,
     opensUnlocks: false,
   });
 
@@ -270,6 +285,32 @@ describe('toPanelText and relics', () => {
   it('says on the paused panel what this run set out with', () => {
     expect(toPanelText('paused', run, null, savings(0), relics)?.message).toBe(
       'Butcher. Wave 3, 2 demons killed. Carrying Faint call.',
+    );
+  });
+});
+
+describe('toPanelText and vows', () => {
+  const run = { kills: 2, waveNumber: 3, loadoutName: null, elapsedSeconds: 60, outcome: null };
+  const savings = {
+    progress: { bones: 100, hasBeatenKing: true, unlocked: [] },
+    gathered: 40,
+    extraForVows: 0,
+    opensUnlocks: false,
+  };
+  const one = { relics: [], vows: ['restlessDead'] } as const;
+  const both = { relics: ['faintCall'], vows: ['restlessDead', 'crownedInRage'] } as const;
+
+  it('names one vow, or says that both are on, after the relics', () => {
+    const chosen = { ofRun: one, ofNextRun: both };
+
+    expect(toPanelText('paused', run, null, savings, chosen)?.message).toBe(
+      'Wave 3, 2 demons killed. Vow: Restless dead.',
+    );
+    expect(toPanelText('title', run, null, savings, chosen)?.bones).toBe(
+      '100 bones. Carrying Faint call. Under both vows.',
+    );
+    expect(toPanelText('over', run, null, savings, chosen)?.bones).toBe(
+      '40 bones gathered, 100 saved. Carrying Faint call. Under both vows.',
     );
   });
 });

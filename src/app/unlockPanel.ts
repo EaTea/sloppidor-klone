@@ -1,20 +1,23 @@
 /**
- * The list on the unlock screen: under "Loadouts" and "Relics", a row for each
- * thing for sale. A row has a buy button until the thing is owned; an owned relic
- * then has a button to carry it or put it down. What the rows and the news say
+ * The list on the unlock screen: under "Loadouts", "Relics" and "Vows", a row
+ * for each thing for sale. A row has a buy button until the thing is owned; an
+ * owned relic then has a button to carry it or put it down, and an owned vow one
+ * to take it or put it down. What the rows and the news say
  * is pure and unit tested; `createUnlockList` puts them on the page. The panel
  * around the list (title, bones to spend, Back) is panel.ts's, and src/main.ts
  * does the buying and remembering.
  *
- *   Progress + carried --toUnlockRows--> UnlockRow[] --createUnlockList--> #unlock-list
- *       ^                                                                    | press
- *       +------------------ buy, toggleRelic (src/main.ts) <-----------------+
+ *   Progress + RunChoices --toUnlockRows--> UnlockRow[] --createUnlockList--> #unlock-list
+ *       ^                                                                       | press
+ *       +--------------- buy, toggleRelic, toggleVow (src/main.ts) <------------+
  */
 import { LOADOUTS, type LoadoutKind } from '../rules/loadouts';
 import { RELICS, type RelicKind } from '../rules/relics';
+import { VOWS, type VowKind } from '../rules/vows';
 import { createDetails, createElement, createPicture, spaced } from './loadoutParts';
 import { countOf } from './panelText';
 import type { Progress } from './progress';
+import type { RunChoices } from './runChoices';
 import { relicSlots, UNLOCKS, type UnlockKind } from './unlocks';
 
 /** What a row offers: the thing is owned, or has a price that may be out of reach. */
@@ -57,7 +60,18 @@ export type UnlockRow = RowBase &
         sort: 'Slot';
         effect: string;
       }
+    | {
+        sort: 'Vow';
+        vow: VowKind;
+        /** What the vow does, in a few words. */
+        effect: string;
+        /** True if it is on for the next run; only an owned one can be. */
+        isTaken: boolean;
+      }
   );
+
+/** The line under the Vows heading: what every vow costs and pays. */
+export const VOWS_LINE = 'Each makes runs harder and pays a quarter more bones.';
 
 /** What the second slot does, in the words of a relic's effect. */
 const SLOT_EFFECT = 'Carry two relics instead of one';
@@ -83,11 +97,12 @@ function toOffer(kind: UnlockKind, progress: Readonly<Progress>): UnlockOffer {
 
 /**
  * The rows for what has been saved, bought and carried, in the order of
- * UNLOCKS. `carried` is what may really be carried (see `allowedCarried`).
+ * UNLOCKS. `choices` holds what may really be carried and taken (see
+ * `allowedCarried` and `allowedVows`).
  */
 export function toUnlockRows(
   progress: Readonly<Progress>,
-  carried: readonly RelicKind[],
+  choices: Readonly<RunChoices>,
 ): UnlockRow[] {
   return (Object.keys(UNLOCKS) as UnlockKind[]).map((kind): UnlockRow => {
     const unlock = UNLOCKS[kind];
@@ -102,10 +117,18 @@ export function toUnlockRows(
           sort: 'Relic',
           relic: unlock.relic,
           effect: RELICS[unlock.relic].effect,
-          isCarried: carried.includes(unlock.relic),
+          isCarried: choices.relics.includes(unlock.relic),
         };
       case 'Slot':
         return { ...base, sort: 'Slot', effect: SLOT_EFFECT };
+      case 'Vow':
+        return {
+          ...base,
+          sort: 'Vow',
+          vow: unlock.vow,
+          effect: VOWS[unlock.vow].effect,
+          isTaken: choices.vows.includes(unlock.vow),
+        };
     }
   });
 }
@@ -137,11 +160,16 @@ export function carryNewsOf(
   return `${picked}${putDownNewsOf(before, after)}`.trim();
 }
 
+/** What is said aloud after a vow was taken or put down. */
+export function vowNewsOf(vow: VowKind, isTaken: boolean): string {
+  return `${VOWS[vow].name} ${isTaken ? 'taken' : 'put down'}.`;
+}
+
 /**
  * What is said aloud after a buy button was pressed. `progress` is what stands
  * after it: another tab may have spent the bones first, and then it says so.
  * `before` and `after` are what was carried, since a bought relic is carried at
- * once and may put another down.
+ * once and may put another down. A bought vow is taken at once.
  */
 export function buyNewsOf(
   kind: UnlockKind,
@@ -161,6 +189,8 @@ export function buyNewsOf(
       return `${name} bought and carried.${putDownNewsOf(before, after)}`;
     case 'Slot':
       return `${name} bought. You can now carry two relics.`;
+    case 'Vow':
+      return `${name} bought and taken.`;
   }
 }
 
@@ -169,6 +199,8 @@ export interface UnlockActions {
   buy: (kind: UnlockKind) => void;
   /** Picks up an owned relic, or puts it down. */
   toggle: (relic: RelicKind) => void;
+  /** Takes an owned vow, or puts it down. */
+  toggleVow: (vow: VowKind) => void;
 }
 
 /**
@@ -186,23 +218,55 @@ function createButton(kind: UnlockKind, words: string, accessibleName: string): 
   return button;
 }
 
-/** The end of a row: buy, carry, or that it is owned. */
+/**
+ * The button of an owned relic or vow, which switches it on or off. Its name
+ * stays the same, and `aria-pressed` says which way it is.
+ */
+function createToggle(
+  kind: UnlockKind,
+  words: string,
+  accessibleName: string,
+  isOn: boolean,
+  toggle: () => void,
+): HTMLButtonElement {
+  const button = createButton(kind, words, accessibleName);
+  button.setAttribute('aria-pressed', String(isOn));
+  button.addEventListener('click', toggle);
+  return button;
+}
+
+/** The end of a row: buy, carry or take, or that it is owned. */
 function createOffer(row: UnlockRow, actions: UnlockActions): HTMLElement {
   const foot = createElement('div', 'unlock-offer');
   const { offer } = row;
 
   if (offer.isOwned) {
-    if (row.sort !== 'Relic') {
-      foot.append(createElement('span', 'unlock-owned', '✓ Bought'));
-      return foot;
+    switch (row.sort) {
+      case 'Relic':
+        foot.append(
+          createToggle(
+            row.kind,
+            row.isCarried ? '✓ Carried' : 'Carry',
+            `Carry ${row.name}`,
+            row.isCarried,
+            () => actions.toggle(row.relic),
+          ),
+        );
+        break;
+      case 'Vow':
+        foot.append(
+          createToggle(
+            row.kind,
+            row.isTaken ? '✓ Taken' : 'Take',
+            `Take ${row.name}`,
+            row.isTaken,
+            () => actions.toggleVow(row.vow),
+          ),
+        );
+        break;
+      default:
+        foot.append(createElement('span', 'unlock-owned', '✓ Bought'));
     }
-
-    // A toggle: its name stays the same, and `aria-pressed` says which way it is.
-    const words = row.isCarried ? '✓ Carried' : 'Carry';
-    const button = createButton(row.kind, words, `Carry ${row.name}`);
-    button.setAttribute('aria-pressed', String(row.isCarried));
-    button.addEventListener('click', () => actions.toggle(row.relic));
-    foot.append(button);
     return foot;
   }
 
@@ -224,7 +288,8 @@ function createOffer(row: UnlockRow, actions: UnlockActions): HTMLElement {
 
 /**
  * One row. A loadout shows its weapon's picture and words with the offer below;
- * a relic or the slot, which have less to say, keep the offer beside the words.
+ * a relic, the slot or a vow, which have less to say, keep the offer beside the
+ * words.
  */
 function createRow(row: UnlockRow, actions: UnlockActions): HTMLElement {
   const name = createElement('b', 'loadout-name', row.name);
@@ -236,7 +301,9 @@ function createRow(row: UnlockRow, actions: UnlockActions): HTMLElement {
     item.append(createPicture(LOADOUTS[row.loadout].weapon), words);
   } else {
     item.classList.add('unlock-compact');
-    item.classList.toggle('is-carried', row.sort === 'Relic' && row.isCarried);
+    const isOn =
+      (row.sort === 'Relic' && row.isCarried) || (row.sort === 'Vow' && row.isTaken);
+    item.classList.toggle('is-on', isOn);
     words.append(...spaced([name, createElement('span', 'unlock-effect', row.effect)]));
     item.append(words);
   }
@@ -274,7 +341,7 @@ export interface UnlockList {
    * Draws the rows afresh, keeping the place scrolled to. `focused` names a row
    * whose button is to have the focus, as the one pressed has been replaced.
    */
-  show(progress: Readonly<Progress>, carried: readonly RelicKind[], focused?: UnlockKind): void;
+  show(progress: Readonly<Progress>, choices: Readonly<RunChoices>, focused?: UnlockKind): void;
   /** Scrolls back to the top, for when the screen is opened. */
   rewind(): void;
 }
@@ -286,15 +353,17 @@ export interface UnlockList {
  */
 export function createUnlockList(list: HTMLElement, actions: UnlockActions): UnlockList {
   return {
-    show(progress, carried, focused) {
+    show(progress, choices, focused) {
       const scrolled = list.scrollTop;
-      const rows = toUnlockRows(progress, carried);
-      // The slot is about relics, and last in UNLOCKS, so it goes with them.
+      const rows = toUnlockRows(progress, choices);
+      // The slot is about relics, so it goes with them.
       const loadouts = rows.filter((row) => row.sort === 'Loadout');
-      const relics = rows.filter((row) => row.sort !== 'Loadout');
+      const relics = rows.filter((row) => row.sort === 'Relic' || row.sort === 'Slot');
+      const vows = rows.filter((row) => row.sort === 'Vow');
       list.replaceChildren(
         ...createSection('Loadouts', loadouts, actions),
         ...createSection('Relics', relics, actions, carryLineOf(progress)),
+        ...createSection('Vows', vows, actions, VOWS_LINE),
       );
       list.scrollTop = scrolled;
       if (focused) {
