@@ -141,8 +141,8 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the unlock screen is merged, relics are in review and
-vows come next.
+Status: agreed with the owner; the unlock screen and relics are merged, and vows are
+being built.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -182,8 +182,8 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | First rites     | Relic   | 1,500 | Every gate arrives strengthened twice, or as far as it goes.       |
 | Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
-| Restless dead   | Vow     | 1,000 | Harder: grunts weave as they come. A quarter more bones.          |
-| Crowned in rage | Vow     | 1,500 | Harder: the King's last frenzy starts at 60% health. A quarter more bones. |
+| Restless dead   | Vow     | 1,000 | Harder: grunts weave, 15% faster and with half as much health again. A quarter more bones. |
+| Crowned in rage | Vow     | 1,500 | Harder: the King's frenzy starts at the first hit, and he comes on faster in it. A quarter more bones. |
 
 - A new weapon brings a loadout, and joins those that weapon gates can offer. The
   five weapons of today stay open to everyone.
@@ -234,7 +234,9 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] The choice of them on the unlock screen, shown before a run
 - **Open PR: relics, on their own, since they are whole without the vows and the two
   together would be too much to review at once**
-- [ ] Vows, made harsher than first described (see the risks)
+- [x] The two vows in the rules, made harsher than first described (see the risks)
+- [ ] Buying vows, remembering which are on, and the extra bones as a run ends
+- [ ] The choice of them on the unlock screen, shown before a run
 - Each relic and vow gets its balance check in the step that adds it, and is tried
   out before its price is settled; pairs of relics are checked once all are in
 - **Open PR: vows, a harder run for more bones**
@@ -254,9 +256,10 @@ vows and no relic.
 
 Found by the review of the groundwork, to settle with the owner before the steps
 they touch:
-- The vows as described hardly cost the simple bot anything: it wins as often with
-  both (50%) as with none (48%, give or take five points), so the extra bones would
-  be free. They should be made harsher.
+- The vows as first described hardly cost the simple bot anything, so the extra bones
+  would have been free. With the harsher ones it wins 44% with none, 30% with
+  Restless dead, 37% with Crowned in rage and 27% with both (300 seeds, the Vigil).
+  Weaving alone, and an early frenzy alone, made no clear difference.
 - Hollow bones, Faint call and First rites made little difference as first
   described, so each now does more. Over 300 seeds with the Vigil the simple bot
   wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with

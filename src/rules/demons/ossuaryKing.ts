@@ -7,7 +7,8 @@
  *           around the hero     two splitters, once      as it creeps forward
  *
  * The 30% is the standard: a run's `DemonTraits.kingFrenzyFromShare` says where
- * the frenzy starts. Set at 60% or above, the frenzy takes over from the rows.
+ * the frenzy starts, and `kingCreepSpeed` how fast he creeps in it. Set at 60% or
+ * above, the frenzy takes over from the rows.
  */
 import { DEMON_MAX_X, clamp } from '../world';
 import {
@@ -31,8 +32,6 @@ export const KING_HEALTH = 700;
 export const ROWS_FROM_SHARE = 0.6;
 /** To each side of the hero's own lane that it aims its other two shots. */
 export const AIM_SPREAD = 0.35;
-/** How fast it comes on once in a frenzy. */
-export const CREEP_SPEED = 0.2;
 
 /** Its health as a share of what it arrived with. */
 function shareLeft(demon: Readonly<Demon>): number {
@@ -67,7 +66,7 @@ function advance(this: Readonly<DemonType>, demon: Demon, moment: Readonly<Demon
   walkAsBoss.call(this, demon, moment);
 
   if (isFighting(demon) && isInFrenzy(demon, moment)) {
-    demon.distance -= CREEP_SPEED * moment.secondsPassed;
+    demon.distance -= moment.traits.kingCreepSpeed * moment.secondsPassed;
   }
 }
 

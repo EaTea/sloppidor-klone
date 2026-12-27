@@ -1,6 +1,6 @@
 /**
  * What a run is given besides its seed and its loadout. Unlocks between runs
- * fill this in (relics.ts); with nothing unlocked a run gets the standard setup.
+ * fill this in (relics.ts, vows.ts); with nothing unlocked a run gets the standard setup.
  *
  *   createGame(seed, start, triedBoss, setup) --> GameState.setup --> gates.ts
  *                                                         |

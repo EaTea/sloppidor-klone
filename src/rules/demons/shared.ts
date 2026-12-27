@@ -10,7 +10,7 @@
  */
 import type { EnemyShot } from '../enemyShots';
 import type { RandomSource } from '../random';
-import { TIME_TOLERANCE_SECONDS } from '../world';
+import { HERO_MAX_X, TIME_TOLERANCE_SECONDS, clamp } from '../world';
 
 /** The name of a demon in `DEMONS`. */
 export type DemonKind =
@@ -94,6 +94,14 @@ export interface DemonTraits {
   gruntsPerCall: number;
   /** The share of the Ossuary King's health below which his frenzy starts. */
   kingFrenzyFromShare: number;
+  /** World units a second the Ossuary King creeps forward while in his frenzy. */
+  kingCreepSpeed: number;
+  /** How far a grunt swings either side of its lane; 0 for one that walks straight. */
+  gruntWeaveWidth: number;
+  /** Multiplies the speed a grunt walks at. */
+  gruntSpeedFactor: number;
+  /** Multiplies the health a grunt enters with, however it comes. */
+  gruntHealthFactor: number;
   /** Multiplies the health a splitter enters with, and so its splitlings' too. */
   splitterHealthFactor: number;
   /** Multiplies the health a summoner enters with, and so its grunts' too. */
@@ -115,6 +123,10 @@ export const STANDARD_DEMON_TRAITS: Readonly<DemonTraits> = {
   splitlingCount: 3,
   gruntsPerCall: 2,
   kingFrenzyFromShare: 0.3,
+  kingCreepSpeed: 0.2,
+  gruntWeaveWidth: 0,
+  gruntSpeedFactor: 1,
+  gruntHealthFactor: 1,
   splitterHealthFactor: 1,
   summonerHealthFactor: 1,
   shardShare: 0,
@@ -214,6 +226,39 @@ export function walkStraight(
 ): void {
   demon.distance -= this.speed * moment.secondsPassed;
   demon.x = demon.laneX;
+}
+
+/** How quickly a weaving demon swings from side to side. */
+const WEAVE_RADIANS_PER_SECOND = 3;
+
+/**
+ * Swings a demon `width` either side of its lane, staying clear of the walls.
+ * Called after its walk has moved it on, by the runner and, in a run that says
+ * so, the grunt. With no width the demon is left exactly where its walk put it.
+ */
+export function swayAroundLane(
+  demon: Demon,
+  moment: Readonly<DemonMoment>,
+  width: number,
+): void {
+  if (width === 0) {
+    return;
+  }
+
+  const swing = Math.sin(moment.elapsedSeconds * WEAVE_RADIANS_PER_SECOND + demon.phase);
+  demon.x = clamp(demon.laneX + swing * width, -HERO_MAX_X, HERO_MAX_X);
+}
+
+/**
+ * The `phase` that has a demon begin its swing in the middle of its lane, for one
+ * that appears in plain sight and must not jump aside at once. Those with an odd
+ * `index` set off the other way. Used by the summoner for the grunts it calls.
+ */
+export function phaseFromMidLane(moment: Readonly<DemonMoment>, index: number): number {
+  const fullTurn = Math.PI * 2;
+  const turned = (moment.elapsedSeconds * WEAVE_RADIANS_PER_SECOND) % fullTurn;
+
+  return fullTurn - turned + index * Math.PI;
 }
 
 /** How a demon that stops at a distance behaves, such as a spitter. */

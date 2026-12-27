@@ -29,8 +29,11 @@ export interface Relic {
   apply: (setup: Readonly<RunSetup>) => RunSetup;
 }
 
-/** A copy of a setup with some of its numbers for demons changed. */
-function withTraits(setup: Readonly<RunSetup>, traits: Partial<DemonTraits>): RunSetup {
+/**
+ * A copy of a setup with some of its numbers for demons changed. Used by the
+ * relics here and by the vows (vows.ts), which change a setup the same way.
+ */
+export function withTraits(setup: Readonly<RunSetup>, traits: Partial<DemonTraits>): RunSetup {
   return { ...setup, demonTraits: { ...setup.demonTraits, ...traits } };
 }
 

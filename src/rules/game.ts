@@ -261,9 +261,12 @@ function addDemon(state: GameState, newDemon: Readonly<NewDemon>): void {
   const { kind, distance, phase } = newDemon;
   // Here, so that it holds however the splitter arrives; its splitlings take
   // their share of the result.
-  const { splitterHealthFactor, summonerHealthFactor } = state.setup.demonTraits;
+  const { gruntHealthFactor, splitterHealthFactor, summonerHealthFactor } =
+    state.setup.demonTraits;
   let { health } = newDemon;
-  if (kind === 'splitter') {
+  if (kind === 'grunt') {
+    health *= gruntHealthFactor;
+  } else if (kind === 'splitter') {
     health *= splitterHealthFactor;
   } else if (kind === 'summoner') {
     health *= summonerHealthFactor;
