@@ -141,8 +141,8 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the unlock screen and relics are merged, and vows are
-built, ready for review.
+Status: agreed with the owner; the unlock screen, relics and vows are merged, and
+the Grave sickle is being built.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -174,7 +174,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | --------------- | ------- | ----- | ----------------------------------------------------------------- |
 | Lancer          | Loadout | 800   | Start with the lance, with a perk and drawback of its own.        |
 | Stormcaller     | Loadout | 800   | The same for the chain bolt.                                      |
-| Grave sickle    | Weapon  | 2,000 | Flies out and comes back, cutting both ways.                      |
+| Grave sickle    | Weapon  | 2,000 | Flies out and comes back to wherever the hero is, cutting both ways. |
 | Funeral bell    | Weapon  | 2,500 | A short-range wave the width of the corridor that pushes back.    |
 | Cracked shields | Relic   | 1,200 | A shield that breaks shatters and hurts the demons around it.     |
 | Hollow bones    | Relic   | 1,200 | Splitters are frail (30% health) and leave one splitling.         |
@@ -240,12 +240,16 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - Each relic and vow gets its balance check in the step that adds it, and is tried
   out before its price is settled; pairs of relics are checked once all are in
 - **Open PR: vows, a harder run for more bones**
-- [ ] Internal refactor: let a shot fly back towards the hero
-- **Open PR: no change to how the game plays**
-- [ ] Grave sickle, with its special upgrade, loadout, look and balance check
-- [ ] Funeral bell, with the same
+- [x] Internal refactor: let a shot fly back towards the hero. A commit of its own
+      but not a pull request, as it is small and nothing would use it yet
+- [ ] Grave sickle in the rules, with its special upgrade, loadout and balance check
+- [ ] Its look and sound
+- [ ] Buying it, which opens its loadout and lets gates offer it
+- **Open PR: the Grave sickle.** One weapon at a time, so that each can be played
+  and judged before the next
+- [ ] Funeral bell, with the same steps
 - [ ] Final prices, measured again, with every loadout and not the Vigil alone
-- **Open PR: two new weapons to win**
+- **Open PR: the Funeral bell and final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
 first pull request can go ahead alongside it; the rest waits until it is merged.
@@ -265,9 +269,9 @@ they touch:
   described, so each now does more. Over 300 seeds with the Vigil the simple bot
   wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
   Cracked shields, and 61% with the best pairs.
-- To settle with the owner, from the review of the vows: most bones come before the
+- Kept as it is by the owner when vows were merged: most bones come before the
   King, so even runs lost to a vow pay more than runs without, and Crowned in rage
-  pays a quarter more in runs that never reach him. It could pay on a win only.
+  pays a quarter more in runs that never reach him.
 - To settle with the owner, from the review of the relics: Cracked shields helps
   most yet is among the cheapest, and First rites takes away penalty gates and the
   shooting that shots and pierce gates ask for.

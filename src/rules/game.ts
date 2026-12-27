@@ -328,6 +328,7 @@ function moveShots(state: GameState, secondsPassed: number, events: GameEvent[])
     events,
     spawnedShots: [],
     traits: state.setup.demonTraits,
+    heroX: state.hero.x,
   };
   const stillFlying = state.shots.filter((shot) =>
     advanceShot(shot, behaviourOf(shot), secondsPassed, scene),

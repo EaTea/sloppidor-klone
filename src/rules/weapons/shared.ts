@@ -79,12 +79,15 @@ export interface Shot {
  */
 export interface ShotBehaviour {
   /**
-   * Moves a shot on by one step, changing it in place. Everything between the
-   * old and the new distance is then in its way, at its new x. A shot that must
-   * end at an exact distance has to stop itself there, or it will overshoot by
-   * part of a step before `hasExpired` is asked.
+   * Moves a shot on by one step, changing it in place. `heroX` is where the hero
+   * stands now, which may not be where the shot was fired from. Everything
+   * between the old and the new distance is then in its way, at its new x. The
+   * new distance may be less than the old one, for a shot flying back (see
+   * hits.ts), but one step goes one way: a shot that turns stops where it turns
+   * until the next. A shot that must end at an exact distance has to stop itself
+   * there, or it will overshoot by part of a step before `hasExpired` is asked.
    */
-  move: (shot: Shot, secondsPassed: number) => void;
+  move: (shot: Shot, secondsPassed: number, heroX: number) => void;
   /** Asked after what was in the way: true if the shot has run its course. */
   hasExpired: (shot: Readonly<Shot>) => boolean;
   /**
