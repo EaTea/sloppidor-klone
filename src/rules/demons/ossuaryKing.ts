@@ -19,7 +19,6 @@ import {
   type AttackPattern,
 } from './bossShared';
 import {
-  STANDARD_DEMON_TRAITS,
   type Demon,
   type DemonMoment,
   type DemonType,
@@ -30,11 +29,6 @@ import { SPLITTER } from './splitter';
 export const KING_HEALTH = 700;
 /** Below these shares of its health it changes how it fights. */
 export const ROWS_FROM_SHARE = 0.6;
-/**
- * Where the frenzy starts as standard. Only drawing goes by this, until a run can
- * have another; the rules use the run's own `traits.kingFrenzyFromShare`.
- */
-export const FRENZY_FROM_SHARE = STANDARD_DEMON_TRAITS.kingFrenzyFromShare;
 /** To each side of the hero's own lane that it aims its other two shots. */
 export const AIM_SPREAD = 0.35;
 /** How fast it comes on once in a frenzy. */

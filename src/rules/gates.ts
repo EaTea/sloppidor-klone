@@ -122,8 +122,8 @@ export interface OfferHistory {
 /** The parts of a run that new gates depend on. A `GameState` has them. */
 export interface GatedRun extends UpgradableRun {
   offered: OfferHistory;
-  /** Where the weapons of weapon gates come from. */
-  setup: Readonly<Pick<RunSetup, 'weaponPool'>>;
+  /** Where the weapons of weapon gates come from, and the levels gates start with. */
+  setup: Readonly<Pick<RunSetup, 'weaponPool' | 'gateStartLevels'>>;
 }
 
 /**
@@ -306,6 +306,11 @@ export function createGatePair(
 ): GatePair {
   const [one, other] = chooseOffers(pairNumber, run, random);
   const [left, right] = random() < 0.5 ? [one, other] : [other, one];
+
+  // Set after the offers are made, so that no random number is drawn for it.
+  for (const gate of [left, right]) {
+    gate.level = Math.min(run.setup.gateStartLevels, maxLevelOf(gate, run.weapon.kind));
+  }
 
   return {
     distance: FAR_DISTANCE,

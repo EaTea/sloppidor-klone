@@ -31,6 +31,8 @@ export interface Blast {
   /** How far across it reaches. */
   radius: number;
   secondsLeft: number;
+  /** True for a shield's shards, drawn as flying stone rather than fire. */
+  isShards?: boolean;
 }
 
 /** The line of one jump between demons. */

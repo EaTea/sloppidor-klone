@@ -17,6 +17,7 @@ import { drawGatePair } from '../../src/drawing/gates';
 import { computeView } from '../../src/drawing/projection';
 import { drawShots } from '../../src/drawing/shots';
 import { DEMONS, type Demon, type DemonKind } from '../../src/rules/demons';
+import { STANDARD_DEMON_TRAITS, type DemonTraits } from '../../src/rules/demons/shared';
 import type { GatePair } from '../../src/rules/gates';
 import { createVolley, WEAPONS, type WeaponKind } from '../../src/rules/weapons';
 import { recordCalls } from './recordingCanvas';
@@ -52,11 +53,20 @@ function demonOf(kind: DemonKind, changes: Partial<Demon> = {}): Demon {
 }
 
 /** Draws one demon of a kind, perhaps while it shows a hit. */
-function drawn(kind: DemonKind, isHit = false, changes: Partial<Demon> = {}): Drawing {
+function drawn(
+  kind: DemonKind,
+  isHit = false,
+  changes: Partial<Demon> = {},
+  traits: Partial<DemonTraits> = {},
+): Drawing {
   const flashes = new Map(isHit ? [[1, 0.1]] : []);
 
   return record((context) =>
-    drawDemon(context, VIEW, demonOf(kind, changes), { walkSeconds: 0, flashes }),
+    drawDemon(context, VIEW, demonOf(kind, changes), {
+      walkSeconds: 0,
+      flashes,
+      traits: { ...STANDARD_DEMON_TRAITS, ...traits },
+    }),
   );
 }
 
@@ -109,6 +119,7 @@ describe('demons', () => {
     const widest = (secondsToNext: number, calm: boolean): number => {
       const { calls } = recordCalls((context) =>
         drawDemon(context, VIEW, demonOf('spitter', { secondsToNext }), {
+          traits: STANDARD_DEMON_TRAITS,
           walkSeconds: 0,
           flashes: new Map(),
           calm,
@@ -134,6 +145,7 @@ describe('the stored pictures of demons', () => {
     const stamp = vi.fn();
     recordCalls((context) =>
       drawDemon(context, VIEW, demonOf(kind, changes), {
+        traits: STANDARD_DEMON_TRAITS,
         walkSeconds: 0,
         flashes: new Map(isHit ? [[1, 0.1]] : []),
         sprites: { newFrame: () => {}, stamp },
@@ -167,6 +179,7 @@ describe('bosses', () => {
   it.each(BOSSES)('turn the %s a little paler while it is hit, its outline kept', (kind) => {
     const glowing = record((context) =>
       drawDemon(context, VIEW, demonOf(kind), {
+        traits: STANDARD_DEMON_TRAITS,
         walkSeconds: 0,
         flashes: new Map(),
         glows: new Map([[1, 1]]),
@@ -263,5 +276,32 @@ describe('a weapon gate', () => {
     );
     expect(wordsWith('damage')).toEqual(expect.arrayContaining(['Lance', '+18 damage']));
     expect(wordsWith('damage')).not.toContain('+12% fire rate');
+  });
+});
+
+describe('what a run changes about demons', () => {
+  it.each([3, 2, 1, 0])('marks %s places for a summoner that calls that many grunts', (count) => {
+    const marks = (gruntsPerCall: number): number => {
+      const { calls } = recordCalls((context) =>
+        drawDemon(context, VIEW, demonOf('summoner', { secondsToNext: 0.1 }), {
+          walkSeconds: 0,
+          flashes: new Map(),
+          traits: { ...STANDARD_DEMON_TRAITS, gruntsPerCall },
+        }),
+      );
+      return calls.filter(({ name }) => name === 'ellipse').length;
+    };
+
+    // Each place is a ring of two ovals, and nothing else changes with the count.
+    expect(marks(count) - marks(0)).toBe(2 * count);
+  });
+
+  it('gives the King the look of the frenzy from the share the run has for it', () => {
+    /** At 4 of 9 health: above the standard 30%, below a run's 60%. */
+    const king = (kingFrenzyFromShare: number): Drawing =>
+      drawn('ossuaryKing', false, { health: 4 }, { kingFrenzyFromShare });
+
+    expect(king(0.3).colours).not.toContain(VENOM);
+    expect(king(0.6).colours).toContain(VENOM);
   });
 });

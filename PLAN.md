@@ -141,7 +141,8 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the unlock screen is merged and relics come next.
+Status: agreed with the owner; the unlock screen is merged, relics are in review and
+vows come next.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -176,10 +177,10 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | Grave sickle    | Weapon  | 2,000 | Flies out and comes back, cutting both ways.                      |
 | Funeral bell    | Weapon  | 2,500 | A short-range wave the width of the corridor that pushes back.    |
 | Cracked shields | Relic   | 1,200 | A shield that breaks shatters and hurts the demons around it.     |
-| Hollow bones    | Relic   | 1,200 | Splitters break into two, not three.                              |
-| Faint call      | Relic   | 1,500 | Summoners call one grunt at a time, not two.                      |
-| First rites     | Relic   | 1,500 | The first pair of gates arrives already strengthened twice.       |
-| Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not against the King.   |
+| Hollow bones    | Relic   | 1,200 | Splitters are frail (30% health) and leave one splitling.         |
+| Faint call      | Relic   | 1,500 | Summoners are frail (30% health) and call one grunt, frail too.   |
+| First rites     | Relic   | 1,500 | Every gate arrives strengthened twice, or as far as it goes.       |
+| Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
 | Restless dead   | Vow     | 1,000 | Harder: grunts weave as they come. A quarter more bones.          |
 | Crowned in rage | Vow     | 1,500 | Harder: the King's last frenzy starts at 60% health. A quarter more bones. |
@@ -225,18 +226,23 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Internal refactor: let a breaking shield hurt the demons around it. Shared
       numbers are not enough for that, since a hit does not know of the run
 - **Open PR: no change to how the game plays**
-- [ ] Relics, the choice of them before a run, and the second slot. Drawing
-      still shows the standard numbers (places of splitlings and called grunts, the
-      King's frenzy), so it has to read the run's own from here on
-- [ ] Vows
+- [x] Internal refactor: drawing reads the run's own numbers (places of splitlings
+      and called grunts, the King's frenzy), not the standard ones
+- [x] The five relics in the rules, each measured over 300 seeds with the Vigil. A
+      test keeps watch on the strongest pair only, as each run takes a while
+- [x] Buying relics and the second slot, and remembering which are carried
+- [x] The choice of them on the unlock screen, shown before a run
+- **Open PR: relics, on their own, since they are whole without the vows and the two
+  together would be too much to review at once**
+- [ ] Vows, made harsher than first described (see the risks)
 - Each relic and vow gets its balance check in the step that adds it, and is tried
   out before its price is settled; pairs of relics are checked once all are in
-- **Open PR: runs that you shape before they start**
+- **Open PR: vows, a harder run for more bones**
 - [ ] Internal refactor: let a shot fly back towards the hero
 - **Open PR: no change to how the game plays**
 - [ ] Grave sickle, with its special upgrade, loadout, look and balance check
 - [ ] Funeral bell, with the same
-- [ ] Final prices, measured again
+- [ ] Final prices, measured again, with every loadout and not the Vigil alone
 - **Open PR: two new weapons to win**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
@@ -251,16 +257,20 @@ they touch:
 - The vows as described hardly cost the simple bot anything: it wins as often with
   both (50%) as with none (48%, give or take five points), so the extra bones would
   be free. They should be made harsher.
-- Hollow bones and Faint call make little difference either (48% and 54% won).
+- Hollow bones, Faint call and First rites made little difference as first
+  described, so each now does more. Over 300 seeds with the Vigil the simple bot
+  wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
+  Cracked shields, and 61% with the best pairs.
+- To settle with the owner, from the review of the relics: Cracked shields helps
+  most yet is among the cheapest, and First rites takes away penalty gates and the
+  shooting that shots and pierce gates ask for.
 - The unlock screen fits a phone with two things for sale. With all twelve it
   scrolls, and Back would be at the very bottom, so it should then stay in view.
 - Cracked shields: only a shield bearer's shield shatters, not the Bulwark's, which
   grows back. A demon killed by the shards must count once, even where one
   shield breaks another. A chain bolt must not jump to one the shards killed.
 - With different unlocks the same `?seed=` no longer gives two players the same
-  gates. Proposed: seeded runs ignore unlocks, as they already give no bones.
-- Second breath does not help when the King reaches the hero. Proposed: it does
-  help against his shots.
+  gates. So seeded runs carry no relics or vows, as they already give no bones.
 
 Alternatives considered:
 - Plain power to buy (more damage, more health). Simple, but it soon makes the

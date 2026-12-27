@@ -9,6 +9,7 @@ import { BOSS_SHOT } from '../../src/rules/demons/bossShared';
 import { HERO_HALF_WIDTH } from '../../src/rules/enemyShots';
 import { gateAmount, type Gate, type GateKind, type GatePair } from '../../src/rules/gates';
 import type { Loadout } from '../../src/rules/loadouts';
+import type { RunSetup } from '../../src/rules/runSetup';
 import type { WeaponKind } from '../../src/rules/weapons';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
 import { HERO_MAX_X, TICK_SECONDS } from '../../src/rules/world';
@@ -154,13 +155,14 @@ export interface Run {
   specialsTaken: number;
 }
 
-/** Plays one run to its end. */
+/** Plays one run to its end; `setup` is the standard one unless another is given. */
 export function play(
   start: WeaponKind | Loadout,
   seed: number,
   chooseTarget: (state: GameState) => number,
+  setup?: Readonly<RunSetup>,
 ): Run {
-  const state = createGame(seed, start);
+  const state = createGame(seed, start, undefined, setup);
   const run: Run = {
     seconds: 0,
     outcome: null,

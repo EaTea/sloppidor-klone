@@ -173,6 +173,10 @@ function cueFor(memory: CueMemory, event: GameEvent, context: CueContext): Sound
     case 'shotBurst':
       // A burst with no size is not drawn either.
       return event.radius === undefined ? null : cue('burst', event.x);
+    case 'shieldShattered':
+      return cue('burst', event.x);
+    case 'secondBreath':
+      return cue('gateSpecial', event.x);
     case 'demonHit':
       return cue('hit', event.x, 1, wobble(memory.count));
     case 'demonKilled':

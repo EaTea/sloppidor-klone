@@ -6,7 +6,6 @@
 import { DEMON_MAX_X, clamp } from '../world';
 import { GRUNT } from './grunt';
 import {
-  STANDARD_DEMON_TRAITS,
   isTimeToAct,
   walkToStand,
   type Demon,
@@ -28,13 +27,13 @@ const SUMMONER_HEALTH = 55;
 
 /**
  * Where a summoner's grunts appear: `count` of them in a row centred on it, each
- * kept inside the corridor. Used by `callGrunts` with the run's count, and by
- * drawing, which marks the places during the wind-up. Drawing relies on the
- * default, the standard count, until a run can have another.
+ * kept inside the corridor. A count of 0 gives no places. Used by `callGrunts`,
+ * and by drawing (../../drawing/demons.ts), which marks the places during the
+ * wind-up; both pass the run's `DemonTraits.gruntsPerCall`.
  */
 export function summonPlaces(
   demon: Readonly<Demon>,
-  count = STANDARD_DEMON_TRAITS.gruntsPerCall,
+  count: number,
 ): { x: number; distance: number }[] {
   return Array.from({ length: count }, (_, index) => {
     const aside = (index - (count - 1) / 2) * (2 * SUMMON_ASIDE);

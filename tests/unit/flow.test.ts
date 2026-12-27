@@ -245,3 +245,31 @@ describe('toPanelText and bones', () => {
     expect(lineOn('over', null)).toBe('');
   });
 });
+
+describe('toPanelText and relics', () => {
+  const run = { kills: 2, waveNumber: 3, loadoutName: 'Butcher', elapsedSeconds: 60, outcome: null };
+  const relics = { ofRun: ['faintCall'], ofNextRun: ['crackedShields', 'secondBreath'] } as const;
+  const savings = (bones: number) => ({
+    progress: { bones, hasBeatenKing: true, unlocked: [] },
+    gathered: 40,
+    opensUnlocks: false,
+  });
+
+  it('says what the next run carries, before a run and after one', () => {
+    expect(toPanelText('title', run, null, savings(1100), relics)?.bones).toBe(
+      '1,100 bones. Carrying Cracked shields and Second breath.',
+    );
+    expect(toPanelText('title', run, null, savings(0), relics)?.bones).toBe(
+      'Carrying Cracked shields and Second breath.',
+    );
+    expect(toPanelText('over', run, null, savings(1100), relics)?.bones).toBe(
+      '40 bones gathered, 1,100 saved. Carrying Cracked shields and Second breath.',
+    );
+  });
+
+  it('says on the paused panel what this run set out with', () => {
+    expect(toPanelText('paused', run, null, savings(0), relics)?.message).toBe(
+      'Butcher. Wave 3, 2 demons killed. Carrying Faint call.',
+    );
+  });
+});

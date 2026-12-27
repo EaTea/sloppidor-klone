@@ -1,20 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { buyNewsOf, toUnlockRows } from '../../src/app/unlockPanel';
+import { buyNewsOf, carryLineOf, carryNewsOf, toUnlockRows } from '../../src/app/unlockPanel';
 import type { UnlockKind } from '../../src/app/unlocks';
 
 /** The offers of the rows for these savings. */
 function offers(bones: number, unlocked: UnlockKind[] = []) {
-  return toUnlockRows({ bones, hasBeatenKing: true, unlocked }).map((row) => row.offer);
+  return toUnlockRows({ bones, hasBeatenKing: true, unlocked }, []).map((row) => row.offer);
 }
 
 describe('toUnlockRows', () => {
-  it('has a row for each thing sold, in order', () => {
-    const rows = toUnlockRows({ bones: 0, hasBeatenKing: true, unlocked: [] });
+  it('has a row for everything sold, in order', () => {
+    const rows = toUnlockRows({ bones: 0, hasBeatenKing: true, unlocked: [] }, []);
 
-    expect(rows.map((row) => [row.name, row.loadout])).toEqual([
-      ['Lancer', 'lancer'],
-      ['Stormcaller', 'stormcaller'],
+    expect(rows.map((row) => [row.sort, row.name])).toEqual([
+      ['Loadout', 'Lancer'],
+      ['Loadout', 'Stormcaller'],
+      ['Relic', 'Cracked shields'],
+      ['Relic', 'Hollow bones'],
+      ['Relic', 'Faint call'],
+      ['Relic', 'First rites'],
+      ['Relic', 'Second breath'],
+      ['Slot', 'Second relic'],
     ]);
+  });
+
+  it('gives a relic its effect, and says whether it is carried', () => {
+    const progress = { bones: 0, hasBeatenKing: true, unlocked: ['hollowBones'] as const };
+    const rows = toUnlockRows(progress, ['hollowBones']);
+
+    expect(rows.find((row) => row.kind === 'hollowBones')).toMatchObject({
+      effect: 'Splitters are frail and leave one splitling',
+      isCarried: true,
+      offer: { isOwned: true },
+    });
+    expect(rows.find((row) => row.kind === 'faintCall')).toMatchObject({ isCarried: false });
   });
 
   it('offers what can be afforded, naming it', () => {
@@ -48,5 +66,45 @@ describe('buyNewsOf', () => {
 
     expect(buyNewsOf('lancer', progress)).toBe('Lancer bought, and picked for your next run.');
     expect(buyNewsOf('stormcaller', progress)).toBe('Stormcaller not bought: only 200 bones left.');
+  });
+
+  it('says that a bought relic is carried, and what made room for it', () => {
+    const progress = {
+      bones: 0,
+      hasBeatenKing: true,
+      unlocked: ['faintCall', 'hollowBones', 'secondRelic'] as const,
+    };
+
+    expect(buyNewsOf('hollowBones', progress, [], ['hollowBones'])).toBe(
+      'Hollow bones bought and carried.',
+    );
+    expect(buyNewsOf('hollowBones', progress, ['faintCall'], ['hollowBones'])).toBe(
+      'Hollow bones bought and carried. Faint call put down.',
+    );
+    expect(buyNewsOf('secondRelic', progress)).toBe(
+      'Second relic bought. You can now carry two relics.',
+    );
+    expect(buyNewsOf('secondBreath', progress)).toBe('Second breath not bought: only 0 bones left.');
+  });
+});
+
+describe('carryNewsOf', () => {
+  it('says what was picked up and what was put down', () => {
+    expect(carryNewsOf('hollowBones', [], ['hollowBones'])).toBe('Hollow bones carried.');
+    expect(carryNewsOf('hollowBones', ['faintCall'], ['hollowBones'])).toBe(
+      'Hollow bones carried. Faint call put down.',
+    );
+    expect(carryNewsOf('hollowBones', ['hollowBones'], [])).toBe('Hollow bones put down.');
+  });
+});
+
+describe('carryLineOf', () => {
+  it('counts the slots', () => {
+    const progress = { bones: 0, hasBeatenKing: true, unlocked: [] };
+
+    expect(carryLineOf(progress)).toBe('Carry one into each run.');
+    expect(carryLineOf({ ...progress, unlocked: ['secondRelic'] })).toBe(
+      'Carry two into each run.',
+    );
   });
 });

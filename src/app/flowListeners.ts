@@ -27,7 +27,7 @@ function listenForPress(button: HTMLElement, onPress: () => void): void {
   });
 }
 
-/** How long after the unlock screen opens or closes presses are ignored. */
+/** How long after the unlock screen opens, closes or sells presses are ignored. */
 const SWAP_SETTLE_MS = 400;
 
 /**
@@ -38,6 +38,10 @@ const SWAP_SETTLE_MS = 400;
  * it: after Back, perhaps "Run again", and on the unlock screen a buy button.
  * The same goes for the second of a double tap, so for a moment after a swap
  * presses by finger or mouse (not by keyboard) are swallowed on the whole panel.
+ *
+ * And after a buy button, whose place a relic's carry button takes: the second tap
+ * would put down what the first had just paid for. Carry buttons themselves start
+ * no such pause, so that several can be pressed quickly.
  */
 function listenForUnlockSwaps(
   elements: PanelElements,
@@ -77,6 +81,14 @@ function listenForUnlockSwaps(
   };
   elements.unlocksButton.addEventListener('click', swap('openUnlocks'));
   elements.backButton.addEventListener('click', swap('closeUnlocks'));
+  elements.unlockList.addEventListener('click', (event) => {
+    const pressed = event.target instanceof Element ? event.target.closest('button') : null;
+
+    // Only a carry button says whether it is pressed in.
+    if (pressed && !pressed.hasAttribute('aria-pressed')) {
+      swappedAtMs = performance.now();
+    }
+  });
 }
 
 /** Starts listening. Called once by src/main.ts. */
