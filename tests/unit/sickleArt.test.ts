@@ -58,11 +58,28 @@ describe('a sickle in flight', () => {
     expect(trailLean(sickle({ distance: 8, isReturning: true, drift: 0.02 }))).toBeLessThan(0);
   });
 
+  it('never trails past where it turned', () => {
+    // Just turned: its trail has only this far to reach back.
+    const shot = sickle({ distance: SICKLE_RANGE - 0.2, isReturning: true, drift: 0 });
+
+    expect(valuesOf(drawn(shot), 'lineTo')[1]).toBeCloseTo(
+      project(VIEW, shot.x, SICKLE_RANGE, 0.22).y,
+    );
+  });
+
+  it('is fainter while it circles, so that a volley does not hide demons', () => {
+    const solidity = (distance: number) =>
+      drawn(sickle({ distance }, true)).find((call) => call.name === 'rotate')!.alpha;
+
+    expect(solidity(SICKLE_RANGE)).toBeLessThan(0.7);
+    expect(solidity(8)).toBe(1);
+  });
+
   it('is bigger under the Harvest moon', () => {
     const size = (hasSpecial: boolean) =>
       valuesOf(drawn(sickle({ distance: 8 }, hasSpecial)), 'scale')[0]!;
 
-    expect(size(true)).toBeGreaterThan(size(false) * 1.3);
+    expect(size(true)).toBeGreaterThan(size(false) * 1.2);
   });
 
   it.each([false, true])('sweeps only while circling at its range (calm %s)', (calm) => {

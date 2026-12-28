@@ -40,10 +40,12 @@ const TRAIL_ALPHA = 0.42;
  * keeps however far off it is: it shrinks less than the corridor does, to stay
  * a sickle at its range on a phone.
  */
-const SICKLE_SIZE = 0.115;
-const SICKLE_FAR_PART = 0.4;
+const SICKLE_SIZE = 0.1;
+const SICKLE_FAR_PART = 0.2;
 /** How much bigger a Harvest moon sickle is. */
-const HARVEST_SIZE = 1.45;
+const HARVEST_SIZE = 1.3;
+/** How solid a circling sickle is: a full volley hangs there, over the demons. */
+const CIRCLING_ALPHA = 0.5;
 /** How far a sickle turns for each unit flown, and for each second it circles. */
 const SPIN_PER_UNIT = 0.65;
 const SPIN_PER_SECOND = 20;
@@ -288,7 +290,7 @@ function drawSweep(brush: Brush, shot: Readonly<Shot>, centre: ScreenPoint, size
   const end = start + Math.PI * (calm ? 0.9 : 1.35);
   const radius = size * 1.75;
 
-  context.globalAlpha = 0.6;
+  context.globalAlpha = 0.3;
   context.fillStyle = BONE;
   context.beginPath();
   context.arc(centre.x, centre.y, radius, start, end);
@@ -356,7 +358,8 @@ function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
 
   sickleTrail(brush, shot);
   // It has got to its range and not yet turned: it is circling there.
-  if (isHarvest && !shot.isReturning && shot.distance >= shot.endDistance!) {
+  const isCircling = isHarvest && !shot.isReturning && shot.distance >= shot.endDistance!;
+  if (isCircling) {
     drawSweep(brush, shot, centre, size);
   }
 
@@ -366,6 +369,7 @@ function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
   }
 
   context.save();
+  context.globalAlpha = isCircling ? CIRCLING_ALPHA : 1;
   context.translate(centre.x, centre.y);
   context.rotate(angle);
   context.scale(size, size);
