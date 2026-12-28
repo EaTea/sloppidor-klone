@@ -1,5 +1,5 @@
 /** Steps shared by the end-to-end tests. */
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Opens the game, starts a run from the title and leaves the mouse in the
@@ -18,9 +18,12 @@ export async function startRun(page: Page, query = ''): Promise<void> {
 
 /**
  * Lets an idle run come to its end. The page's clock must already be the test's
- * own (`page.clock.install()`), so that it can be hurried.
+ * own (`page.clock.install()`), so that it can be hurried. It still draws every
+ * frame of a run, which takes most of a test's usual time by itself, so the test
+ * is given three times as long.
  */
 export async function playToGameOver(page: Page): Promise<void> {
+  test.slow();
   const over = page.getByRole('dialog', { name: 'You fell' });
   await expect(async () => {
     await page.clock.runFor(10_000);
