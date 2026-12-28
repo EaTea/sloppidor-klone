@@ -7,9 +7,19 @@
 import type { WeaponKind } from '../rules/weapons';
 import { BONE, FIRE, INK, TEAL } from './colours';
 import { fillOval, fillPolygon } from './shapes';
+import { drawSickleShape, SICKLE_BOUNDS } from './sickle';
 
-/** Draws one weapon, moved down by `kick`. */
-type Drawing = (context: CanvasRenderingContext2D, kick: number) => void;
+/**
+ * Draws one weapon, moved down by `kick`. `onPale` is true for a picture on a
+ * card or gate, where a bone part must be drawn dark to show.
+ */
+type Drawing = (context: CanvasRenderingContext2D, kick: number, onPale?: boolean) => void;
+
+/**
+ * Where the sickle is held, and how big, so that its point curls in just above
+ * the helmet and its handle runs down behind the cloak.
+ */
+const HELD_SICKLE = { x: 1.15, y: -2.45, size: 1.05 };
 
 /** An upright bar in the given colour, from its top left corner. */
 function bar(
@@ -77,8 +87,16 @@ const DRAWINGS: Record<WeaponKind, Drawing> = {
     context.lineTo(1.1, -3.1 + kick);
     context.stroke();
   },
-  // A placeholder until the sickle is drawn: the lance's pole and head.
-  graveSickle: (context, kick) => DRAWINGS.lance(context, kick),
+  // A sickle held upright, its blade curling over beside the helmet.
+  graveSickle: (context, kick, onPale) => {
+    context.save();
+    context.translate(HELD_SICKLE.x, HELD_SICKLE.y + kick);
+    context.scale(HELD_SICKLE.size, HELD_SICKLE.size);
+    // A heavier edge than in flight, so that it stands out beside the hero; on a
+    // card the blade is dark already, and an edge would fill in its curve.
+    drawSickleShape(context, onPale ? 0.02 : 0.19, onPale ? INK : BONE);
+    context.restore();
+  },
 };
 
 /** Draws the weapon of a kind. Called by hero.ts, behind the cloak. */
@@ -97,8 +115,12 @@ const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
   lance: [0.32, -4.85, 0.7, 3.95],
   fireFlask: [0.3, -3.1, 1.1, 2.2],
   chainBolt: [0.25, -3.2, 0.95, 2.3],
-  // The lance's, whose drawing it borrows for now.
-  graveSickle: [0.32, -4.85, 0.7, 3.95],
+  graveSickle: [
+    HELD_SICKLE.x + SICKLE_BOUNDS[0] * HELD_SICKLE.size,
+    HELD_SICKLE.y + SICKLE_BOUNDS[1] * HELD_SICKLE.size,
+    SICKLE_BOUNDS[2] * HELD_SICKLE.size,
+    SICKLE_BOUNDS[3] * HELD_SICKLE.size,
+  ],
 };
 
 /**
@@ -119,6 +141,6 @@ export function drawWeaponIcon(
   context.rotate(Math.PI / 2);
   context.scale(size, size);
   context.translate(-(left + width / 2), -(top + height / 2));
-  DRAWINGS[weapon](context, 0);
+  DRAWINGS[weapon](context, 0, true);
   context.restore();
 }

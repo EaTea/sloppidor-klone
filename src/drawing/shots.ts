@@ -9,14 +9,17 @@
  * kindling flask trails embers, a bursting chain bolt carries a spark, and
  * burning ground lies flat on the floor, drawn apart, under the demons.
  *
- * Each leaves a faint trail of its own behind it (nearer the hero), and grows
- * bolder as damage is upgraded.
+ * A grave sickle spins, out and back. Each shot leaves a faint trail of its own
+ * behind it (nearer the hero, but farther off for a sickle coming back), and
+ * grows bolder as damage is upgraded.
  */
 import { BURST_STRETCH, WEAPONS, type Shot, type WeaponKind } from '../rules/weapons';
+import { SICKLE_RANGE } from '../rules/weapons/graveSickle';
 import { FAR_DISTANCE, SHOT_START_DISTANCE } from '../rules/world';
 import { BONE, FIRE, INK, TEAL } from './colours';
 import { project, type ScreenPoint, type View } from './projection';
 import { fillOval, fillPolygon } from './shapes';
+import { drawSickleShape } from './sickle';
 
 /** Height above the floor that shots fly at, and the length of a streak. */
 const SHOT_HEIGHT = 0.22;
@@ -32,6 +35,24 @@ const ECHO_ALPHA = 0.55;
 const BOLDEST = 1.7;
 /** How solid a trail is. */
 const TRAIL_ALPHA = 0.42;
+/**
+ * A sickle's half width, as a part of the corridor's, and the part of that it
+ * keeps however far off it is: it shrinks less than the corridor does, to stay
+ * a sickle at its range on a phone.
+ */
+const SICKLE_SIZE = 0.115;
+const SICKLE_FAR_PART = 0.4;
+/** How much bigger a Harvest moon sickle is. */
+const HARVEST_SIZE = 1.45;
+/** How far a sickle turns for each unit flown, and for each second it circles. */
+const SPIN_PER_UNIT = 0.65;
+const SPIN_PER_SECOND = 20;
+/** The tilt of a sickle held still for those who ask for less motion. */
+const CALM_TILT = 0.45;
+/** A sickle's trail going out and coming back, and its most sideways reach. */
+const SICKLE_TRAIL = 2.6;
+const RETURN_TRAIL = 1.8;
+const TRAIL_REACH = 0.3;
 /** Points round a patch of burning ground, and flames standing in it. */
 const PATCH_POINTS = 18;
 const FLAMES = 5;
@@ -258,17 +279,98 @@ function drawChain(brush: Brush, shot: Readonly<Shot>): void {
 }
 
 /**
- * A grave sickle, for now a plain bent stroke: a placeholder until it is given a
- * look of its own.
+ * The pale sweep of a Harvest moon sickle circling at its range: a crescent
+ * about it, going round, or held over its far side if less motion is asked for.
+ */
+function drawSweep(brush: Brush, shot: Readonly<Shot>, centre: ScreenPoint, size: number): void {
+  const { context, calm } = brush;
+  const start = calm ? Math.PI * 1.05 : -shot.secondsLeft! * SPIN_PER_SECOND * 0.8;
+  const end = start + Math.PI * (calm ? 0.9 : 1.35);
+  const radius = size * 1.75;
+
+  context.globalAlpha = 0.6;
+  context.fillStyle = BONE;
+  context.beginPath();
+  context.arc(centre.x, centre.y, radius, start, end);
+  // Back along a tighter curve, which leaves a crescent with pointed ends.
+  const middle = (start + end) / 2;
+  const half = (end - start) / 2;
+  context.quadraticCurveTo(
+    centre.x + Math.cos(middle) * radius * (2 * 0.62 - Math.cos(half)),
+    centre.y + Math.sin(middle) * radius * (2 * 0.62 - Math.cos(half)),
+    centre.x + Math.cos(start) * radius,
+    centre.y + Math.sin(start) * radius,
+  );
+  context.fill();
+  context.globalAlpha = 1;
+}
+
+/**
+ * The streak a sickle leaves. Going out it lies towards the hero, as for other
+ * shots. Coming back it is on the far side, teal, and leans with the sickle's
+ * sideways movement (`drift`, set by the rules), so that it reads as coming
+ * home. It never reaches past where the sickle turned.
+ */
+function sickleTrail(brush: Brush, shot: Readonly<Shot>): void {
+  if (!shot.isReturning) {
+    trail(brush, shot, BONE, SICKLE_TRAIL, 0.035);
+    return;
+  }
+
+  const { context, view } = brush;
+  // A sudden sideways move near the hero makes a steep drift: keep it short.
+  const length = Math.min(
+    RETURN_TRAIL,
+    SICKLE_RANGE - shot.distance,
+    TRAIL_REACH / Math.abs(shot.drift || 1e-9),
+  );
+  const head = along(brush, shot, 0);
+  const tail = along(brush, shot, Math.max(0, length));
+
+  context.globalAlpha = TRAIL_ALPHA * 1.8;
+  context.lineCap = 'butt';
+  context.strokeStyle = TEAL;
+  context.lineWidth = Math.max(2, view.halfWidth * 0.045 * head.scale);
+  context.beginPath();
+  context.moveTo(head.x, head.y);
+  context.lineTo(tail.x, tail.y);
+  context.stroke();
+  context.globalAlpha = 1;
+}
+
+/**
+ * A grave sickle, spinning as it flies. With less motion it is held still, its
+ * blade leading: up going out, and turned over coming back.
  */
 function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
-  const points = [
-    along(brush, shot, 0, -0.06),
-    along(brush, shot, STREAK_LENGTH),
-    along(brush, shot, 0, 0.06),
-  ];
+  const { context, view, calm } = brush;
+  const centre = along(brush, shot, 0);
+  const isHarvest = shot.form === 'harvesting';
+  const size =
+    view.halfWidth *
+    SICKLE_SIZE *
+    (SICKLE_FAR_PART + (1 - SICKLE_FAR_PART) * centre.scale) *
+    (isHarvest ? HARVEST_SIZE : 1) *
+    // Only part of the boldness, as a much bigger sickle would hide its row.
+    (1 + (boldnessOf(shot) - 1) * 0.35);
 
-  stroke(brush, points, BONE, 0.028 * boldnessOf(shot));
+  sickleTrail(brush, shot);
+  // It has got to its range and not yet turned: it is circling there.
+  if (isHarvest && !shot.isReturning && shot.distance >= shot.endDistance!) {
+    drawSweep(brush, shot, centre, size);
+  }
+
+  let angle = CALM_TILT + (shot.isReturning ? Math.PI : 0);
+  if (!calm) {
+    angle = shot.distance * SPIN_PER_UNIT - (shot.secondsLeft ?? 0) * SPIN_PER_SECOND;
+  }
+
+  context.save();
+  context.translate(centre.x, centre.y);
+  context.rotate(angle);
+  context.scale(size, size);
+  drawSickleShape(context, 0.17);
+  context.restore();
 }
 
 /** How the shots that are drawn one by one look; pellets go all together. */

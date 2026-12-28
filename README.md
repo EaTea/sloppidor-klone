@@ -44,7 +44,7 @@ are written exactly as below; anything else is ignored.
 
 The grave sickle cannot be bought yet, so no gate offers it and its loadout, the
 Reaper (moves 15% faster and fills gates 35% faster, demons hurt 10% more), is not on the panels. It can be
-tried with `?weapon=graveSickle`, and still borrows the look and sound of others.
+tried with `?weapon=graveSickle`.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.

@@ -74,6 +74,8 @@ function turnBack(sickle: Shot): void {
  * corridor, so it gets to the hero's line just where the hero stands, however
  * long the steps. The hero and the sickle are both inside the walls, so
  * everywhere between them is too.
+ * It also notes its `drift`, the sideways movement for each unit flown, which
+ * its trail leans by (drawing/shots.ts).
  */
 function flyOutAndBack(sickle: Shot, secondsPassed: number, heroX: number): void {
   const advance = sickle.speed * secondsPassed;
@@ -93,7 +95,10 @@ function flyOutAndBack(sickle: Shot, secondsPassed: number, heroX: number): void
   const distance = Math.max(0, sickle.distance - advance);
   const shareOfWayHome = (sickle.distance - distance) / sickle.distance;
 
+  const xBefore = sickle.x;
+
   sickle.x += (heroX - sickle.x) * shareOfWayHome;
+  sickle.drift = (sickle.x - xBefore) / (distance - sickle.distance);
   sickle.distance = distance;
 }
 

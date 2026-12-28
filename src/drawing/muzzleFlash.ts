@@ -71,9 +71,19 @@ const FLASHES: Record<WeaponKind, (context: CanvasRenderingContext2D, size: numb
     context.stroke();
     fillOval(context, TEAL, { x: 0.72, y: -3.15 }, 0.3 * size, 0.3 * size);
   },
-  // A placeholder until the sickle is given a flash of its own.
+  // The sweep of a throw: two arcs swung over the top of the blade.
   graveSickle: (context, size) => {
-    fillOval(context, BONE, { x: 0.67, y: -2.6 }, 0.45 * size, 0.45 * size);
+    context.lineCap = 'round';
+    for (const [colour, radius, width] of [
+      [BONE, 1.55, 0.2],
+      [TEAL, 1.95, 0.13],
+    ] as const) {
+      context.strokeStyle = colour;
+      context.lineWidth = width * size;
+      context.beginPath();
+      context.arc(1, -2.5, radius, Math.PI * (1.75 - 0.6 * size), Math.PI * 1.85);
+      context.stroke();
+    }
   },
 };
 
