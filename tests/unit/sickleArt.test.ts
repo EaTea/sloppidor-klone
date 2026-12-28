@@ -138,7 +138,7 @@ describe('the sickle in the hand and on the cards', () => {
     // The icon's own scale comes before the drawing's: together they say how
     // many pixels a unit of the sickle takes, and it is two units across.
     const [icon, own] = calls.filter((call) => call.name === 'scale');
-    const pixels = (icon!.values[0] as number) * (own!.values[0] as number) * 2;
+    const pixels = (icon!.values[0] as number) * (own!.values[1] as number) * 2;
 
     expect(pixels).toBeGreaterThan(20);
     expect(pixels).toBeLessThanOrEqual(28);

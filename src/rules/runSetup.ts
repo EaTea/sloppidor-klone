@@ -1,6 +1,7 @@
 /**
  * What a run is given besides its seed and its loadout. Unlocks between runs
- * fill this in (relics.ts, vows.ts); with nothing unlocked a run gets the standard setup.
+ * fill this in (relics.ts, vows.ts, and bought weapons below); with nothing
+ * unlocked a run gets the standard setup.
  *
  *   createGame(seed, start, triedBoss, setup) --> GameState.setup --> gates.ts
  *                                                         |
@@ -32,8 +33,8 @@ export interface RunSetup {
  *
  * The order matters: a gate picks its weapon by a seeded random index into the
  * pool, so reordering it changes what the same seed offers (and breaks replays).
- * It is the order of the keys of `WEAPONS`, without the grave sickle, which is to
- * be bought.
+ * It is the order of the keys of `WEAPONS`, without the grave sickle, which is
+ * bought and then added by `setupWithWeapons`.
  */
 export const STANDARD_RUN_SETUP: Readonly<RunSetup> = {
   weaponPool: ['crossbow', 'scattergun', 'lance', 'fireFlask', 'chainBolt'],
@@ -41,3 +42,20 @@ export const STANDARD_RUN_SETUP: Readonly<RunSetup> = {
   gateStartLevels: 0,
   secondBreathHealth: 0,
 };
+
+/**
+ * A setup whose gates may also offer some bought weapons. They go after the
+ * standard ones, in the order given, so that the order stays fixed. With none it
+ * is the setup handed in, itself. Called by src/main.ts as a run is made, with
+ * `ownedWeapons` (app/unlocks.ts).
+ */
+export function setupWithWeapons(
+  setup: Readonly<RunSetup>,
+  weapons: readonly WeaponKind[],
+): Readonly<RunSetup> {
+  if (weapons.length === 0) {
+    return setup;
+  }
+
+  return { ...setup, weaponPool: [...setup.weaponPool, ...weapons] };
+}

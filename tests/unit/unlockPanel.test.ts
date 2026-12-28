@@ -21,6 +21,7 @@ describe('toUnlockRows', () => {
     expect(rows.map((row) => [row.sort, row.name])).toEqual([
       ['Loadout', 'Lancer'],
       ['Loadout', 'Stormcaller'],
+      ['Weapon', 'Grave sickle'],
       ['Relic', 'Cracked shields'],
       ['Relic', 'Hollow bones'],
       ['Relic', 'Faint call'],
@@ -34,7 +35,7 @@ describe('toUnlockRows', () => {
 
   it('gives a relic its effect, and says whether it is carried', () => {
     const progress = { bones: 0, hasBeatenKing: true, unlocked: ['hollowBones'] as const };
-    const rows = toUnlockRows(progress, { relics: ['hollowBones'], vows: [] });
+    const rows = toUnlockRows(progress, { ...NO_CHOICES, relics: ['hollowBones'] });
 
     expect(rows.find((row) => row.kind === 'hollowBones')).toMatchObject({
       effect: 'Splitters are frail and leave one splitling',
@@ -46,7 +47,7 @@ describe('toUnlockRows', () => {
 
   it('gives a vow its effect, and says whether it is taken', () => {
     const progress = { bones: 0, hasBeatenKing: true, unlocked: ['restlessDead'] as const };
-    const rows = toUnlockRows(progress, { relics: [], vows: ['restlessDead'] });
+    const rows = toUnlockRows(progress, { ...NO_CHOICES, vows: ['restlessDead'] });
 
     expect(rows.find((row) => row.kind === 'restlessDead')).toMatchObject({
       sort: 'Vow',
@@ -75,6 +76,21 @@ describe('toUnlockRows', () => {
     [0, '800 more bones needed'],
   ])('with %i bones says how many are missing', (bones, missing) => {
     expect(offers(bones)[0]).toMatchObject({ isOwned: false, missing });
+  });
+
+  it('gives a weapon the loadout that comes with it, and its price', () => {
+    const rows = toUnlockRows({ bones: 2000, hasBeatenKing: true, unlocked: [] }, NO_CHOICES);
+
+    expect(rows.find((row) => row.kind === 'graveSickle')).toMatchObject({
+      sort: 'Weapon',
+      loadout: 'reaper',
+      offer: {
+        isOwned: false,
+        label: 'Buy for 2,000 bones',
+        accessibleName: 'Buy Grave sickle for 2,000 bones',
+        missing: '',
+      },
+    });
   });
 
   it('marks what is owned', () => {
@@ -110,6 +126,19 @@ describe('buyNewsOf', () => {
       'Second relic bought. You can now carry two relics.',
     );
     expect(buyNewsOf('secondBreath', progress)).toBe('Second breath not bought: only 0 bones left.');
+  });
+});
+
+describe('the news of a weapon', () => {
+  it('says the Reaper is picked, or that the bones had gone', () => {
+    const progress = { bones: 5, hasBeatenKing: true, unlocked: ['graveSickle'] as const };
+
+    expect(buyNewsOf('graveSickle', progress)).toBe(
+      'Grave sickle bought. The Reaper is picked for your next run.',
+    );
+    expect(buyNewsOf('graveSickle', { ...progress, unlocked: [] })).toBe(
+      'Grave sickle not bought: only 5 bones left.',
+    );
   });
 });
 

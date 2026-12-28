@@ -141,8 +141,8 @@ the work that needs them and get a pull request of their own.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the unlock screen, relics and vows are merged, and
-the Grave sickle is being built.
+Status: agreed with the owner; the unlock screen, relics and vows are merged, the
+Grave sickle is built, and the Funeral bell is next.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -244,7 +244,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       but not a pull request, as it is small and nothing would use it yet
 - [x] Grave sickle in the rules, with its special upgrade, loadout and balance check
 - [x] Its look and sound
-- [ ] Buying it, which opens its loadout and lets gates offer it
+- [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Grave sickle.** One weapon at a time, so that each can be played
   and judged before the next
 - [ ] Funeral bell, with the same steps

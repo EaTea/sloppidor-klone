@@ -49,7 +49,7 @@ import { listenForSound } from './app/soundControls';
 import { loadSoundChoice, saveSoundChoice } from './app/soundStorage';
 import { allowedVows, toggleSworn } from './app/swornVows';
 import { buyNewsOf, carryNewsOf, createUnlockList, vowNewsOf } from './app/unlockPanel';
-import { openLoadouts, relicSlots, UNLOCKS, type UnlockKind } from './app/unlocks';
+import { openLoadouts, ownedWeapons, relicSlots, UNLOCKS, type UnlockKind } from './app/unlocks';
 import { loadVows, refreshVows, saveVows } from './app/vowsStorage';
 import { parseBoss } from './bossChoice';
 import { createEffects } from './drawing/effects';
@@ -68,6 +68,7 @@ import { listenForInput } from './input/listeners';
 import { startFrameLoop } from './loop/frameLoop';
 import { advanceGame, createGame } from './rules/game';
 import { DEFAULT_LOADOUT, LOADOUTS, type LoadoutKind } from './rules/loadouts';
+import { setupWithWeapons } from './rules/runSetup';
 import { setupWithRelics, type RelicKind } from './rules/relics';
 import { setupWithVows, type VowKind } from './rules/vows';
 import { WEAPONS } from './rules/weapons';
@@ -132,10 +133,10 @@ if (!soundButton) {
   throw new Error('index.html is missing the #sound element.');
 }
 
-/** The relics and vows the next run takes, going by what is bought. */
+/** The relics, vows and extra weapons of the next run, going by what is bought. */
 function nextChoices(): RunChoices {
-  // A run that gives no bones takes neither: a seed from the address must give
-  // everyone the same run.
+  // A run that gives no bones takes none of them: a seed from the address must
+  // give everyone the same run.
   if (!givesBones) {
     return NO_CHOICES;
   }
@@ -145,6 +146,7 @@ function nextChoices(): RunChoices {
   return {
     relics: allowedCarried(rememberedRelics, unlocked),
     vows: allowedVows(rememberedVows, unlocked),
+    offeredWeapons: ownedWeapons(unlocked),
   };
 }
 
@@ -159,7 +161,10 @@ function createRun() {
       chooseSeed(window.location.search, Math.random),
       tryWeapon ?? LOADOUTS[chosenLoadout],
       tryBoss,
-      setupWithVows(setupWithRelics(choices.relics), choices.vows),
+      setupWithWeapons(
+        setupWithVows(setupWithRelics(choices.relics), choices.vows),
+        choices.offeredWeapons,
+      ),
     ),
     // Particles and shake are decoration, so their chance needs no seed.
     effects: createEffects(Math.random, givesBones),
@@ -235,15 +240,15 @@ function toggleVow(vow: VowKind): void {
 
 /**
  * Buys from the unlock screen, and brings everything on the page up to date. A
- * loadout is also picked, a relic carried and a vow taken, since whoever has just
- * bought one wants to play it.
+ * loadout (a bought weapon brings one) is also picked, a relic carried and a vow
+ * taken, since whoever has just bought one wants to play it.
  */
 function buy(kind: UnlockKind): void {
   savings = buyWithBones(storage, savings, kind);
   const before = nextChoices();
   if (savings.progress.unlocked.includes(kind)) {
     const unlock = UNLOCKS[kind];
-    if (unlock.sort === 'Loadout') {
+    if (unlock.sort === 'Loadout' || unlock.sort === 'Weapon') {
       chooseLoadout(unlock.loadout);
     } else if (unlock.sort === 'Relic' && !before.relics.includes(unlock.relic)) {
       const slots = relicSlots(savings.progress.unlocked);

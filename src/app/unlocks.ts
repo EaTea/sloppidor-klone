@@ -7,14 +7,25 @@
  *   UNLOCKS --bought (Progress.unlocked)--> openLoadouts --> loadout picker
  *                                     |
  *                                     +--> ownedRelics, relicSlots --> carried relics
- *                                     `--> ownedVows --> vows taken
+ *                                     +--> ownedVows --> vows taken
+ *                                     `--> ownedWeapons --> what gates also offer
  */
 import { FREE_LOADOUTS, LOADOUTS, type LoadoutKind } from '../rules/loadouts';
 import { RELICS, type RelicKind } from '../rules/relics';
 import { VOWS, type VowKind } from '../rules/vows';
+import { WEAPONS, type WeaponKind } from '../rules/weapons';
 
-/** The name a purchase is remembered by. Relics and vows go by their own names. */
-export type UnlockKind = 'lancer' | 'stormcaller' | RelicKind | 'secondRelic' | VowKind;
+/**
+ * The name a purchase is remembered by. Relics, vows and weapons go by their own
+ * names.
+ */
+export type UnlockKind =
+  | 'lancer'
+  | 'stormcaller'
+  | 'graveSickle'
+  | RelicKind
+  | 'secondRelic'
+  | VowKind;
 
 /** What every thing for sale has. */
 interface UnlockBase {
@@ -30,6 +41,13 @@ export type Unlock = UnlockBase &
     | {
         sort: 'Loadout';
         /** The loadout that buying it opens. */
+        loadout: LoadoutKind;
+      }
+    | {
+        sort: 'Weapon';
+        /** The weapon that gates may offer once it is bought. */
+        weapon: WeaponKind;
+        /** The loadout that starts with it, which buying also opens. */
         loadout: LoadoutKind;
       }
     | {
@@ -51,6 +69,11 @@ function loadoutUnlock(loadout: LoadoutKind, price: number): Unlock {
   return { name: LOADOUTS[loadout].name, sort: 'Loadout', price, loadout };
 }
 
+/** The entry for a weapon, named as the weapon is, with the loadout it brings. */
+function weaponUnlock(weapon: WeaponKind, loadout: LoadoutKind, price: number): Unlock {
+  return { name: WEAPONS[weapon].name, sort: 'Weapon', price, weapon, loadout };
+}
+
 /** The entry for a relic, named as the relic is. */
 function relicUnlock(relic: RelicKind, price: number): Unlock {
   return { name: RELICS[relic].name, sort: 'Relic', price, relic };
@@ -65,6 +88,7 @@ function vowUnlock(vow: VowKind, price: number): Unlock {
 export const UNLOCKS: Record<UnlockKind, Unlock> = {
   lancer: loadoutUnlock('lancer', 800),
   stormcaller: loadoutUnlock('stormcaller', 800),
+  graveSickle: weaponUnlock('graveSickle', 'reaper', 2000),
   crackedShields: relicUnlock('crackedShields', 1200),
   hollowBones: relicUnlock('hollowBones', 1200),
   faintCall: relicUnlock('faintCall', 1500),
@@ -82,18 +106,30 @@ export function isUnlockKind(name: unknown): name is UnlockKind {
 }
 
 /**
- * The loadouts a player may pick: the free ones and those bought, in the order
- * of LOADOUTS. Takes `Progress.unlocked`.
+ * The loadouts a player may pick: the free ones and those bought, alone or with
+ * a weapon, in the order of LOADOUTS. Takes `Progress.unlocked`.
  */
 export function openLoadouts(unlocked: readonly UnlockKind[]): LoadoutKind[] {
   const bought = unlocked.flatMap((kind) => {
     const unlock = UNLOCKS[kind];
-    return unlock.sort === 'Loadout' ? [unlock.loadout] : [];
+    return unlock.sort === 'Loadout' || unlock.sort === 'Weapon' ? [unlock.loadout] : [];
   });
 
   return (Object.keys(LOADOUTS) as LoadoutKind[]).filter(
     (loadout) => FREE_LOADOUTS.includes(loadout) || bought.includes(loadout),
   );
+}
+
+/**
+ * The weapons that have been bought, in the order they are sold, whatever the
+ * order they were bought in: gates pick from the pool by a seeded index, so its
+ * order must not depend on the player's history (see rules/runSetup.ts).
+ */
+export function ownedWeapons(unlocked: readonly UnlockKind[]): WeaponKind[] {
+  return (Object.keys(UNLOCKS) as UnlockKind[]).flatMap((kind) => {
+    const unlock = UNLOCKS[kind];
+    return unlock.sort === 'Weapon' && unlocked.includes(kind) ? [unlock.weapon] : [];
+  });
 }
 
 /** How many relics can be carried: one, or two once the second slot is bought. */

@@ -20,9 +20,11 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Alchemist | Fire flask | Heals 4 at the start of every wave but the first. | Starts at 60 health (maximum is 100). |
 | Lancer    | Lance      | Moves 30% faster, and demons that get through hurt 30% less (rounded to whole health). | Each hit on a gate counts 10% less. |
 | Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Moves 20% slower.                       |
+| Reaper    | Grave sickle | Moves 15% faster, and each hit on a gate counts 35% more. | Demons that get through hurt 10% more (rounded to whole health). |
 
 Lancer and Stormcaller are bought with bones on the unlock screen (see
-"Bones"); once bought, they are offered with the others. With more than three
+"Bones"), and the Reaper comes with the grave sickle, bought there too; once
+bought, they are offered with the others. With more than three
 loadouts, the choice shows as small tiles, with the chosen one's weapon, perk and
 drawback below.
 
@@ -42,9 +44,10 @@ are written exactly as below; anything else is ignored.
 | `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
 | `graveSickle` | Two sickles fly out, turn, and come back to wherever you are by then, cutting both ways. Each passes through a few demons each way. One stopped on the way out does not return. | **Harvest moon:** wider sickles that circle for a moment before coming back. |
 
-The grave sickle cannot be bought yet, so no gate offers it and its loadout, the
-Reaper (moves 15% faster and fills gates 35% faster, demons hurt 10% more), is not on the panels. It can be
-tried with `?weapon=graveSickle`.
+The grave sickle is bought with bones (2,000, see "Bones"), which also opens its
+loadout, the Reaper; only then do weapon gates offer it too. The others are open
+to everyone. Runs with `?weapon=`, `?boss=` or a `?seed=` never offer it, though
+`?weapon=graveSickle` tries it.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
@@ -149,11 +152,12 @@ saved. A run you leave unfinished gives none.
 
 Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
 main button on the title and game over panels. It lists what is for sale: the
-Lancer and Stormcaller loadouts at 800 bones each, relics and a second slot for
+Lancer and Stormcaller loadouts at 800 bones each, the grave sickle (with the
+Reaper) at 2,000, relics and a second slot for
 them (see "Relics") and vows (see "Vows"), with how many more bones you need for
 those you cannot afford. The list scrolls where the screen is short. **Back**
 returns to where you were. A loadout you buy is picked for your next run at
-once.
+once, as is the Reaper when you buy the grave sickle.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such

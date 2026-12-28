@@ -16,10 +16,10 @@ import { drawSickleShape, SICKLE_BOUNDS } from './sickle';
 type Drawing = (context: CanvasRenderingContext2D, kick: number, onPale?: boolean) => void;
 
 /**
- * Where the sickle is held, and how big, so that its point curls in just above
- * the helmet and its handle runs down behind the cloak.
+ * Where the sickle is held, how big, and how far it leans out. Its blade curls
+ * away from the hero: curling in over the helmet, it looked like a question mark.
  */
-const HELD_SICKLE = { x: 1.15, y: -2.45, size: 1.05 };
+const HELD_SICKLE = { x: 1.05, y: -2.35, size: 1, lean: 0.35 };
 
 /** An upright bar in the given colour, from its top left corner. */
 function bar(
@@ -87,11 +87,15 @@ const DRAWINGS: Record<WeaponKind, Drawing> = {
     context.lineTo(1.1, -3.1 + kick);
     context.stroke();
   },
-  // A sickle held upright, its blade curling over beside the helmet.
+  // A sickle held out to the side, its blade curling away from the hero.
   graveSickle: (context, kick, onPale) => {
     context.save();
     context.translate(HELD_SICKLE.x, HELD_SICKLE.y + kick);
-    context.scale(HELD_SICKLE.size, HELD_SICKLE.size);
+    if (!onPale) {
+      context.rotate(HELD_SICKLE.lean);
+    }
+    // Mirrored, as the shape itself curls to the left.
+    context.scale(-HELD_SICKLE.size, HELD_SICKLE.size);
     // A heavier edge than in flight, so that it stands out beside the hero; on a
     // card the blade is dark already, and an edge would fill in its curve.
     drawSickleShape(context, onPale ? 0.02 : 0.19, onPale ? INK : BONE);
@@ -116,7 +120,8 @@ const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
   fireFlask: [0.3, -3.1, 1.1, 2.2],
   chainBolt: [0.25, -3.2, 0.95, 2.3],
   graveSickle: [
-    HELD_SICKLE.x + SICKLE_BOUNDS[0] * HELD_SICKLE.size,
+    // Its right edge is on the left, being mirrored.
+    HELD_SICKLE.x - (SICKLE_BOUNDS[0] + SICKLE_BOUNDS[2]) * HELD_SICKLE.size,
     HELD_SICKLE.y + SICKLE_BOUNDS[1] * HELD_SICKLE.size,
     SICKLE_BOUNDS[2] * HELD_SICKLE.size,
     SICKLE_BOUNDS[3] * HELD_SICKLE.size,
