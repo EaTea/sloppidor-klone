@@ -229,7 +229,7 @@ describe('Harvest moon', () => {
     expect(cutsAt(true)).toBe(1);
   });
 
-  it('cuts what comes to it while it circles, only once until it turns', () => {
+  it('cuts what comes to it while it circles once, and again on its way back', () => {
     const state = sickleRun(true);
     advanceGame(state, { targetX: 0 }, TICK_SECONDS);
     state.fireCooldownSeconds = Infinity;
@@ -242,9 +242,14 @@ describe('Harvest moon', () => {
     while (!state.shots[0]!.isReturning) {
       events.push(...advanceGame(state, { targetX: 0 }, TICK_SECONDS));
     }
-    // Its 0.6 s of circling lets the brute walk well past, so that the way back
-    // cannot cut it a second time.
+    // Circling through it for 0.6 s is still a single cut.
     expect(cuts(events)[newcomer.id]).toBe(1);
+
+    // It flies far faster than a brute walks, and so catches it up going home.
+    while (state.shots.length > 0) {
+      events.push(...advanceGame(state, { targetX: 0 }, TICK_SECONDS));
+    }
+    expect(cuts(events)[newcomer.id]).toBe(2);
   });
 });
 

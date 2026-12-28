@@ -153,9 +153,8 @@ saved. A run you leave unfinished gives none.
 Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
 main button on the title and game over panels. It lists what is for sale: the
 Lancer and Stormcaller loadouts at 800 bones each, the grave sickle (with the
-Reaper) at 2,000, relics and a second slot for
-them (see "Relics") and vows (see "Vows"), with how many more bones you need for
-those you cannot afford. The list scrolls where the screen is short. **Back**
+Reaper) at 2,000, relics and a second slot for them (see "Relics") and vows (see
+"Vows"), with how many more bones you need for those you cannot afford. The list scrolls where the screen is short. **Back**
 returns to where you were. A loadout you buy is picked for your next run at
 once, as is the Reaper when you buy the grave sickle.
 

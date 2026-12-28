@@ -41,7 +41,8 @@ test and review), and a game engine such as Phaser (more than this needs).
 
 Each milestone is one or more small commits and ends in a pull request. All are
 behaviour changes, except those marked as internal refactors, which come before
-the work that needs them and get a pull request of their own.
+the work that needs them and get a pull request of their own, or a commit of
+their own where the plan says so.
 
 ### 1. Playable core
 - [x] Skeleton that builds and runs, with README, unit and end-to-end test set-up

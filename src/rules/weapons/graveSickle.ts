@@ -124,7 +124,7 @@ export const GRAVE_SICKLE: Weapon = {
   },
   upgrades: {
     damage: {
-      baseAmount: 6, amountPerLevel: 2, maxLevel: 4,
+      baseAmount: 8, amountPerLevel: 2, maxLevel: 4,
       lowest: 11, highest: Infinity, one: 'damage', many: 'damage',
     },
     fireRate: {

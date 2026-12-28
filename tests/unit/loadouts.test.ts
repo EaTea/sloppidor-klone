@@ -244,6 +244,8 @@ describe('the Reaper', () => {
     step(state, 1);
 
     expect(state.modifiers.gateStrengthFactor).toBe(1.35);
+    // Whole numbers of health hide small changes to this one.
+    expect(state.modifiers.hurtFactor).toBe(1.1);
     expect(state.hero.x).toBeCloseTo(1.15 * HERO_MAX_SPEED * TICK_SECONDS);
   });
 
