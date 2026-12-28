@@ -257,6 +257,20 @@ function drawChain(brush: Brush, shot: Readonly<Shot>): void {
   }
 }
 
+/**
+ * A grave sickle, for now a plain bent stroke: a placeholder until it is given a
+ * look of its own.
+ */
+function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
+  const points = [
+    along(brush, shot, 0, -0.06),
+    along(brush, shot, STREAK_LENGTH),
+    along(brush, shot, 0, 0.06),
+  ];
+
+  stroke(brush, points, BONE, 0.028 * boldnessOf(shot));
+}
+
 /** How the shots that are drawn one by one look; pellets go all together. */
 const DRAWINGS: Record<
   Exclude<WeaponKind, 'scattergun'>,
@@ -266,6 +280,7 @@ const DRAWINGS: Record<
   lance: drawLance,
   fireFlask: drawFlask,
   chainBolt: drawChain,
+  graveSickle: drawSickle,
 };
 
 /**

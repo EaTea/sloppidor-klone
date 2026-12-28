@@ -36,7 +36,7 @@ export const NEUTRAL_MODIFIERS: Readonly<RunModifiers> = {
 };
 
 /** The name a loadout is remembered by. */
-export type LoadoutKind = 'vigil' | 'butcher' | 'alchemist' | 'lancer' | 'stormcaller';
+export type LoadoutKind = 'vigil' | 'butcher' | 'alchemist' | 'lancer' | 'stormcaller' | 'reaper';
 
 /** One of the choices offered before a run. */
 export interface Loadout {
@@ -102,6 +102,20 @@ export const LOADOUTS: Record<LoadoutKind, Loadout> = {
       maxHealth: 130,
       startingHealth: 130,
       speedFactor: 0.8,
+    },
+  },
+  reaper: {
+    name: 'Reaper',
+    weapon: 'graveSickle',
+    perk: '15% faster, gates 35% faster',
+    drawback: 'Demons hurt 10% more',
+    // Speed steers the sickle on its way back, though a hero who moves much may
+    // also pull it off its mark, so on its own it won the simple bot nothing.
+    modifiers: {
+      ...NEUTRAL_MODIFIERS,
+      speedFactor: 1.15,
+      gateStrengthFactor: 1.35,
+      hurtFactor: 1.1,
     },
   },
 };

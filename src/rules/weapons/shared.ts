@@ -8,7 +8,13 @@ import { DEMONS, type Demon } from '../demons';
 import { FAR_DISTANCE, SHOT_SPACING, SHOT_START_DISTANCE } from '../world';
 
 /** The name of a weapon in `WEAPONS`. */
-export type WeaponKind = 'crossbow' | 'scattergun' | 'lance' | 'fireFlask' | 'chainBolt';
+export type WeaponKind =
+  | 'crossbow'
+  | 'scattergun'
+  | 'lance'
+  | 'fireFlask'
+  | 'chainBolt'
+  | 'graveSickle';
 
 /**
  * The numbers of a weapon. Upgrades change a run's own copy of these. `pierce`
@@ -37,7 +43,8 @@ export type ShotForm =
   | 'echo'
   | 'kindling'
   | 'patch'
-  | 'bursting';
+  | 'bursting'
+  | 'harvesting';
 
 /** One shot in flight. The optional fields are only set by weapons that need them. */
 export interface Shot {
@@ -58,7 +65,10 @@ export interface Shot {
    * kept on the shot, so shots in flight stay as they were fired.
    */
   form?: ShotForm;
-  /** Seconds left, for something that stays where it is, like burning ground. */
+  /**
+   * Seconds left, for something that stays where it is, like burning ground, or
+   * a sickle that circles before it comes back.
+   */
   secondsLeft?: number;
   /** Sideways movement for each unit of distance travelled. */
   drift?: number;
@@ -70,6 +80,10 @@ export interface Shot {
   jumps?: number;
   /** How many gate hits this shot is worth; 1 if absent. */
   gateStrength?: number;
+  /** Set once a shot that comes back has turned for the hero. */
+  isReturning?: boolean;
+  /** The pierce a shot that comes back gets again as it turns. */
+  piercesPerLeg?: number;
 }
 
 /**

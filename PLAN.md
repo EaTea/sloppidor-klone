@@ -242,7 +242,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - **Open PR: vows, a harder run for more bones**
 - [x] Internal refactor: let a shot fly back towards the hero. A commit of its own
       but not a pull request, as it is small and nothing would use it yet
-- [ ] Grave sickle in the rules, with its special upgrade, loadout and balance check
+- [x] Grave sickle in the rules, with its special upgrade, loadout and balance check
 - [ ] Its look and sound
 - [ ] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Grave sickle.** One weapon at a time, so that each can be played

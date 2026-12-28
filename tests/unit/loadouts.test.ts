@@ -104,7 +104,7 @@ describe('a run started with a loadout', () => {
 describe('the free loadouts', () => {
   it('are the first three, so those bought with bones are not given away', () => {
     expect(FREE_LOADOUTS).toEqual(['vigil', 'butcher', 'alchemist']);
-    expect(KINDS).toEqual([...FREE_LOADOUTS, 'lancer', 'stormcaller']);
+    expect(KINDS).toEqual([...FREE_LOADOUTS, 'lancer', 'stormcaller', 'reaper']);
   });
 });
 
@@ -230,5 +230,32 @@ describe('the Stormcaller', () => {
     step(state, 1);
 
     expect(state.hero.x).toBeCloseTo(0.8 * HERO_MAX_SPEED * TICK_SECONDS);
+  });
+});
+
+describe('the Reaper', () => {
+  it('starts with the grave sickle', () => {
+    expect(quietRun('reaper').weapon.kind).toBe('graveSickle');
+  });
+
+  it('moves 15% faster, and fills gates 35% faster', () => {
+    const state = quietRun('reaper');
+
+    step(state, 1);
+
+    expect(state.modifiers.gateStrengthFactor).toBe(1.35);
+    expect(state.hero.x).toBeCloseTo(1.15 * HERO_MAX_SPEED * TICK_SECONDS);
+  });
+
+  it.each([
+    ['grunt', 9],
+    ['brute', 28],
+  ] as const)('is hurt more by a %s: %i, a whole number', (kind, hurt) => {
+    const state = quietRun('reaper');
+    addArrivingDemon(state, kind);
+
+    step(state);
+
+    expect(state.hero.health).toBe(100 - hurt);
   });
 });

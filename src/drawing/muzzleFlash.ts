@@ -71,6 +71,10 @@ const FLASHES: Record<WeaponKind, (context: CanvasRenderingContext2D, size: numb
     context.stroke();
     fillOval(context, TEAL, { x: 0.72, y: -3.15 }, 0.3 * size, 0.3 * size);
   },
+  // A placeholder until the sickle is given a flash of its own.
+  graveSickle: (context, size) => {
+    fillOval(context, BONE, { x: 0.67, y: -2.6 }, 0.45 * size, 0.45 * size);
+  },
 };
 
 /** Draws the flash, if the last shot was recent enough. `recoil` is 0 to 1. */

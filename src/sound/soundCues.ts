@@ -82,6 +82,7 @@ export const MIN_GAP_SECONDS: Partial<Record<SoundName, number>> = {
   'shot:lance': 0.14,
   'shot:fireFlask': 0.14,
   'shot:chainBolt': 0.11,
+  'shot:graveSickle': 0.14,
 };
 
 /** The most everyday cues one step may make; important ones come on top. */

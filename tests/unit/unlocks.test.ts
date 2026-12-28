@@ -58,7 +58,12 @@ describe('the open loadouts', () => {
   });
 
   it('include those bought, in the order of the loadouts', () => {
-    expect(openLoadouts(['stormcaller', 'lancer'])).toEqual(Object.keys(LOADOUTS));
+    // The Reaper is not yet for sale, so buying both opens all but it.
+    expect(openLoadouts(['stormcaller', 'lancer'])).toEqual([
+      ...FREE_LOADOUTS,
+      'lancer',
+      'stormcaller',
+    ]);
     expect(openLoadouts(['stormcaller'])).toEqual([...FREE_LOADOUTS, 'stormcaller']);
   });
 

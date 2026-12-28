@@ -23,6 +23,7 @@
 import { CHAIN_BOLT } from './weapons/chainBolt';
 import { CROSSBOW } from './weapons/crossbow';
 import { FIRE_FLASK } from './weapons/fireFlask';
+import { GRAVE_SICKLE } from './weapons/graveSickle';
 import { LANCE } from './weapons/lance';
 import { SCATTERGUN } from './weapons/scattergun';
 import type { Shot, ShotBehaviour, Weapon, WeaponKind, WeaponStats } from './weapons/shared';
@@ -48,6 +49,7 @@ export const WEAPONS: Record<WeaponKind, Weapon> = {
   lance: LANCE,
   fireFlask: FIRE_FLASK,
   chainBolt: CHAIN_BOLT,
+  graveSickle: GRAVE_SICKLE,
 };
 
 /**

@@ -77,6 +77,8 @@ const DRAWINGS: Record<WeaponKind, Drawing> = {
     context.lineTo(1.1, -3.1 + kick);
     context.stroke();
   },
+  // A placeholder until the sickle is drawn: the lance's pole and head.
+  graveSickle: (context, kick) => DRAWINGS.lance(context, kick),
 };
 
 /** Draws the weapon of a kind. Called by hero.ts, behind the cloak. */
@@ -95,6 +97,8 @@ const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
   lance: [0.32, -4.85, 0.7, 3.95],
   fireFlask: [0.3, -3.1, 1.1, 2.2],
   chainBolt: [0.25, -3.2, 0.95, 2.3],
+  // The lance's, whose drawing it borrows for now.
+  graveSickle: [0.32, -4.85, 0.7, 3.95],
 };
 
 /**

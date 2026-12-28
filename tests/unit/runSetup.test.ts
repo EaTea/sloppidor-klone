@@ -31,8 +31,12 @@ function weaponsOffered(setup: Readonly<RunSetup>): WeaponKind[] {
 }
 
 describe('run setup', () => {
-  it('has every weapon there is today in the standard pool, in order', () => {
-    expect(STANDARD_RUN_SETUP.weaponPool).toEqual(Object.keys(WEAPONS));
+  it('has every weapon but those to be bought in the standard pool, in order', () => {
+    const toBeBought: WeaponKind[] = ['graveSickle'];
+
+    expect(STANDARD_RUN_SETUP.weaponPool).toEqual(
+      (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => !toBeBought.includes(kind)),
+    );
   });
 
   it('is the standard one unless createGame is given another', () => {

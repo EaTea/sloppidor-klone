@@ -40,6 +40,11 @@ are written exactly as below; anything else is ignored.
 | `lance`       | Slow and heavy. Goes through a whole column of demons.              | **Echo lance:** a second, slower lance follows, doing half damage. |
 | `fireFlask`   | Flies straight ahead and bursts on the first demon, hurting all nearby. | **Burning ground:** the burst burns for a second, hurting demons that walk in. |
 | `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
+| `graveSickle` | Two sickles fly out, turn, and come back to wherever you are by then, cutting both ways. Each passes through a few demons each way. One stopped on the way out does not return. | **Harvest moon:** wider sickles that circle for a moment before coming back. |
+
+The grave sickle cannot be bought yet, so no gate offers it and its loadout, the
+Reaper (moves 15% faster and fills gates 35% faster, demons hurt 10% more), is not on the panels. It can be
+tried with `?weapon=graveSickle`, and still borrows the look and sound of others.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
