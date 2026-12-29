@@ -10,8 +10,10 @@ import {
 import { drawBoneFlights } from '../../src/drawing/boneFlights';
 import { drawEnemyShots } from '../../src/drawing/enemyShots';
 import { createRenderer, viewOfCanvas } from '../../src/drawing/renderer';
+import { drawShots } from '../../src/drawing/shots';
 import { createGame } from '../../src/rules/game';
 import { createSeededRandom } from '../../src/rules/random';
+import { createVolley } from '../../src/rules/weapons';
 import { recordCalls, type Call } from './recordingCanvas';
 
 /** Whether the player asks for less motion in the test now running. */
@@ -63,6 +65,27 @@ function render(effects: Effects, game = createShotAt()) {
 const plain = (calls: Call[]) => calls.map(({ name, values }) => ({ name, values }));
 
 describe('createRenderer', () => {
+  it('draws a bell’s wave on the floor, under the demons, so that it hides none', () => {
+    const game = createGame(1, 'funeralBell');
+    game.demons.push({
+      id: 1, kind: 'brute', x: 0, laneX: 0, distance: 8, health: 100, fullHealth: 100, phase: 0,
+    });
+    const before = render(createEffects(createSeededRandom(1)), game).calls.length;
+    game.shots = createVolley('funeralBell', false, game.weapon.stats, 0);
+
+    const { calls, view } = render(createEffects(createSeededRandom(1)), game);
+    const wave = plain(
+      recordCalls((context) => drawShots(context, view, game.shots, false)).calls,
+    );
+    const at = JSON.stringify(plain(calls)).indexOf(JSON.stringify(wave).slice(1, -1));
+
+    // Drawn once, and with the demon still to come.
+    expect(at).toBeGreaterThan(0);
+    expect(calls.length).toBe(before + wave.length);
+    const after = JSON.stringify(plain(calls)).slice(at + JSON.stringify(wave).length - 2);
+    expect(after).toContain('"name":"drawImage"');
+  });
+
   it('draws enemy shots over every effect, so that none hides one', () => {
     const effects = createEffects(createSeededRandom(1));
     updateEffects(

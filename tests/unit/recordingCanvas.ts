@@ -38,7 +38,13 @@ export function recordCalls(draw: (context: CanvasRenderingContext2D) => void): 
               alpha: properties['globalAlpha'],
               strokeColour: properties['strokeStyle'],
             });
-            return { width: 10, addColorStop: () => {} };
+            return {
+              width: 10,
+              // A gradient's stops are noted among the calls.
+              addColorStop: (...stop: unknown[]) => {
+                calls.push({ name: 'addColorStop', values: stop, alpha: 1, strokeColour: '' });
+              },
+            };
           },
     set: (properties, name: string, value) => {
       if (name === 'fillStyle' || name === 'strokeStyle') {

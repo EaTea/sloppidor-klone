@@ -60,14 +60,23 @@ function createWaves(...[stats, heroX]: Parameters<Weapon['createVolley']>): Sho
 }
 
 /**
+ * How strong a wave is this far to either side of where the hero stood, from 1
+ * straight ahead down to `WAVE_EDGE_SHARE`. The rules weigh each hit by it, and
+ * drawing/shots.ts draws the wave as thick and bright, so the two cannot differ.
+ */
+export function waveStrength(sideways: number): number {
+  const faded = Math.min(1, Math.abs(sideways) / WAVE_FADE_WIDTH);
+
+  return 1 - (1 - WAVE_EDGE_SHARE) * faded;
+}
+
+/**
  * A wave is strongest straight ahead of where the hero stood and fades evenly to
  * the sides. If it did not, there would be no need to steer at demons at all: a
  * player who only chose gates got to the King in two simulated runs of three.
  */
 function strengthAt(wave: Readonly<Shot>, demon: Readonly<Demon>): number {
-  const faded = Math.min(1, Math.abs(demon.x - wave.x) / WAVE_FADE_WIDTH);
-
-  return 1 - (1 - WAVE_EDGE_SHARE) * faded;
+  return waveStrength(demon.x - wave.x);
 }
 
 const BELL_WAVE: ShotBehaviour = {
