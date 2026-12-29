@@ -232,6 +232,16 @@ describe('toPanelText and bones', () => {
     );
   });
 
+  it('says nothing of a first win once a weapon has been bought with it', () => {
+    const won = { ...lost, outcome: 'won' as const };
+    const first = { ...record(2600, 2600, true), opensUnlocks: true };
+    const spent = { bones: 100, hasBeatenKing: true, unlocked: ['funeralBell'] as const };
+
+    expect(toPanelText('over', won, null, { ...first, progress: spent })?.bones).toBe(
+      '2,600 bones gathered, 100 saved.',
+    );
+  });
+
   it.each(['title', 'over'] as const)('offers unlocks on the %s panel after a win', (screen) => {
     expect(toPanelText(screen, lost, null, record(0, 0, true))?.offersUnlocks).toBe(true);
     expect(toPanelText(screen, lost, null, record(900))?.offersUnlocks).toBe(false);

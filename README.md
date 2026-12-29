@@ -24,10 +24,10 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Sexton    | Funeral bell | Heals 3 at the start of every wave but the first, and demons that get through hurt 15% less (rounded to whole health). | Each hit on a gate counts 20% less. |
 
 Lancer and Stormcaller are bought with bones on the unlock screen (see
-"Bones"), and the Reaper comes with the grave sickle, bought there too; once
-bought, they are offered with the others. With more than three
-loadouts, the choice shows as small tiles, with the chosen one's weapon, perk and
-drawback below.
+"Bones"). The Reaper comes with the grave sickle, and the Sexton with the funeral
+bell, both bought there too. Once bought, they are offered with the others. With
+more than three loadouts, the choice shows as small tiles, with the chosen one's
+weapon, perk and drawback below.
 
 ## Weapons
 
@@ -46,14 +46,11 @@ are written exactly as below; anything else is ignored.
 | `graveSickle` | Two sickles fly out, turn, and come back to wherever you are by then, cutting both ways. Each passes through a few demons each way. One stopped on the way out does not return. | **Harvest moon:** wider sickles that circle for a moment before coming back. |
 | `funeralBell` | Each toll sends a wave the width of the corridor a short way out, hitting every demon once and pushing it back. It is strongest straight ahead of you and faint at the sides. Shields do not stop it; unfinished gates do. | **Death knell:** a demon left with 30% of its health or less falls at once, but never a boss or a shield bearer behind its shield. |
 
-The grave sickle is bought with bones (2,000, see "Bones"), which also opens its
-loadout, the Reaper; only then do weapon gates offer it too. The others are open
-to everyone. Runs with `?weapon=`, `?boss=` or a `?seed=` never offer it, though
-`?weapon=graveSickle` tries it.
-
-The funeral bell cannot be bought yet, so no gate offers it and its loadout, the
-Sexton, is not on the panels. It can be tried with `?weapon=funeralBell`, and
-still borrows the look and sound of others.
+The grave sickle (2,000 bones) and the funeral bell (2,500) are bought on the
+unlock screen (see "Bones"), which also opens their loadouts, the Reaper and the
+Sexton; only then do weapon gates offer them too. The others are open to
+everyone. Runs with `?weapon=`, `?boss=` or a `?seed=` never offer the two, though
+`?weapon=graveSickle` or `?weapon=funeralBell` tries one.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
@@ -159,10 +156,11 @@ saved. A run you leave unfinished gives none.
 Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
 main button on the title and game over panels. It lists what is for sale: the
 Lancer and Stormcaller loadouts at 800 bones each, the grave sickle (with the
-Reaper) at 2,000, relics and a second slot for them (see "Relics") and vows (see
-"Vows"), with how many more bones you need for those you cannot afford. The list scrolls where the screen is short. **Back**
-returns to where you were. A loadout you buy is picked for your next run at
-once, as is the Reaper when you buy the grave sickle.
+Reaper) at 2,000, the funeral bell (with the Sexton) at 2,500, relics and a
+second slot for them (see "Relics") and vows (see "Vows"), with how many more
+bones you need for those you cannot afford. The list scrolls where the screen is
+short. **Back** returns to where you were. A loadout you buy is picked for your
+next run at once, as is the loadout that comes with a weapon you buy.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such

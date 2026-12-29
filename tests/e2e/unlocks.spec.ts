@@ -155,6 +155,29 @@ test('the Grave sickle is bought, which picks the Reaper and lets gates offer it
   await expect(canvas).toHaveAttribute('data-setup-changes', '');
 });
 
+test('the Funeral bell is bought, which picks the Sexton', async ({ page, isMobile }) => {
+  const { unlocks, back } = buttons(page);
+  const buy = page.getByRole('button', { name: 'Buy Funeral bell for 2,500 bones' });
+  const canvas = page.locator('canvas');
+  await visitWith(page, beaten(2_500));
+  await press(page, unlocks, isMobile);
+  const weapons = page.getByRole('list', { name: 'Weapons' });
+  await expect(weapons).toContainText('Loadout: Sexton');
+
+  await buy.scrollIntoViewIfNeeded();
+  await press(page, buy, isMobile);
+  await expect(page.locator('#unlock-news')).toHaveText(
+    'Funeral bell bought. The Sexton is picked for your next run.',
+  );
+  await expect(canvas).toHaveAttribute('data-setup-changes', 'weaponPool');
+
+  await press(page, back, isMobile);
+  await expect(page.getByRole('radio', { name: /^Sexton/ })).toBeChecked();
+  await settle(page);
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await expect(page.locator('#weapon-name')).toHaveText('Funeral bell');
+});
+
 test('Escape goes back, and P does not', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop controls');
   await visitWith(page, beaten(100));
@@ -409,6 +432,7 @@ async function visitWithEverything(page: Page): Promise<void> {
     'lancer',
     'stormcaller',
     'graveSickle',
+    'funeralBell',
     'crackedShields',
     'hollowBones',
     'faintCall',

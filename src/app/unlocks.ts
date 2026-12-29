@@ -23,6 +23,7 @@ export type UnlockKind =
   | 'lancer'
   | 'stormcaller'
   | 'graveSickle'
+  | 'funeralBell'
   | RelicKind
   | 'secondRelic'
   | VowKind;
@@ -89,6 +90,7 @@ export const UNLOCKS: Record<UnlockKind, Unlock> = {
   lancer: loadoutUnlock('lancer', 800),
   stormcaller: loadoutUnlock('stormcaller', 800),
   graveSickle: weaponUnlock('graveSickle', 'reaper', 2000),
+  funeralBell: weaponUnlock('funeralBell', 'sexton', 2500),
   crackedShields: relicUnlock('crackedShields', 1200),
   hollowBones: relicUnlock('hollowBones', 1200),
   faintCall: relicUnlock('faintCall', 1500),

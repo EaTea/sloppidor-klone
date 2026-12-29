@@ -14,11 +14,12 @@ import { VOWS } from '../../src/rules/vows';
 import { WEAPONS } from '../../src/rules/weapons';
 
 describe('what bones can buy', () => {
-  it('is loadouts, a weapon, relics, a slot and vows, in this order and at these prices', () => {
+  it('is loadouts, weapons, relics, a slot and vows, in this order and at these prices', () => {
     expect(Object.entries(UNLOCKS).map(([kind, { sort, price }]) => [kind, sort, price])).toEqual([
       ['lancer', 'Loadout', 800],
       ['stormcaller', 'Loadout', 800],
       ['graveSickle', 'Weapon', 2000],
+      ['funeralBell', 'Weapon', 2500],
       ['crackedShields', 'Relic', 1200],
       ['hollowBones', 'Relic', 1200],
       ['faintCall', 'Relic', 1500],
@@ -78,6 +79,15 @@ describe('the open loadouts', () => {
     expect(openLoadouts(['graveSickle', 'lancer'])).toEqual([...FREE_LOADOUTS, 'lancer', 'reaper']);
   });
 
+  it('include the Sexton once the Funeral bell is bought, after the Reaper', () => {
+    expect(openLoadouts(['funeralBell'])).toEqual([...FREE_LOADOUTS, 'sexton']);
+    expect(openLoadouts(['funeralBell', 'graveSickle'])).toEqual([
+      ...FREE_LOADOUTS,
+      'reaper',
+      'sexton',
+    ]);
+  });
+
   it('are not added to by relics or the slot', () => {
     expect(openLoadouts(['hollowBones', 'secondRelic'])).toEqual(FREE_LOADOUTS);
   });
@@ -104,6 +114,8 @@ describe('the weapons bought', () => {
     expect(ownedWeapons([])).toEqual([]);
     expect(ownedWeapons(['lancer', 'hollowBones'])).toEqual([]);
     expect(ownedWeapons(['hollowBones', 'graveSickle'])).toEqual(['graveSickle']);
+    // In the order they are sold, not bought, as a gate picks by place.
+    expect(ownedWeapons(['funeralBell', 'graveSickle'])).toEqual(['graveSickle', 'funeralBell']);
   });
 });
 

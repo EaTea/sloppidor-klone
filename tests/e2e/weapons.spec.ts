@@ -9,6 +9,7 @@ const WEAPONS = [
   ['fireFlask', 'Fire flask'],
   ['chainBolt', 'Chain bolt'],
   ['graveSickle', 'Grave sickle'],
+  ['funeralBell', 'Funeral bell'],
 ] as const;
 
 for (const [kind, name] of WEAPONS) {
