@@ -198,6 +198,11 @@ describe('the wave of a funeral bell', () => {
     const distances = state.shots.map((shot) => shot.distance);
     expect([...distances].sort((first, second) => second - first)).toEqual(distances);
     expect(new Set(distances).size).toBe(4);
+    // Each is slower than the first by one more share of its speed.
+    const { shotSpeed } = state.weapon.stats;
+    state.shots.forEach((shot, index) => {
+      expect(shot.speed).toBeCloseTo(shotSpeed * (1 - 0.14 * index));
+    });
 
     const events: GameEvent[] = [];
     for (let step = 0; step < 900 && state.shots.length > 0; step += 1) {

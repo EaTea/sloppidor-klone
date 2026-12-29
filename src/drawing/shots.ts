@@ -18,7 +18,7 @@
  * back), and every shot grows bolder as damage is upgraded.
  */
 import { BURST_STRETCH, WEAPONS, type Shot, type WeaponKind } from '../rules/weapons';
-import { waveStrength } from '../rules/weapons/funeralBell';
+import { WAVE_FADE_WIDTH, waveStrength } from '../rules/weapons/funeralBell';
 import { SICKLE_RANGE } from '../rules/weapons/graveSickle';
 import { FAR_DISTANCE, SHOT_START_DISTANCE } from '../rules/world';
 import { BONE, FIRE, INK, TEAL } from './colours';
@@ -79,13 +79,8 @@ const WAVE_RANGE_FADE = 0.4;
 /** How far behind its wave a knell's second line rolls, and how thin it is. */
 const KNELL_GAP = 0.9;
 const KNELL_WIDTH = 0.55;
-/**
- * The steps a wave is drawn in, sideways: fine where its strength changes, which
- * is near where the hero stood, and coarse beyond.
- */
-const FINE_STEP = 0.0625;
-const FINE_REACH = 0.625;
-const COARSE_STEP = 0.25;
+/** How far apart, sideways, the points are that a wave's curve is drawn through. */
+const WAVE_STEP = 0.125;
 /** Points round a patch of burning ground, and flames standing in it. */
 const PATCH_POINTS = 18;
 const FLAMES = 5;
@@ -410,17 +405,17 @@ function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
 
 /**
  * How far to the side of where the hero stood each cut of a wave lies, from one
- * wall to the other. The same on both sides, so that the wave fades alike.
+ * wall to the other. The same on both sides, so that the wave fades alike, with one
+ * on each side where its strength stops changing.
  */
 function waveCuts(from: number): number[] {
-  const offsets = [0];
+  const offsets = [-WAVE_FADE_WIDTH, WAVE_FADE_WIDTH];
 
   // Farther than 2 is past the far wall, wherever the hero stands.
-  for (let offset = 0; offset < 2; ) {
-    offset += offset < FINE_REACH ? FINE_STEP : COARSE_STEP;
-    offsets.unshift(-offset);
+  for (let offset = -2; offset <= 2; offset += WAVE_STEP) {
     offsets.push(offset);
   }
+  offsets.sort((first, second) => first - second);
 
   // Those past a wall are brought to it, and then the doubles are dropped.
   const inside = offsets.map((offset) => Math.max(-1 - from, Math.min(1 - from, offset)));

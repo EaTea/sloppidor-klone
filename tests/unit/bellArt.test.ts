@@ -6,7 +6,12 @@ import { drawMuzzleFlash } from '../../src/drawing/muzzleFlash';
 import { computeView, project } from '../../src/drawing/projection';
 import { drawShots } from '../../src/drawing/shots';
 import { createVolley, WEAPONS, type Shot } from '../../src/rules/weapons';
-import { BELL_RANGE, waveStrength, WAVE_EDGE_SHARE } from '../../src/rules/weapons/funeralBell';
+import {
+  BELL_RANGE,
+  WAVE_EDGE_SHARE,
+  WAVE_FADE_WIDTH,
+  waveStrength,
+} from '../../src/rules/weapons/funeralBell';
 import { MIN_GAP_SECONDS } from '../../src/sound/soundCues';
 import { SOUNDS } from '../../src/sound/soundBank';
 import { recordCalls, type Call } from './recordingCanvas';
@@ -87,7 +92,7 @@ describe('the wave of a bell', () => {
       expect(pieceAt(all, side).thickness).toBeCloseTo(pieceAt(all, -side).thickness);
     }
     // Where the rules have it at its weakest, it is drawn no fainter farther out.
-    expect(waveStrength(0.5)).toBeCloseTo(WAVE_EDGE_SHARE);
+    expect(waveStrength(WAVE_FADE_WIDTH)).toBeCloseTo(WAVE_EDGE_SHARE);
     expect(pieceAt(all, 0.6).alpha).toBeCloseTo(pieceAt(all, 0.95).alpha);
   });
 

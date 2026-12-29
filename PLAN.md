@@ -257,6 +257,8 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
   fly diagonally and bounce off the walls
 - [ ] Final prices, measured again, with every loadout and not the Vigil alone. After
       those two, since they too have to be priced against the rest
+      (First rites with the Sexton won 74% of 100 runs that kept the bell, near the
+      75% limit)
 - **Open PR: final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
