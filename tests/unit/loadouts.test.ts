@@ -104,7 +104,7 @@ describe('a run started with a loadout', () => {
 describe('the free loadouts', () => {
   it('are the first three, so those bought with bones are not given away', () => {
     expect(FREE_LOADOUTS).toEqual(['vigil', 'butcher', 'alchemist']);
-    expect(KINDS).toEqual([...FREE_LOADOUTS, 'lancer', 'stormcaller', 'reaper']);
+    expect(KINDS).toEqual([...FREE_LOADOUTS, 'lancer', 'stormcaller', 'reaper', 'sexton']);
   });
 });
 
@@ -259,5 +259,19 @@ describe('the Reaper', () => {
     step(state);
 
     expect(state.hero.health).toBe(100 - hurt);
+  });
+});
+
+describe('the Sexton', () => {
+  it('starts with the funeral bell', () => {
+    expect(quietRun('sexton').weapon.kind).toBe('funeralBell');
+  });
+
+  it('heals 3 as each new wave starts, is hurt 15% less, and fills gates 20% slower', () => {
+    const state = quietRun('sexton');
+
+    expect(state.modifiers.healthPerWave).toBe(3);
+    expect(state.modifiers.hurtFactor).toBe(0.85);
+    expect(state.modifiers.gateStrengthFactor).toBe(0.8);
   });
 });

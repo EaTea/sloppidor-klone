@@ -36,7 +36,14 @@ export const NEUTRAL_MODIFIERS: Readonly<RunModifiers> = {
 };
 
 /** The name a loadout is remembered by. */
-export type LoadoutKind = 'vigil' | 'butcher' | 'alchemist' | 'lancer' | 'stormcaller' | 'reaper';
+export type LoadoutKind =
+  | 'vigil'
+  | 'butcher'
+  | 'alchemist'
+  | 'lancer'
+  | 'stormcaller'
+  | 'reaper'
+  | 'sexton';
 
 /** One of the choices offered before a run. */
 export interface Loadout {
@@ -116,6 +123,18 @@ export const LOADOUTS: Record<LoadoutKind, Loadout> = {
       speedFactor: 1.15,
       gateStrengthFactor: 1.35,
       hurtFactor: 1.1,
+    },
+  },
+  sexton: {
+    name: 'Sexton',
+    weapon: 'funeralBell',
+    perk: 'Heals 3 a wave, hurt 15% less',
+    drawback: 'Gates fill 20% slower',
+    modifiers: {
+      ...NEUTRAL_MODIFIERS,
+      healthPerWave: 3,
+      hurtFactor: 0.85,
+      gateStrengthFactor: 0.8,
     },
   },
 };

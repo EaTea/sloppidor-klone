@@ -32,7 +32,7 @@ function weaponsOffered(setup: Readonly<RunSetup>): WeaponKind[] {
 
 describe('run setup', () => {
   it('has every weapon but those to be bought in the standard pool, in order', () => {
-    const toBeBought: WeaponKind[] = ['graveSickle'];
+    const toBeBought: WeaponKind[] = ['graveSickle', 'funeralBell'];
 
     expect(STANDARD_RUN_SETUP.weaponPool).toEqual(
       (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => !toBeBought.includes(kind)),

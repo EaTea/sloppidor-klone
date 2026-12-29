@@ -377,6 +377,16 @@ function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
   context.restore();
 }
 
+/**
+ * A toll's wave, for now a plain bone line from wall to wall: a placeholder
+ * until it is given a look of its own.
+ */
+function drawWave(brush: Brush, shot: Readonly<Shot>): void {
+  const ends = [-1, 1].map((x) => project(brush.view, x, shot.distance, SHOT_HEIGHT));
+
+  stroke(brush, ends, BONE, 0.028 * boldnessOf(shot));
+}
+
 /** How the shots that are drawn one by one look; pellets go all together. */
 const DRAWINGS: Record<
   Exclude<WeaponKind, 'scattergun'>,
@@ -387,6 +397,7 @@ const DRAWINGS: Record<
   fireFlask: drawFlask,
   chainBolt: drawChain,
   graveSickle: drawSickle,
+  funeralBell: drawWave,
 };
 
 /**

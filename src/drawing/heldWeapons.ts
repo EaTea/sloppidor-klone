@@ -101,6 +101,8 @@ const DRAWINGS: Record<WeaponKind, Drawing> = {
     drawSickleShape(context, onPale ? 0.02 : 0.19, onPale ? INK : BONE);
     context.restore();
   },
+  // A placeholder until the bell is drawn: the lance's pole and head.
+  funeralBell: (context, kick) => DRAWINGS.lance(context, kick),
 };
 
 /** Draws the weapon of a kind. Called by hero.ts, behind the cloak. */
@@ -126,6 +128,8 @@ const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
     SICKLE_BOUNDS[2] * HELD_SICKLE.size,
     SICKLE_BOUNDS[3] * HELD_SICKLE.size,
   ],
+  // The lance's, whose drawing it borrows for now.
+  funeralBell: [0.32, -4.85, 0.7, 3.95],
 };
 
 /**

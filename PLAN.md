@@ -248,7 +248,9 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Grave sickle.** One weapon at a time, so that each can be played
   and judged before the next
-- [ ] Funeral bell, with the same steps
+- [x] Funeral bell in the rules, with its special upgrade, loadout and balance check
+- [ ] Its look and sound
+- [ ] Buying it, which opens its loadout and lets gates offer it
 - [ ] Final prices, measured again, with every loadout and not the Vigil alone
 - **Open PR: the Funeral bell and final prices**
 

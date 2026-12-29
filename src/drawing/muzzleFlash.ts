@@ -85,6 +85,10 @@ const FLASHES: Record<WeaponKind, (context: CanvasRenderingContext2D, size: numb
       context.stroke();
     }
   },
+  // A placeholder until the bell is given a flash of its own.
+  funeralBell: (context, size) => {
+    fillOval(context, BONE, { x: 0.67, y: -4.6 }, 0.45 * size, 0.45 * size);
+  },
 };
 
 /** Draws the flash, if the last shot was recent enough. `recoil` is 0 to 1. */

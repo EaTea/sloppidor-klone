@@ -21,6 +21,7 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Lancer    | Lance      | Moves 30% faster, and demons that get through hurt 30% less (rounded to whole health). | Each hit on a gate counts 10% less. |
 | Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Moves 20% slower.                       |
 | Reaper    | Grave sickle | Moves 15% faster, and each hit on a gate counts 35% more. | Demons that get through hurt 10% more (rounded to whole health). |
+| Sexton    | Funeral bell | Heals 3 at the start of every wave but the first, and demons that get through hurt 15% less (rounded to whole health). | Each hit on a gate counts 20% less. |
 
 Lancer and Stormcaller are bought with bones on the unlock screen (see
 "Bones"), and the Reaper comes with the grave sickle, bought there too; once
@@ -43,11 +44,16 @@ are written exactly as below; anything else is ignored.
 | `fireFlask`   | Flies straight ahead and bursts on the first demon, hurting all nearby. | **Burning ground:** the burst burns for a second, hurting demons that walk in. |
 | `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
 | `graveSickle` | Two sickles fly out, turn, and come back to wherever you are by then, cutting both ways. Each passes through a few demons each way. One stopped on the way out does not return. | **Harvest moon:** wider sickles that circle for a moment before coming back. |
+| `funeralBell` | Each toll sends a wave the width of the corridor a short way out, hitting every demon once and pushing it back. It is strongest straight ahead of you and faint at the sides. Shields do not stop it; unfinished gates do. | **Death knell:** a demon left with 30% of its health or less falls at once, but never a boss or a shield bearer behind its shield. |
 
 The grave sickle is bought with bones (2,000, see "Bones"), which also opens its
 loadout, the Reaper; only then do weapon gates offer it too. The others are open
 to everyone. Runs with `?weapon=`, `?boss=` or a `?seed=` never offer it, though
 `?weapon=graveSickle` tries it.
+
+The funeral bell cannot be bought yet, so no gate offers it and its loadout, the
+Sexton, is not on the panels. It can be tried with `?weapon=funeralBell`, and
+still borrows the look and sound of others.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
