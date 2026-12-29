@@ -34,8 +34,8 @@ describe('swap balance', () => {
     const runs = playRuns(kind, neverSwap);
     keeping.push(...runs);
 
-    // Wide, since so few runs say little: over more seeds they win from a third
-    // to seven in ten. Only one that is far out fails.
+    // Wide, since so few runs say little: over a hundred seeds they win from three
+    // in ten to seven in ten. Only one that is far out fails.
     expect(shareWon(runs)).toBeGreaterThan(0.1);
     expect(shareWon(runs)).toBeLessThan(0.9);
   }, 60_000);

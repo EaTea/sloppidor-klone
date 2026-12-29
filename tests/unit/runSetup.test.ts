@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame } from '../../src/rules/game';
 import { createGatePair, rememberOffers } from '../../src/rules/gates';
 import { createSeededRandom } from '../../src/rules/random';
-import { STANDARD_RUN_SETUP, type RunSetup } from '../../src/rules/runSetup';
+import { setupWithWeapons, STANDARD_RUN_SETUP, type RunSetup } from '../../src/rules/runSetup';
 import { WEAPONS, type WeaponKind } from '../../src/rules/weapons';
 
 /**
@@ -31,8 +31,12 @@ function weaponsOffered(setup: Readonly<RunSetup>): WeaponKind[] {
 }
 
 describe('run setup', () => {
-  it('has every weapon there is today in the standard pool, in order', () => {
-    expect(STANDARD_RUN_SETUP.weaponPool).toEqual(Object.keys(WEAPONS));
+  it('has every weapon but those to be bought in the standard pool, in order', () => {
+    const toBeBought: WeaponKind[] = ['graveSickle'];
+
+    expect(STANDARD_RUN_SETUP.weaponPool).toEqual(
+      (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => !toBeBought.includes(kind)),
+    );
   });
 
   it('is the standard one unless createGame is given another', () => {
@@ -53,5 +57,26 @@ describe('run setup', () => {
 
   it('makes no weapon gates if the pool holds only the weapon held', () => {
     expect(weaponsOffered({ ...STANDARD_RUN_SETUP, weaponPool: ['crossbow'] })).toEqual([]);
+  });
+});
+
+describe('a setup with bought weapons', () => {
+  it('is the very same setup when none is bought', () => {
+    expect(setupWithWeapons(STANDARD_RUN_SETUP, [])).toBe(STANDARD_RUN_SETUP);
+  });
+
+  it('adds them after the standard ones, leaving those as they are', () => {
+    const setup = setupWithWeapons(STANDARD_RUN_SETUP, ['graveSickle']);
+
+    expect(setup.weaponPool).toEqual([...STANDARD_RUN_SETUP.weaponPool, 'graveSickle']);
+    expect(setup.demonTraits).toBe(STANDARD_RUN_SETUP.demonTraits);
+    expect(STANDARD_RUN_SETUP.weaponPool).not.toContain('graveSickle');
+  });
+
+  it('lets gates offer the grave sickle, which the standard setup never does', () => {
+    expect(weaponsOffered(STANDARD_RUN_SETUP)).not.toContain('graveSickle');
+    expect(weaponsOffered(setupWithWeapons(STANDARD_RUN_SETUP, ['graveSickle']))).toContain(
+      'graveSickle',
+    );
   });
 });

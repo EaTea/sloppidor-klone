@@ -113,6 +113,48 @@ test('the Lancer is bought, which picks it, started and kept', async ({ page, is
   await expect(page.getByRole('radio', { name: /^Lancer/ })).toBeChecked();
 });
 
+test('the Grave sickle is bought, which picks the Reaper and lets gates offer it', async ({
+  page,
+  isMobile,
+}) => {
+  const { unlocks, back } = buttons(page);
+  const buy = page.getByRole('button', { name: 'Buy Grave sickle for 2,000 bones' });
+  const canvas = page.locator('canvas');
+  await visitWith(page, beaten(2_500));
+  await press(page, unlocks, isMobile);
+  const weapons = page.getByRole('list', { name: 'Weapons' });
+  await expect(weapons).toHaveAccessibleDescription(
+    'Each comes with a loadout, and gates can offer it.',
+  );
+  await expect(weapons).toContainText('Loadout: Reaper');
+  await expect(weapons).toContainText('15% faster, gates 35% faster');
+
+  await buy.scrollIntoViewIfNeeded();
+  await press(page, buy, isMobile);
+  await expect(page.locator('#unlock-news')).toHaveText(
+    'Grave sickle bought. The Reaper is picked for your next run.',
+  );
+  await expect(weapons).toContainText('✓ Bought');
+  // The run waiting behind the title has the sickle in its gates' pool.
+  await expect(canvas).toHaveAttribute('data-setup-changes', 'weaponPool');
+
+  await press(page, back, isMobile);
+  const reaper = page.getByRole('radio', { name: /^Reaper/ });
+  await expect(reaper).toBeChecked();
+  await settle(page);
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await expect(page.locator('#weapon-name')).toHaveText('Grave sickle');
+  await expect(canvas).toHaveAttribute('data-setup-changes', 'weaponPool');
+
+  await page.reload();
+  await expect(reaper).toBeChecked();
+  await expect(canvas).toHaveAttribute('data-setup-changes', 'weaponPool');
+
+  await page.goto('./?seed=1');
+  await expect(page.getByRole('button', { name: 'Start run' })).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-setup-changes', '');
+});
+
 test('Escape goes back, and P does not', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop controls');
   await visitWith(page, beaten(100));
@@ -366,6 +408,7 @@ async function visitWithEverything(page: Page): Promise<void> {
   const bought = [
     'lancer',
     'stormcaller',
+    'graveSickle',
     'crackedShields',
     'hollowBones',
     'faintCall',

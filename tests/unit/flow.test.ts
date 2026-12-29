@@ -260,8 +260,8 @@ describe('toPanelText and bones', () => {
 describe('toPanelText and relics', () => {
   const run = { kills: 2, waveNumber: 3, loadoutName: 'Butcher', elapsedSeconds: 60, outcome: null };
   const relics = {
-    ofRun: { relics: ['faintCall'], vows: [] },
-    ofNextRun: { relics: ['crackedShields', 'secondBreath'], vows: [] },
+    ofRun: { relics: ['faintCall'], vows: [], offeredWeapons: [] },
+    ofNextRun: { relics: ['crackedShields', 'secondBreath'], vows: [], offeredWeapons: [] },
   } as const;
   const savings = (bones: number) => ({
     progress: { bones, hasBeatenKing: true, unlocked: [] },
@@ -297,8 +297,8 @@ describe('toPanelText and vows', () => {
     extraForVows: 0,
     opensUnlocks: false,
   };
-  const one = { relics: [], vows: ['restlessDead'] } as const;
-  const both = { relics: ['faintCall'], vows: ['restlessDead', 'crownedInRage'] } as const;
+  const one = { relics: [], vows: ['restlessDead'], offeredWeapons: [] } as const;
+  const both = { relics: ['faintCall'], vows: ['restlessDead', 'crownedInRage'], offeredWeapons: [] } as const;
 
   it('names one vow, or says that both are on, after the relics', () => {
     const chosen = { ofRun: one, ofNextRun: both };

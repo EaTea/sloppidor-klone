@@ -11,11 +11,22 @@
  *              |·················|=====================>|
  *              anything in here can be hit, demon or gate, nearest first
  *
+ * A shot may also fly back towards the hero, ending the step nearer than it
+ * began. The stretch then runs the other way, and is met farthest first:
+ *
+ *        shot.distance                           from
+ *              |<=====================================|
+ *              farthest first, the order the shot gets to them
+ *
+ * It needs no extra depth: demons and gates come the same way, more slowly, so
+ * they cannot slip past a shot that is on its way back.
+ *
  * (Something lying still, like burning ground, is the exception: see
  * `ShotBehaviour.scorches`.)
  *
- * Because the nearest comes first, a demon in front of a gate is hit, while one
- * behind a gate that can still be strengthened is shielded by it.
+ * Because obstacles are met in the order the shot reaches them, a demon on the
+ * near side of a gate, as the shot sees it, is hit, while one past a gate that
+ * can still be strengthened is shielded by it.
  */
 import { DEMONS, locationOf, type Demon, type DemonTraits } from './demons';
 import { SHIELD_SHARE, shieldLeft } from './demons/shieldBearer';
@@ -50,6 +61,8 @@ export interface HitScene {
   spawnedShots: Shot[];
   /** The run's own numbers for what demons do, such as whether shields shatter. */
   traits: Readonly<DemonTraits>;
+  /** Where the hero stands now, for a shot whose flight depends on it. */
+  heroX: number;
 }
 
 /** Something in a shot's way, and what happens when the shot gets to it. */
@@ -59,12 +72,29 @@ interface Obstacle {
   strike: () => boolean;
 }
 
-/** True if a distance lies in the stretch the shot has just covered. */
+/** True if the step just taken brought the shot back towards the hero. */
+function isFlyingBack(shot: Shot, fromDistance: number): boolean {
+  return shot.distance < fromDistance;
+}
+
+/**
+ * True if a distance lies in the stretch the shot has just covered, outward or
+ * back (see the diagrams at the top). Decides which demons and gates are in the
+ * shot's way this step.
+ */
 function isInStretch(distance: number, shot: Shot, fromDistance: number): boolean {
+  if (isFlyingBack(shot, fromDistance)) {
+    return distance >= shot.distance && distance <= fromDistance;
+  }
+
   return distance >= fromDistance - HIT_DEPTH && distance <= shot.distance;
 }
 
-/** True if a demon the shot can still hit lies in its path. */
+/**
+ * True if a demon the shot can still hit lies in its path. Sideways, only where
+ * the shot is now counts: one that moves across is tested at its new x, not
+ * along the way it took there.
+ */
 function isInPath(
   demon: Demon,
   shot: Shot,
@@ -276,12 +306,14 @@ function resolveShotHits(
       strike: () => strengthenGate(pair, shot.x, scene.events, shot.gateStrength),
     }));
 
-  const nearestFirst = [...demonObstacles, ...gateObstacles].sort(
-    (first, second) => first.distance - second.distance,
+  // +1 sorts nearest first, -1 farthest first, for a shot on its way back.
+  const direction = isFlyingBack(shot, fromDistance) ? -1 : 1;
+  const inOrderReached = [...demonObstacles, ...gateObstacles].sort(
+    (first, second) => direction * (first.distance - second.distance),
   );
 
   // `find` stops at the first obstacle that uses the shot up.
-  const stoppedBy = nearestFirst.find((obstacle) => obstacle.strike());
+  const stoppedBy = inOrderReached.find((obstacle) => obstacle.strike());
   if (!stoppedBy) {
     return false;
   }
@@ -303,7 +335,7 @@ export function advanceShot(
   scene: HitScene,
 ): boolean {
   const fromDistance = shot.distance;
-  behaviour.move(shot, secondsPassed);
+  behaviour.move(shot, secondsPassed, scene.heroX);
 
   if (behaviour.scorches) {
     // Judged from the hero's side, not from where it lies: gates come nearer, so

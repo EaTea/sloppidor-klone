@@ -49,6 +49,9 @@ function behaviour(changes: Partial<ShotBehaviour>): ShotBehaviour {
   return { ...PLAIN_BOLT, ...changes };
 }
 
+/** Where the hero stands while a test shot is stepped: not where it was fired. */
+const HERO_X = -0.4;
+
 /** Steps one shot once and returns whether it flies on, and what happened. */
 function step(
   flying: Shot,
@@ -57,7 +60,14 @@ function step(
   gates: readonly GatePair[] = [],
 ) {
   const events: GameEvent[] = [];
-  const scene = { demons, gates, events, spawnedShots: [], traits: STANDARD_DEMON_TRAITS };
+  const scene = {
+    demons,
+    gates,
+    events,
+    spawnedShots: [],
+    traits: STANDARD_DEMON_TRAITS,
+    heroX: HERO_X,
+  };
   const isFlying = advanceShot(flying, hooks, TICK_SECONDS, scene);
   return { isFlying, events };
 }
@@ -94,6 +104,63 @@ describe('moving and expiring', () => {
 
     expect(step(shot({ piercesLeft: 5 }), short, [demon]).isFlying).toBe(false);
     expect(demon.health).toBe(80);
+  });
+});
+
+describe('flying back towards the hero', () => {
+  /** Comes back 5 units in a step. */
+  const returning = behaviour({
+    move: (moving) => {
+      moving.distance -= 5;
+    },
+  });
+
+  it('hits what lies on the stretch it came back over', () => {
+    const demons = [brute(1, 10), brute(2, 7), brute(3, 5)];
+
+    expect(step(shot({ distance: 10, piercesLeft: 5 }), returning, demons).isFlying).toBe(true);
+    expect(demons.map((demon) => demon.health)).toEqual([80, 80, 80]);
+  });
+
+  it('meets the farthest first, so that pierce runs out on the nearest', () => {
+    const demons = [brute(1, 6), brute(2, 9), brute(3, 8)];
+    const flying = shot({ distance: 10, piercesLeft: 1 });
+
+    expect(step(flying, returning, demons).isFlying).toBe(false);
+    expect(demons.map((demon) => demon.health)).toEqual([90, 80, 80]);
+    expect(flying.distance).toBe(8);
+  });
+
+  it('does not hit a demon beyond where it came from, or past where it got to', () => {
+    const beyond = brute(1, 10.1);
+    const notReached = brute(2, 4.9);
+
+    step(shot({ distance: 10, piercesLeft: 5 }), returning, [beyond, notReached]);
+
+    expect([beyond.health, notReached.health]).toEqual([90, 90]);
+  });
+
+  it('is absorbed by an unfinished gate, which shields the hero\u2019s side of it', () => {
+    const before = brute(1, 9);
+    const past = brute(2, 6);
+    const flying = shot({ distance: 10, piercesLeft: 5 });
+
+    expect(step(flying, returning, [before, past], [gatesAt(7)]).isFlying).toBe(false);
+    expect([before.health, past.health]).toEqual([80, 90]);
+    expect(flying.distance).toBe(7);
+  });
+
+  it('is told where the hero stands now', () => {
+    let given: number | undefined;
+    const homing = behaviour({
+      move: (_moving, _secondsPassed, heroX) => {
+        given = heroX;
+      },
+    });
+
+    step(shot(), homing);
+
+    expect(given).toBe(HERO_X);
   });
 });
 

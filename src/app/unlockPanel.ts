@@ -1,9 +1,9 @@
 /**
- * The list on the unlock screen: under "Loadouts", "Relics" and "Vows", a row
- * for each thing for sale. A row has a buy button until the thing is owned; an
- * owned relic then has a button to carry it or put it down, and an owned vow one
- * to take it or put it down. What the rows and the news say
- * is pure and unit tested; `createUnlockList` puts them on the page. The panel
+ * The list on the unlock screen: under "Loadouts", "Weapons", "Relics" and
+ * "Vows", a row for each thing for sale. A row has a buy button until the thing
+ * is owned; an owned relic then has a button to carry it or put it down, and an
+ * owned vow one to take it or put it down. What the rows and the news say is pure
+ * and unit tested; `createUnlockList` puts them on the page. The panel
  * around the list (title, bones to spend, Back) is panel.ts's, and src/main.ts
  * does the buying and remembering.
  *
@@ -49,6 +49,11 @@ export type UnlockRow = RowBase &
         loadout: LoadoutKind;
       }
     | {
+        sort: 'Weapon';
+        /** The loadout that comes with the weapon, whose words the row shows. */
+        loadout: LoadoutKind;
+      }
+    | {
         sort: 'Relic';
         relic: RelicKind;
         /** What the relic does, in a few words. */
@@ -72,6 +77,9 @@ export type UnlockRow = RowBase &
 
 /** The line under the Vows heading: what every vow costs and pays. */
 export const VOWS_LINE = 'Each makes runs harder and pays a quarter more bones.';
+
+/** The line under the Weapons heading: what buying a weapon brings. */
+export const WEAPONS_LINE = 'Each comes with a loadout, and gates can offer it.';
 
 /** What the second slot does, in the words of a relic's effect. */
 const SLOT_EFFECT = 'Carry two relics instead of one';
@@ -111,6 +119,8 @@ export function toUnlockRows(
     switch (unlock.sort) {
       case 'Loadout':
         return { ...base, sort: 'Loadout', loadout: unlock.loadout };
+      case 'Weapon':
+        return { ...base, sort: 'Weapon', loadout: unlock.loadout };
       case 'Relic':
         return {
           ...base,
@@ -177,14 +187,17 @@ export function buyNewsOf(
   before: readonly RelicKind[] = [],
   after: readonly RelicKind[] = [],
 ): string {
-  const { name, sort } = UNLOCKS[kind];
+  const unlock = UNLOCKS[kind];
+  const { name } = unlock;
   if (!progress.unlocked.includes(kind)) {
     return `${name} not bought: only ${countOf(progress.bones, 'bone')} left.`;
   }
 
-  switch (sort) {
+  switch (unlock.sort) {
     case 'Loadout':
       return `${name} bought, and picked for your next run.`;
+    case 'Weapon':
+      return `${name} bought. The ${LOADOUTS[unlock.loadout].name} is picked for your next run.`;
     case 'Relic':
       return `${name} bought and carried.${putDownNewsOf(before, after)}`;
     case 'Slot':
@@ -287,17 +300,30 @@ function createOffer(row: UnlockRow, actions: UnlockActions): HTMLElement {
 }
 
 /**
- * One row. A loadout shows its weapon's picture and words with the offer below;
- * a relic, the slot or a vow, which have less to say, keep the offer beside the
- * words.
+ * The words of a weapon's row: the loadout it comes with, by name, with that
+ * loadout's perk and drawback. The weapon is the row's own name and picture.
+ */
+function createComesWith(kind: LoadoutKind): HTMLElement[] {
+  const [, perk, drawback] = createDetails(kind);
+  const loadout = createElement('span', 'loadout-weapon', `Loadout: ${LOADOUTS[kind].name}`);
+
+  return [loadout, perk!, drawback!];
+}
+
+/**
+ * One row. A loadout, or a weapon with its loadout, shows the weapon's picture
+ * and words with the offer below; a relic, the slot or a vow, which have less to
+ * say, keep the offer beside the words.
  */
 function createRow(row: UnlockRow, actions: UnlockActions): HTMLElement {
   const name = createElement('b', 'loadout-name', row.name);
   const words = createElement('span', 'loadout-words');
   const item = createElement('li', 'unlock');
 
-  if (row.sort === 'Loadout') {
-    words.append(...spaced([name, ...createDetails(row.loadout)]));
+  if (row.sort === 'Loadout' || row.sort === 'Weapon') {
+    const details = row.sort === 'Loadout' ? createDetails : createComesWith;
+
+    words.append(...spaced([name, ...details(row.loadout)]));
     item.append(createPicture(LOADOUTS[row.loadout].weapon), words);
   } else {
     item.classList.add('unlock-compact');
@@ -358,10 +384,12 @@ export function createUnlockList(list: HTMLElement, actions: UnlockActions): Unl
       const rows = toUnlockRows(progress, choices);
       // The slot is about relics, so it goes with them.
       const loadouts = rows.filter((row) => row.sort === 'Loadout');
+      const weapons = rows.filter((row) => row.sort === 'Weapon');
       const relics = rows.filter((row) => row.sort === 'Relic' || row.sort === 'Slot');
       const vows = rows.filter((row) => row.sort === 'Vow');
       list.replaceChildren(
         ...createSection('Loadouts', loadouts, actions),
+        ...createSection('Weapons', weapons, actions, WEAPONS_LINE),
         ...createSection('Relics', relics, actions, carryLineOf(progress)),
         ...createSection('Vows', vows, actions, VOWS_LINE),
       );

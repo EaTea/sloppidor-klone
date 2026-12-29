@@ -4,18 +4,21 @@ import {
   openLoadouts,
   ownedRelics,
   ownedVows,
+  ownedWeapons,
   relicSlots,
   UNLOCKS,
 } from '../../src/app/unlocks';
 import { FREE_LOADOUTS, LOADOUTS } from '../../src/rules/loadouts';
 import { RELICS } from '../../src/rules/relics';
 import { VOWS } from '../../src/rules/vows';
+import { WEAPONS } from '../../src/rules/weapons';
 
 describe('what bones can buy', () => {
-  it('is loadouts, relics, a slot and vows, in this order and at these prices', () => {
+  it('is loadouts, a weapon, relics, a slot and vows, in this order and at these prices', () => {
     expect(Object.entries(UNLOCKS).map(([kind, { sort, price }]) => [kind, sort, price])).toEqual([
       ['lancer', 'Loadout', 800],
       ['stormcaller', 'Loadout', 800],
+      ['graveSickle', 'Weapon', 2000],
       ['crackedShields', 'Relic', 1200],
       ['hollowBones', 'Relic', 1200],
       ['faintCall', 'Relic', 1500],
@@ -31,6 +34,10 @@ describe('what bones can buy', () => {
     for (const [kind, unlock] of Object.entries(UNLOCKS)) {
       if (unlock.sort === 'Loadout') {
         expect(unlock.name).toBe(LOADOUTS[unlock.loadout].name);
+      } else if (unlock.sort === 'Weapon') {
+        expect(unlock.weapon).toBe(kind);
+        expect(unlock.name).toBe(WEAPONS[unlock.weapon].name);
+        expect(LOADOUTS[unlock.loadout].weapon).toBe(unlock.weapon);
       } else if (unlock.sort === 'Relic') {
         expect(unlock.relic).toBe(kind);
         expect(unlock.name).toBe(RELICS[unlock.relic].name);
@@ -58,8 +65,17 @@ describe('the open loadouts', () => {
   });
 
   it('include those bought, in the order of the loadouts', () => {
-    expect(openLoadouts(['stormcaller', 'lancer'])).toEqual(Object.keys(LOADOUTS));
+    // The Reaper comes with the sickle, so buying both loadouts leaves it shut.
+    expect(openLoadouts(['stormcaller', 'lancer'])).toEqual([
+      ...FREE_LOADOUTS,
+      'lancer',
+      'stormcaller',
+    ]);
     expect(openLoadouts(['stormcaller'])).toEqual([...FREE_LOADOUTS, 'stormcaller']);
+  });
+
+  it('include the Reaper once the Grave sickle is bought', () => {
+    expect(openLoadouts(['graveSickle', 'lancer'])).toEqual([...FREE_LOADOUTS, 'lancer', 'reaper']);
   });
 
   it('are not added to by relics or the slot', () => {
@@ -80,6 +96,14 @@ describe('the relics bought', () => {
     expect(relicSlots([])).toBe(1);
     expect(relicSlots(['hollowBones'])).toBe(1);
     expect(relicSlots(['secondRelic'])).toBe(2);
+  });
+});
+
+describe('the weapons bought', () => {
+  it('are none at first, and then those bought', () => {
+    expect(ownedWeapons([])).toEqual([]);
+    expect(ownedWeapons(['lancer', 'hollowBones'])).toEqual([]);
+    expect(ownedWeapons(['hollowBones', 'graveSickle'])).toEqual(['graveSickle']);
   });
 });
 

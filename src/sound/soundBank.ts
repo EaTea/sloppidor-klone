@@ -81,6 +81,11 @@ export const SOUNDS: Record<SoundName, readonly Layer[]> = {
   'shot:lance': [tone('sawtooth', 300, 90, 0.07, 0.13), noise(1200, 600, 0.05, 0.08)],
   'shot:fireFlask': [noise(500, 1500, 0.1, 0.12, 'bandpass'), tone('sine', 300, 420, 0.04, 0.08)],
   'shot:chainBolt': [tone('square', 900, 500, 0.035, 0.05)],
+  // A light whoosh: air that swells as the blade is swung, rising as it goes.
+  'shot:graveSickle': [
+    { ...noise(700, 2600, 0.11, 0.16, 'bandpass'), attack: 0.06 },
+    { wave: 'sine', from: 520, to: 780, level: 0.025, seconds: 0.12, attack: 0.04 },
+  ],
   jump: [tone('square', 1300, 600, 0.05, 0.07)],
   burst: [noise(1400, 150, 0.26, 0.28), tone('sine', 130, 45, 0.2, 0.22)],
   hit: [noise(1500, 1100, 0.07, 0.035, 'bandpass')],
