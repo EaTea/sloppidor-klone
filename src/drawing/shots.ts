@@ -225,11 +225,12 @@ function drawPellets(brush: Brush, pellets: readonly Readonly<Shot>[]): void {
       radius: Math.max(2 * thinnessOf(shot), view.halfWidth * size * centre.scale),
     };
   });
-  // Short sparks of trails, in one stroke, as wide as the first pellet.
+  // Short sparks of trails, in one stroke, as wide as the widest pellet: those that
+  // a gate has weakened must not thin the trails of the rest.
   context.globalAlpha = TRAIL_ALPHA;
   context.lineCap = 'butt';
   context.strokeStyle = FIRE;
-  context.lineWidth = Math.max(1, (dots[0]?.radius ?? 0) * 0.9);
+  context.lineWidth = Math.max(1, Math.max(...dots.map((dot) => dot.radius)) * 0.9);
   context.beginPath();
   for (const { shot, centre } of dots) {
     const tail = along(brush, shot, -Math.min(0.7, shot.distance));
