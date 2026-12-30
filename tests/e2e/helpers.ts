@@ -52,7 +52,7 @@ export const PHONE_SIZES = [
   [844, 390],
 ] as const;
 
-/** Nothing scrolls, leaves the screen, overlaps, or is too small. */
+/** Nothing scrolls, leaves the screen, overlaps, spills its tile, or is too small. */
 export async function expectToFit(page: Page, width: number, height: number): Promise<void> {
   const layout = await page.locator('.overlay').evaluate((overlay) => {
     const parts = [...overlay.querySelectorAll('h1, h2, p, .loadout, .loadout-details, .unlock, button')]
@@ -70,7 +70,15 @@ export async function expectToFit(page: Page, width: number, height: number): Pr
       ),
     ];
 
+    // Names on tiles, in letters rather than boxes, against the inside of the border.
+    const spilled = [...overlay.querySelectorAll('.tiled .loadout-card')].filter((card) => {
+      const name = document.createRange();
+      name.selectNodeContents(card.querySelector('.loadout-name')!);
+      return name.getBoundingClientRect().width > card.clientWidth;
+    });
+
     return {
+      spilledNames: spilled.map((card) => card.textContent),
       scrolls:
         overlay.scrollHeight > overlay.clientHeight || overlay.scrollWidth > overlay.clientWidth,
       parts: boxes,
@@ -80,6 +88,7 @@ export async function expectToFit(page: Page, width: number, height: number): Pr
   });
 
   expect(layout.scrolls).toBe(false);
+  expect(layout.spilledNames).toEqual([]);
   expect(layout.smallestText).toBeGreaterThanOrEqual(13);
   for (const [index, part] of layout.parts.entries()) {
     expect(part.left).toBeGreaterThanOrEqual(0);
