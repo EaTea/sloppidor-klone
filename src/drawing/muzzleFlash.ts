@@ -99,6 +99,10 @@ const FLASHES: Record<WeaponKind, (context: CanvasRenderingContext2D, size: numb
     }
     context.stroke();
   },
+  // A placeholder until the sling is given a flash of its own.
+  boneSling: (context, size) => {
+    fillOval(context, BONE, { x: 0.72, y: -3.15 }, 0.35 * size, 0.35 * size);
+  },
 };
 
 /** Draws the flash, if the last shot was recent enough. `recoil` is 0 to 1. */

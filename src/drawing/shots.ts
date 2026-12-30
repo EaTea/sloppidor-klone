@@ -528,6 +528,16 @@ function drawWave(brush: Brush, shot: Readonly<Shot>): void {
   waveLine(brush, shot, BONE, 0, 1);
 }
 
+/**
+ * A slung bone, for now a plain bone streak which `along` leans with its drift,
+ * so that it shows which way it goes: a placeholder until it has a look.
+ */
+function drawSlungBone(brush: Brush, shot: Readonly<Shot>): void {
+  const ends = [along(brush, shot, 0), along(brush, shot, STREAK_LENGTH)];
+
+  stroke(brush, ends, BONE, 0.045 * boldnessOf(shot));
+}
+
 /** How the shots that are drawn one by one look; pellets go all together. */
 const DRAWINGS: Record<
   Exclude<WeaponKind, 'scattergun'>,
@@ -539,6 +549,7 @@ const DRAWINGS: Record<
   chainBolt: drawChain,
   graveSickle: drawSickle,
   funeralBell: drawWave,
+  boneSling: drawSlungBone,
 };
 
 /**

@@ -100,6 +100,8 @@ export const SOUNDS: Record<SoundName, readonly Layer[]> = {
     partial(233, 0.04, 0.4),
     partial(392, 0.025, 0.25),
   ],
+  // A placeholder, the crossbow's, until the sling is given a sound of its own.
+  'shot:boneSling': [tone('triangle', 620, 240, 0.09, 0.05)],
   jump: [tone('square', 1300, 600, 0.05, 0.07)],
   burst: [noise(1400, 150, 0.26, 0.28), tone('sine', 130, 45, 0.2, 0.22)],
   hit: [noise(1500, 1100, 0.07, 0.035, 'bandpass')],

@@ -22,6 +22,7 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Stormcaller | Chain bolt | Starts with 130 health (also the maximum).    | Moves 20% slower.                       |
 | Reaper    | Grave sickle | Moves 15% faster, and each hit on a gate counts 35% more. | Demons that get through hurt 10% more (rounded to whole health). |
 | Sexton    | Funeral bell | Heals 3 at the start of every wave but the first, and demons that get through hurt 15% less (rounded to whole health). | Each hit on a gate counts 20% less. |
+| Jester    | Bone sling | Moves 20% faster.                               | Demons that get through hurt 10% more (rounded to whole health). |
 
 Lancer and Stormcaller are bought with bones on the unlock screen (see
 "Bones"). The Reaper comes with the grave sickle, and the Sexton with the funeral
@@ -45,12 +46,16 @@ are written exactly as below; anything else is ignored.
 | `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
 | `graveSickle` | Two sickles fly out, turn, and come back to wherever you are by then, cutting both ways. Each passes through a few demons each way. One stopped on the way out does not return. | **Harvest moon:** wider sickles that circle for a moment before coming back. |
 | `funeralBell` | Each toll sends a wave the width of the corridor a short way out, hitting every demon once and pushing it back. It is strongest straight ahead of you and faint at the sides. Shields do not stop it; unfinished gates do, without the Thin veil. | **Death knell:** a demon left with 30% of its health or less falls at once, but never a boss or a shield bearer behind its shield. |
+| `boneSling`   | Bones fly off at an angle to both sides, the whole length of the corridor, and bounce off the walls. More bones fly at steeper angles. | **Rattled bones:** a bone hits 40% harder after each bounce. |
 
 The grave sickle (2,000 bones) and the funeral bell (2,500) are bought on the
 unlock screen (see "Bones"), which also opens their loadouts, the Reaper and the
 Sexton; only then do weapon gates offer them too. The others are open to
-everyone. Runs with `?weapon=`, `?boss=` or a `?seed=` never offer the two, though
-`?weapon=graveSickle` or `?weapon=funeralBell` tries one.
+everyone (but see the bone sling below). Runs with `?weapon=`, `?boss=` or a
+`?seed=` never offer the two, though `?weapon=graveSickle` or `?weapon=funeralBell` tries one.
+
+The bone sling cannot be bought yet, so no gate offers it and its loadout, the
+Jester, cannot be picked. For now it is tried with `?weapon=boneSling`.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.

@@ -262,7 +262,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       the gate again on its way back
 - [x] Buying and carrying it, and showing a shot that has gone through as thinner
 - **Open PR: Thin veil**
-- [ ] Bone sling, asked for by the owner too, in the rules: bones fly off at an angle
+- [x] Bone sling, asked for by the owner too, in the rules: bones fly off at an angle
       to both sides and bounce off the walls, down the whole corridor. Upgrades add
       bones and pierce. Its special makes a bone hit harder after each bounce. It
       brings a loadout, as the other bought weapons do

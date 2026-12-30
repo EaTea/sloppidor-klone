@@ -127,6 +127,8 @@ const DRAWINGS: Record<WeaponKind, Drawing> = {
     drawBellShape(context, onPale ? 0.03 : 0.19, onPale ? INK : BONE);
     context.restore();
   },
+  // A placeholder until the sling is drawn: the chain bolt's fork.
+  boneSling: (context, kick, onPale) => DRAWINGS.chainBolt(context, kick, onPale),
 };
 
 /** Draws the weapon of a kind. Called by hero.ts, behind the cloak. */
@@ -159,6 +161,8 @@ const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
     BELL_BOUNDS[3] * HELD_BELL.size,
     BELL_BOUNDS[2] * HELD_BELL.size,
   ],
+  // The chain bolt's, whose drawing it borrows for now.
+  boneSling: [0.25, -3.2, 0.95, 2.3],
 };
 
 /**

@@ -38,8 +38,9 @@ export interface RunSetup {
  *
  * The order matters: a gate picks its weapon by a seeded random index into the
  * pool, so reordering it changes what the same seed offers (and breaks replays).
- * It is the order of the keys of `WEAPONS`, without the grave sickle and the
- * funeral bell, which are bought and then added by `setupWithWeapons`.
+ * It is the order of the keys of `WEAPONS`, without the grave sickle, the funeral
+ * bell and the bone sling, which are to be bought and then added by
+ * `setupWithWeapons`.
  */
 export const STANDARD_RUN_SETUP: Readonly<RunSetup> = {
   weaponPool: ['crossbow', 'scattergun', 'lance', 'fireFlask', 'chainBolt'],
