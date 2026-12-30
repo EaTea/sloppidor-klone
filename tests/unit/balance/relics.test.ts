@@ -1,8 +1,8 @@
 /**
  * The two relics that together help the simple bot most must not make runs easy.
- * Measured over 300 seeds they won 61% with the Vigil (none: 44%); over the few
- * played here the share wanders by some ten points, so the limit is loose. The
- * same seeds are played without relics too, as they must also be worth carrying.
+ * Measured over 80 seeds they won 66% with the Vigil (none: 40%), and 76% with the
+ * Alchemist, whose bursts gain most from them; over the few played here the share
+ * wanders by some ten points, so the limit is loose. The same seeds are played without relics too, as they must also be worth carrying.
  */
 import { describe, expect, it } from 'vitest';
 import { LOADOUTS } from '../../../src/rules/loadouts';
@@ -21,7 +21,7 @@ describe('balance of the strongest two relics', () => {
   }
 
   it('wins more runs than with none, but still loses a fair share', () => {
-    const won = shareWonWith(['crackedShields', 'secondBreath']);
+    const won = shareWonWith(['crackedShields', 'thinVeil']);
 
     expect(won).toBeGreaterThan(shareWonWith([]));
     expect(won).toBeLessThanOrEqual(0.8);

@@ -96,6 +96,7 @@ export const UNLOCKS: Record<UnlockKind, Unlock> = {
   faintCall: relicUnlock('faintCall', 1500),
   firstRites: relicUnlock('firstRites', 1500),
   secondBreath: relicUnlock('secondBreath', 2500),
+  thinVeil: relicUnlock('thinVeil', 1500),
   secondRelic: { name: 'Second relic', sort: 'Slot', price: 3000 },
   restlessDead: vowUnlock('restlessDead', 1000),
   crownedInRage: vowUnlock('crownedInRage', 1500),

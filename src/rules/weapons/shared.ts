@@ -5,6 +5,7 @@
  * from the list, so that the files do not import each other in a circle.
  */
 import { DEMONS, type Demon } from '../demons';
+import type { GatePair } from '../gates';
 import { FAR_DISTANCE, SHOT_SPACING, SHOT_START_DISTANCE } from '../world';
 
 /** The name of a weapon in `WEAPONS`. */
@@ -86,6 +87,14 @@ export interface Shot {
   isReturning?: boolean;
   /** The pierce a shot that comes back gets again as it turns. */
   piercesPerLeg?: number;
+  /**
+   * The unfinished gates the shot has gone on through (see hits.ts), so that it
+   * strengthens none twice. Shots are copied by spreading, so the list is
+   * replaced, never added to.
+   */
+  passedGates?: readonly GatePair[];
+  /** Set once going through a gate has cost the shot damage, which it does once. */
+  isWeakened?: boolean;
 }
 
 /**
@@ -142,7 +151,7 @@ export interface ShotBehaviour {
   pushBack?: number;
   /**
    * For a shot that no demon or shield stops: it goes on past every demon in its
-   * path, whatever its pierce. Unfinished gates still absorb it.
+   * path, whatever its pierce. Unfinished gates stop it as they do any shot.
    */
   rollsOn?: boolean;
   /**

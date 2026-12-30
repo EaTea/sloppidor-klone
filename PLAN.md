@@ -143,7 +143,7 @@ their own where the plan says so.
 ### 5. Unlocks between runs
 
 Status: agreed with the owner; the unlock screen, relics, vows and the Grave
-sickle and the Funeral bell are merged, and the relic Thin veil is next.
+sickle and the Funeral bell are merged, and the relic Thin veil is built.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -254,12 +254,12 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Its look and sound
 - [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Funeral bell**
-- [ ] Thin veil, asked for by the owner since. With it an unfinished gate takes the
+- [x] Thin veil, asked for by the owner since. With it an unfinished gate takes the
       hits of a shot as before, but the shot flies on with half its damage, halved
       once however many gates it passes. Such a gate then shields nothing behind it
       from bursts and jumps either. Measured with every weapon, as it helps those
-      that hit many demons more
-- [ ] Buying and carrying it, and showing a shot that has gone through as fainter
+      that hit many demons more. A sickle strengthens a gate again on its way back
+- [x] Buying and carrying it, and showing a shot that has gone through as thinner
 - **Open PR: Thin veil**
 - [ ] Bone sling, asked for by the owner too, in the rules: bones fly off at an angle
       to both sides and bounce off the walls, down the whole corridor. Upgrades add
@@ -292,6 +292,11 @@ they touch:
   described, so each now does more. Over 300 seeds with the Vigil the simple bot
   wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
   Cracked shields, and 61% with the best pairs.
+- Thin veil helps about as much as Cracked shields: over 80 seeds the simple bot wins
+  53% with the Vigil (none: 40%), 66% with the Alchemist (none: 50%), and 53 to 61%
+  with the other loadouts. With Cracked shields too it wins 66% with the Vigil and
+  76% with the Alchemist, at the limit. Both are cheap for that, which the final
+  prices are to settle
 - Kept as it is by the owner when vows were merged: most bones come before the
   King, so even runs lost to a vow pay more than runs without, and Crowned in rage
   pays a quarter more in runs that never reach him.
@@ -327,9 +332,11 @@ before it is opened. The owner approves every PR.
 
 ## Assumptions
 
-- Unfinished gates shield demons from every weapon, bursts and jumps included.
-- All hits of one shot do the same damage, so jumps and bursts do not fade. This
-  keeps weapons simple, and can change if one of them needs it.
+- Unfinished gates shield demons from every weapon, bursts and jumps included,
+  unless the run carries the Thin veil.
+- All hits of one shot do the same damage (the Thin veil aside, past a gate), so
+  jumps and bursts do not fade. This keeps weapons simple, and can change if one of
+  them needs it.
 - The three first loadouts are open from the start. Milestone 5 adds more to unlock.
 - Bones are kept after a lost run too, and spending them opens with the first win.
 - Weapons and demons are described as data plus small behaviour functions. The

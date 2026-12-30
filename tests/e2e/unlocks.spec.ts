@@ -285,6 +285,34 @@ test('relics are bought, carried, put down, kept and taken into a run', async ({
   await expect(page.locator('canvas')).toHaveAttribute('data-setup-changes', '');
 });
 
+test('the Thin veil is bought, carried and taken into a run', async ({
+  page,
+  isMobile,
+}) => {
+  const { unlocks, back } = buttons(page);
+  const buy = page.getByRole('button', { name: 'Buy Thin veil for 1,500 bones' });
+  const canvas = page.locator('canvas');
+  await visitWith(page, beaten(2_000));
+  await press(page, unlocks, isMobile);
+
+  await buy.scrollIntoViewIfNeeded();
+  await press(page, buy, isMobile);
+  const news = page.locator('#unlock-news');
+  await expect(news).toHaveText('Thin veil bought and carried.');
+  await expect(page.getByRole('button', { name: 'Carry Thin veil' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await press(page, back, isMobile);
+  await page.reload();
+  const title = page.getByRole('dialog');
+  await expect(title).toContainText('500 bones. Carrying Thin veil.');
+  await settle(page);
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await expect(canvas).toHaveAttribute('data-setup-changes', 'gatePassShare');
+});
+
 test('a double tap on Buy does not put the relic straight down', async ({ page, isMobile }) => {
   await visitWith(page, beaten(2_000));
   await press(page, buttons(page).unlocks, isMobile);
@@ -438,6 +466,7 @@ async function visitWithEverything(page: Page): Promise<void> {
     'faintCall',
     'firstRites',
     'secondBreath',
+    'thinVeil',
     'secondRelic',
     'restlessDead',
     'crownedInRage',

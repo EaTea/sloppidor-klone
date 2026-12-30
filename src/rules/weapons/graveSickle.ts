@@ -58,12 +58,14 @@ function createSickles(...[stats, heroX]: Parameters<Weapon['createVolley']>): S
 
 /**
  * Turns a sickle for home: what it cut on the way out can be cut again, and it
- * has its whole pierce once more. Called by `flyOutAndBack`, once a sickle.
+ * has its whole pierce once more. A gate it went through can be strengthened
+ * again, but costs it no more damage. Called by `flyOutAndBack`, once a sickle.
  */
 function turnBack(sickle: Shot): void {
   sickle.isReturning = true;
   sickle.hitDemonIds = [];
   sickle.piercesLeft = sickle.piercesPerLeg!;
+  delete sickle.passedGates;
 }
 
 /**

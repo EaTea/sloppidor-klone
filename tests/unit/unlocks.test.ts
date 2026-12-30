@@ -25,6 +25,7 @@ describe('what bones can buy', () => {
       ['faintCall', 'Relic', 1500],
       ['firstRites', 'Relic', 1500],
       ['secondBreath', 'Relic', 2500],
+      ['thinVeil', 'Relic', 1500],
       ['secondRelic', 'Slot', 3000],
       ['restlessDead', 'Vow', 1000],
       ['crownedInRage', 'Vow', 1500],
