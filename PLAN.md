@@ -267,7 +267,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       bones and pierce. Its special makes a bone hit harder after each bounce. It
       brings a loadout, as the other bought weapons do
 - [x] Its look and sound, which must make plain where a bone will go
-- [ ] Buying it, which opens its loadout and lets gates offer it
+- [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Bone sling**
 - [ ] Final prices, measured again, with every loadout and not the Vigil alone. After
       those two, since they too have to be priced against the rest

@@ -23,6 +23,7 @@ describe('toUnlockRows', () => {
       ['Loadout', 'Stormcaller'],
       ['Weapon', 'Grave sickle'],
       ['Weapon', 'Funeral bell'],
+      ['Weapon', 'Bone sling'],
       ['Relic', 'Cracked shields'],
       ['Relic', 'Hollow bones'],
       ['Relic', 'Faint call'],
@@ -119,6 +120,19 @@ describe('toUnlockRows', () => {
     });
   });
 
+  it('sells the Bone sling with the Jester', () => {
+    const rows = toUnlockRows({ bones: 1500, hasBeatenKing: true, unlocked: [] }, NO_CHOICES);
+
+    expect(rows.find((row) => row.kind === 'boneSling')).toMatchObject({
+      sort: 'Weapon',
+      loadout: 'jester',
+      offer: {
+        accessibleName: 'Buy Bone sling for 2,000 bones',
+        missing: '500 more bones needed',
+      },
+    });
+  });
+
   it('marks what is owned', () => {
     const [lancer, stormcaller] = offers(200, ['lancer']);
 
@@ -174,6 +188,16 @@ describe('the news of the Funeral bell', () => {
 
     expect(buyNewsOf('funeralBell', progress)).toBe(
       'Funeral bell bought. The Sexton is picked for your next run.',
+    );
+  });
+});
+
+describe('the news of the Bone sling', () => {
+  it('says the Jester is picked', () => {
+    const progress = { bones: 0, hasBeatenKing: true, unlocked: ['boneSling'] as const };
+
+    expect(buyNewsOf('boneSling', progress)).toBe(
+      'Bone sling bought. The Jester is picked for your next run.',
     );
   });
 });

@@ -25,10 +25,10 @@ if it allows). The perk and drawback stay when a gate swaps your weapon.
 | Jester    | Bone sling | Moves 20% faster.                               | Demons that get through hurt 10% more (rounded to whole health). |
 
 Lancer and Stormcaller are bought with bones on the unlock screen (see
-"Bones"). The Reaper comes with the grave sickle, and the Sexton with the funeral
-bell, both bought there too. Once bought, they are offered with the others. With
-more than three loadouts, the choice shows as small tiles, with the chosen one's
-weapon, perk and drawback below.
+"Bones"). The Reaper comes with the grave sickle, the Sexton with the funeral
+bell and the Jester with the bone sling, all bought there too. Once bought, they
+are offered with the others. With more than three loadouts, the choice shows as
+small tiles, with the chosen one's weapon, perk and drawback below.
 
 ## Weapons
 
@@ -48,14 +48,12 @@ are written exactly as below; anything else is ignored.
 | `funeralBell` | Each toll sends a wave the width of the corridor a short way out, hitting every demon once and pushing it back. It is strongest straight ahead of you and faint at the sides. Shields do not stop it; unfinished gates do, without the Thin veil. | **Death knell:** a demon left with 30% of its health or less falls at once, but never a boss or a shield bearer behind its shield. |
 | `boneSling`   | Bones fly off at an angle to both sides, the whole length of the corridor, and bounce off the walls. More bones fly at steeper angles. | **Rattled bones:** a bone hits 40% harder after each bounce. |
 
-The grave sickle (2,000 bones) and the funeral bell (2,500) are bought on the
-unlock screen (see "Bones"), which also opens their loadouts, the Reaper and the
-Sexton; only then do weapon gates offer them too. The others are open to
-everyone (but see the bone sling below). Runs with `?weapon=`, `?boss=` or a
-`?seed=` never offer the two, though `?weapon=graveSickle` or `?weapon=funeralBell` tries one.
-
-The bone sling cannot be bought yet, so no gate offers it and its loadout, the
-Jester, cannot be picked. For now it is tried with `?weapon=boneSling`.
+The grave sickle (2,000 bones), the funeral bell (2,500) and the bone sling
+(2,000) are bought on the unlock screen (see "Bones"), which also opens their
+loadouts, the Reaper, the Sexton and the Jester; only then do weapon gates offer
+them too. The others are open to everyone. Runs with `?weapon=`, `?boss=` or a
+`?seed=` never offer these three, though `?weapon=graveSickle`,
+`?weapon=funeralBell` or `?weapon=boneSling` tries one.
 
 Gates offer each weapon only the upgrades it can use, in its own words (pellets,
 jumps, burst size), in sizes that suit it.
@@ -162,11 +160,12 @@ saved. A run you leave unfinished gives none.
 Once the Ossuary King has been beaten, an **Unlocks** button stands beside the
 main button on the title and game over panels. It lists what is for sale: the
 Lancer and Stormcaller loadouts at 800 bones each, the grave sickle (with the
-Reaper) at 2,000, the funeral bell (with the Sexton) at 2,500, relics and a
-second slot for them (see "Relics") and vows (see "Vows"), with how many more
-bones you need for those you cannot afford. The list scrolls where the screen is
-short. **Back** returns to where you were. A loadout you buy is picked for your
-next run at once, as is the loadout that comes with a weapon you buy.
+Reaper) at 2,000, the funeral bell (with the Sexton) at 2,500, the bone sling
+(with the Jester) at 2,000, relics and a second slot for them (see "Relics") and
+vows (see "Vows"), with how many more bones you need for those you cannot afford.
+The list scrolls where the screen is short. **Back** returns to where you were. A
+loadout you buy is picked for your next run at once, as is the loadout that comes
+with a weapon you buy.
 
 Until the Ossuary King has been beaten for the first time, no more than 3,000 are
 saved. The run that first beats him adds all of its bones, and there is no such
