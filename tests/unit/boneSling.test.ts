@@ -1,6 +1,6 @@
 /** The bone sling: how its bones are slung, how they bounce and what they hit. */
 import { describe, expect, it } from 'vitest';
-import type { Demon } from '../../src/rules/demons';
+import { DEMONS, type Demon } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
 import type { Gate, GatePair } from '../../src/rules/gates';
 import { STANDARD_RUN_SETUP } from '../../src/rules/runSetup';
@@ -8,7 +8,7 @@ import { isUseful } from '../../src/rules/upgrades';
 import { behaviourOf, createVolley, WEAPONS, type Shot } from '../../src/rules/weapons';
 import {
   BONE_DRIFT,
-  BONE_DRIFT_STEP,
+  BONE_DRIFT_EASE,
   RATTLE_GROWTH,
 } from '../../src/rules/weapons/boneSling';
 import { SHOT_START_DISTANCE, TICK_SECONDS } from '../../src/rules/world';
@@ -101,10 +101,10 @@ describe('a volley of bones', () => {
     expect(bones.map((bone) => bone.drift)).toEqual([-BONE_DRIFT, BONE_DRIFT]);
   });
 
-  it('slings each further pair steeper', () => {
+  it('slings each further pair straighter', () => {
     const drifts = volley(6).map((bone) => bone.drift!);
     const expected = [0, 1, 2].flatMap((pair) => {
-      const drift = BONE_DRIFT + BONE_DRIFT_STEP * pair;
+      const drift = BONE_DRIFT - BONE_DRIFT_EASE * pair;
       return [-drift, drift];
     });
 
@@ -118,8 +118,8 @@ describe('a volley of bones', () => {
     [0, 1],
   ])('sends the odd bone from %f towards the farther wall', (heroX, side) => {
     expect(volley(1, heroX)[0]!.drift).toBeCloseTo(side * BONE_DRIFT);
-    const steeper = BONE_DRIFT + BONE_DRIFT_STEP;
-    expect(volley(3, heroX)[2]!.drift).toBeCloseTo(side * steeper);
+    const straighter = BONE_DRIFT - BONE_DRIFT_EASE;
+    expect(volley(3, heroX)[2]!.drift).toBeCloseTo(side * straighter);
   });
 });
 
@@ -235,7 +235,31 @@ describe('a bone by the full side of a gate', () => {
   });
 });
 
+describe('the reach of a bone', () => {
+  it.each([
+    [0.045, true],
+    [0.075, false],
+  ])('is a little wider than a bolt’s: %f past its edge, hit is %s', (beyond, isHit) => {
+    const state = slingRun();
+    // The bone is shot straight up the middle here, so that only its width counts.
+    const demon = addDemon(state, 6, DEMONS.brute.radius + beyond);
+    advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+    state.fireCooldownSeconds = Infinity;
+    state.shots.forEach((bone) => Object.assign(bone, { x: 0, drift: 0 }));
+
+    for (let step = 0; step < 40; step += 1) {
+      advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+    }
+
+    expect(demon.health < 1000).toBe(isHit);
+  });
+});
+
 describe('Rattled bones', () => {
+  it('hit 40% harder, as the README says', () => {
+    expect(RATTLE_GROWTH).toBe(1.4);
+  });
+
   it('hit harder after each bounce, and only then', () => {
     const bone = oneBone(true);
 
@@ -291,6 +315,10 @@ describe('Rattled bones', () => {
 });
 
 describe('the upgrades of a bone sling', () => {
+  it('add bones up to five, so that a crowd of them never fills the corridor', () => {
+    expect(WEAPONS.boneSling.upgrades.shots!.highest).toBe(5);
+  });
+
   const kinds = ['damage', 'fireRate', 'shots', 'pierce'] as const;
 
   it.each(kinds)('include a use for %s', (kind) => {

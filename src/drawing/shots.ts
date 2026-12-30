@@ -96,7 +96,7 @@ const WAVE_STEP = 0.125;
  * does, to stay a bone at the far end on a phone.
  */
 const SLUNG_SIZE = 0.064;
-const SLUNG_FAR_PART = 0.35;
+const SLUNG_FAR_PART = 0.22;
 /** How far a slung bone turns for each unit flown. */
 const TUMBLE_PER_UNIT = 1.1;
 /** How far back a slung bone's trail reaches, and how solid it is. */
@@ -105,6 +105,8 @@ const BONE_TRAIL_ALPHA = 0.35;
 /** How much bigger a Rattled bone is for each bounce, and the most that count. */
 const RATTLE_SWELL = 0.18;
 const MOST_RATTLES = 3;
+/** The half length, in pixels, below which a Rattled bone shows no marks. */
+const LEAST_RATTLING_SIZE = 6;
 /** Points round a patch of burning ground, and flames standing in it. */
 const PATCH_POINTS = 18;
 const FLAMES = 5;
@@ -612,9 +614,10 @@ function slungAngle(brush: Brush, shot: Readonly<Shot>): number {
   }
 
   const here = along(brush, shot, 0);
-  const next = along(brush, shot, 1);
+  // Behind it, as `along` goes no farther than the far end.
+  const before = along(brush, shot, -0.5);
 
-  return Math.atan2(next.y - here.y, next.x - here.x);
+  return Math.atan2(here.y - before.y, here.x - before.x);
 }
 
 /**
@@ -658,7 +661,8 @@ function drawSlungBone(brush: Brush, shot: Readonly<Shot>): void {
     (SLUNG_FAR_PART + (1 - SLUNG_FAR_PART) * centre.scale) *
     // Only part of the boldness, as much bigger bones would hide the demons.
     (1 + (damageBoldnessOf(shot) - 1) * 0.5) *
-    (1 + RATTLE_SWELL * rattles) *
+    // Far off it hardly swells: the demons there are smaller than the bones.
+    (1 + RATTLE_SWELL * rattles * centre.scale) *
     thinnessOf(shot);
   const angle = slungAngle(brush, shot);
   const reach = { x: Math.cos(angle) * half * 0.8, y: Math.sin(angle) * half * 0.8 };
@@ -671,7 +675,9 @@ function drawSlungBone(brush: Brush, shot: Readonly<Shot>): void {
   drawBones(context, [ends], half * 0.27, Math.max(1, half * 0.17));
   if (shot.form === 'rattling') {
     fillOval(context, TEAL, centre, half * 0.24, half * 0.24);
-    rattleMarks(brush, centre, half, angle, rattles);
+    if (half >= LEAST_RATTLING_SIZE) {
+      rattleMarks(brush, centre, half, angle, rattles);
+    }
   }
 }
 

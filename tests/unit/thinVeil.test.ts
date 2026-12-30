@@ -126,8 +126,7 @@ function volleyAt(
   secondsPassed = TICK_SECONDS,
 ) {
   const state = emptyRun(...relics);
-  // Bones fly off to both sides, and one of them is by the wall when it gets there.
-  const demon = addDemon(state, 17, form.weapon === 'boneSling' ? 0.88 : 0);
+  const demon = addDemon(state, 17);
   const pair = gateDistance === null ? null : addGates(state, gateDistance);
   const { baseStats } = WEAPONS[form.weapon];
   state.shots = createVolley(form.weapon, form.hasSpecial, baseStats, 0);

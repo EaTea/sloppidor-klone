@@ -7,6 +7,7 @@ import { drawMuzzleFlash } from '../../src/drawing/muzzleFlash';
 import { computeView } from '../../src/drawing/projection';
 import { drawShots } from '../../src/drawing/shots';
 import { createVolley, WEAPONS, type Shot } from '../../src/rules/weapons';
+import { SHOT_START_DISTANCE } from '../../src/rules/world';
 import { MIN_GAP_SECONDS } from '../../src/sound/soundCues';
 import { SOUNDS } from '../../src/sound/soundBank';
 import { recordCalls, type Call } from './recordingCanvas';
@@ -120,6 +121,26 @@ describe('a slung bone', () => {
       expect(drawn(bone({ x: 0.95, drift: -0.055 }), calm).colours).toContain(FIRE);
       expect(drawn(bone(), calm).colours).not.toContain(FIRE);
     }
+  });
+
+  it('has a faint trail, no longer than it has flown', () => {
+    const strokes = (distance: number) =>
+      drawn(bone({ distance })).calls.filter((call) => call.name === 'lineTo').slice(0, 2);
+    const trailLength = (distance: number) => {
+      const [head, tail] = strokes(distance).map((call) => call.values as number[]);
+      return Math.hypot(tail![0]! - head![0]!, tail![1]! - head![1]!);
+    };
+
+    expect(trailLength(8)).toBeGreaterThan(10);
+    expect(trailLength(SHOT_START_DISTANCE)).toBeCloseTo(0);
+  });
+
+  it('is no bigger far off after its bounces than a grunt there', () => {
+    const farOff = drawn(bone({ distance: 38, bounces: 3 }, true));
+
+    expect(length(farOff.calls)).toBeLessThan(length(drawn(bone({ distance: 38 })).calls) * 1.2);
+    // No marks round it either: every arc there is a knob's or the band's.
+    expect(farOff.calls.some((call) => call.name === 'arc' && call.values[3] !== 0)).toBe(false);
   });
 
   it('is drawn thinner once weakened', () => {

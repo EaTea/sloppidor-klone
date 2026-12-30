@@ -1,7 +1,7 @@
 /**
  * The bone sling: bones fly off at an angle to both sides, down the whole
- * corridor, and bounce off the walls. A bone hits demons where it is now, so it
- * is the zigzag that must be aimed.
+ * corridor, and bounce off the walls. A bone hits demons where it is now, so most
+ * are hit on the way back from a wall.
  *
  *     distance
  *        ^   |      \   /      |
@@ -21,13 +21,16 @@ import { createRow, PLAIN_BOLT, WALL_X } from './shared';
 import type { Shot, ShotBehaviour, Weapon } from './shared';
 
 /**
- * Sideways movement of the first pair of bones, for each unit of distance. At
- * twice this, with more bones in the air, they covered the corridor so well late in
- * a run that a simulated player who only steered to gates won six runs in ten.
+ * Sideways movement of the first pair of bones, for each unit of distance: steep
+ * enough that they plainly fly at an angle and bounce where the player can see it.
  */
-export const BONE_DRIFT = 0.055;
-/** How much steeper each further pair of bones flies than the one before. */
-export const BONE_DRIFT_STEP = 0.035;
+export const BONE_DRIFT = 0.12;
+/**
+ * How much straighter each further pair flies than the one before. If they flew as
+ * steeply or more so, five bones would cover the corridor wherever they were slung
+ * from, and it would hardly matter where the player stood.
+ */
+export const BONE_DRIFT_EASE = 0.035;
 /** What a Rattled bone's damage is multiplied by at every bounce. */
 export const RATTLE_GROWTH = 1.4;
 /** How many gate hits one bone is worth. */
@@ -37,7 +40,7 @@ const BONE_CONTACT_MARGIN = 0.03;
 
 /**
  * The volley's bones, all starting where the hero stands, in pairs: one to the
- * left (negative drift) and one to the right, each pair steeper than the last.
+ * left (negative drift) and one to the right, each pair straighter than the last.
  * An odd bone goes towards the farther wall, to the right from the middle.
  * Called through `Weapon.createVolley` when the hero fires.
  */
@@ -52,7 +55,7 @@ function createBones(...[stats, heroX]: Parameters<Weapon['createVolley']>): Sho
 
     return {
       ...bone,
-      drift: side * (BONE_DRIFT + BONE_DRIFT_STEP * pair),
+      drift: side * (BONE_DRIFT - BONE_DRIFT_EASE * pair),
       gateStrength: BONE_GATE_STRENGTH,
     };
   });
@@ -108,15 +111,15 @@ const RATTLING_FLIGHT: ShotBehaviour = {
 export const BONE_SLING: Weapon = {
   name: 'Bone sling',
   baseStats: {
-    damage: 21,
-    shotsPerSecond: 1.8,
+    damage: 28,
+    shotsPerSecond: 1.7,
     shotsPerVolley: 2,
     pierce: 1,
     shotSpeed: 34,
   },
   upgrades: {
     damage: {
-      baseAmount: 5, amountPerLevel: 1, maxLevel: 4,
+      baseAmount: 8, amountPerLevel: 1, maxLevel: 4,
       lowest: 9, highest: Infinity, one: 'damage', many: 'damage',
     },
     fireRate: {

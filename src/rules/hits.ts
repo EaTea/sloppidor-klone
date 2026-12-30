@@ -331,8 +331,9 @@ function strikeDemon(
 /**
  * A shot getting to a pair of gates. An unfinished side is strengthened, and
  * absorbs the shot, however much pierce it has; in a run whose shots go through,
- * it flies on weakened instead (see the top), and does nothing more to that pair. A full side
- * lets it by untouched. Returns true if the shot is used up.
+ * it flies on weakened instead (see the top), and does nothing more to that pair. A
+ * full side lets it by untouched, and a shot that crosses over is then past the
+ * whole pair. Returns true if the shot is used up.
  */
 function strikeGate(
   shot: Shot,

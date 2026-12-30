@@ -143,7 +143,8 @@ their own where the plan says so.
 ### 5. Unlocks between runs
 
 Status: agreed with the owner; the unlock screen, relics, vows and the Grave
-sickle and the Funeral bell are merged, and the relic Thin veil is built.
+sickle and the Funeral bell are merged. The relic Thin veil and the Bone sling are
+built, each in its own PR.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
