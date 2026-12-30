@@ -13,6 +13,8 @@ export interface Call {
   alpha: unknown;
   /** The `strokeStyle` at the time, if it had been set. */
   strokeColour: unknown;
+  /** The `lineWidth` at the time, if it had been set. */
+  lineWidth: unknown;
 }
 
 /**
@@ -37,12 +39,14 @@ export function recordCalls(draw: (context: CanvasRenderingContext2D) => void): 
               values,
               alpha: properties['globalAlpha'],
               strokeColour: properties['strokeStyle'],
+              lineWidth: properties['lineWidth'],
             });
             return {
               width: 10,
               // A gradient's stops are noted among the calls.
               addColorStop: (...stop: unknown[]) => {
-                calls.push({ name: 'addColorStop', values: stop, alpha: 1, strokeColour: '' });
+                const gradientStop = { name: 'addColorStop', values: stop, alpha: 1 };
+                calls.push({ ...gradientStop, strokeColour: '', lineWidth: 1 });
               },
             };
           },

@@ -67,6 +67,7 @@ function step(
     spawnedShots: [],
     traits: STANDARD_DEMON_TRAITS,
     heroX: HERO_X,
+    gatePassShare: 0,
   };
   const isFlying = advanceShot(flying, hooks, TICK_SECONDS, scene);
   return { isFlying, events };

@@ -231,6 +231,24 @@ describe('shots', () => {
     expect(boldnessOf({ ...shot!, damage: shot!.damage * 1000 })).toBeLessThanOrEqual(1.7);
   });
 
+  it.each(WEAPON_KINDS)('draws the %s thinner once a gate weakens it', (weapon) => {
+    for (const hasSpecial of [false, true]) {
+      const { baseStats } = WEAPONS[weapon];
+      // Far enough off that the least sizes of pellets and flasks come into it.
+      for (const distance of [8, 30]) {
+        for (const fired of createVolley(weapon, hasSpecial, baseStats, 0)) {
+          const shot = { ...fired, distance };
+          const weakened = { ...shot, isWeakened: true };
+          const drawn = (which: typeof shot) =>
+            recordCalls((context) => drawShots(context, VIEW, [which], true)).calls;
+
+          expect(boldnessOf(weakened)).toBeLessThan(boldnessOf(shot));
+          expect(drawn(weakened)).not.toEqual(drawn(shot));
+        }
+      }
+    }
+  });
+
   it('gives each weapon’s shots a look of their own', () => {
     const shapes = WEAPON_KINDS.map((weapon) => {
       const shots = createVolley(weapon, false, { ...WEAPONS[weapon].baseStats }, 0);
