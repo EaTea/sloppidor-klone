@@ -32,7 +32,7 @@ function weaponsOffered(setup: Readonly<RunSetup>): WeaponKind[] {
 
 describe('run setup', () => {
   it('has every weapon but those to be bought in the standard pool, in order', () => {
-    const toBeBought: WeaponKind[] = ['graveSickle'];
+    const toBeBought: WeaponKind[] = ['graveSickle', 'funeralBell'];
 
     expect(STANDARD_RUN_SETUP.weaponPool).toEqual(
       (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => !toBeBought.includes(kind)),
@@ -73,10 +73,11 @@ describe('a setup with bought weapons', () => {
     expect(STANDARD_RUN_SETUP.weaponPool).not.toContain('graveSickle');
   });
 
-  it('lets gates offer the grave sickle, which the standard setup never does', () => {
-    expect(weaponsOffered(STANDARD_RUN_SETUP)).not.toContain('graveSickle');
-    expect(weaponsOffered(setupWithWeapons(STANDARD_RUN_SETUP, ['graveSickle']))).toContain(
-      'graveSickle',
-    );
-  });
+  it.each(['graveSickle', 'funeralBell'] as const)(
+    'lets gates offer the %s, which the standard setup never does',
+    (weapon) => {
+      expect(weaponsOffered(STANDARD_RUN_SETUP)).not.toContain(weapon);
+      expect(weaponsOffered(setupWithWeapons(STANDARD_RUN_SETUP, [weapon]))).toContain(weapon);
+    },
+  );
 });

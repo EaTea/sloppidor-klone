@@ -85,6 +85,20 @@ const FLASHES: Record<WeaponKind, (context: CanvasRenderingContext2D, size: numb
       context.stroke();
     }
   },
+  // The toll: two arcs of sound beside the bell's mouth.
+  funeralBell: (context, size) => {
+    context.strokeStyle = BONE;
+    context.lineCap = 'round';
+    context.lineWidth = 0.17 * size;
+    context.beginPath();
+    for (const radius of [1.05, 1.5]) {
+      const start = -0.55 * size;
+
+      context.moveTo(1.95 + radius * Math.cos(start), -1.6 + radius * Math.sin(start));
+      context.arc(1.95, -1.6, radius, start, -start);
+    }
+    context.stroke();
+  },
 };
 
 /** Draws the flash, if the last shot was recent enough. `recoil` is 0 to 1. */

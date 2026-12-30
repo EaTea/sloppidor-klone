@@ -12,7 +12,7 @@
  *
  * A weapon's special upgrade turns its shots into other FORMS of shot, with
  * hooks of their own, which may make new shots (split bolts, burning ground),
- * push a demon back or burst after the last hit.
+ * push a demon back, finish off a weak one or burst after the last hit.
  *
  * The hooks only CHOOSE which demons a shot hits. hits.ts does the hitting, so
  * that the shared rules hold for every weapon: nearest obstacle first, a demon
@@ -23,6 +23,7 @@
 import { CHAIN_BOLT } from './weapons/chainBolt';
 import { CROSSBOW } from './weapons/crossbow';
 import { FIRE_FLASK } from './weapons/fireFlask';
+import { FUNERAL_BELL } from './weapons/funeralBell';
 import { GRAVE_SICKLE } from './weapons/graveSickle';
 import { LANCE } from './weapons/lance';
 import { SCATTERGUN } from './weapons/scattergun';
@@ -50,6 +51,7 @@ export const WEAPONS: Record<WeaponKind, Weapon> = {
   fireFlask: FIRE_FLASK,
   chainBolt: CHAIN_BOLT,
   graveSickle: GRAVE_SICKLE,
+  funeralBell: FUNERAL_BELL,
 };
 
 /**

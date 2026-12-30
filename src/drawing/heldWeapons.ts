@@ -5,6 +5,7 @@
  * show the same drawings, laid on their side.
  */
 import type { WeaponKind } from '../rules/weapons';
+import { BELL_BOUNDS, BELL_GRIP_Y, drawBellShape } from './bell';
 import { BONE, FIRE, INK, TEAL } from './colours';
 import { fillOval, fillPolygon } from './shapes';
 import { drawSickleShape, SICKLE_BOUNDS } from './sickle';
@@ -20,6 +21,12 @@ type Drawing = (context: CanvasRenderingContext2D, kick: number, onPale?: boolea
  * away from the hero: curling in over the helmet, it looked like a question mark.
  */
 const HELD_SICKLE = { x: 1.05, y: -2.35, size: 1, lean: 0.35 };
+
+/**
+ * Where the bell is held, how big, how far its mouth swings out at rest, and how
+ * much farther for each unit of recoil kick: it tips as it is rung.
+ */
+const HELD_BELL = { x: 1.3, y: -2.3, size: 0.66, lean: 0.2, tip: 1.1 };
 
 /** An upright bar in the given colour, from its top left corner. */
 function bar(
@@ -101,6 +108,25 @@ const DRAWINGS: Record<WeaponKind, Drawing> = {
     drawSickleShape(context, onPale ? 0.02 : 0.19, onPale ? INK : BONE);
     context.restore();
   },
+  // A hand bell held out to the side, tipping about its handle as it tolls. On a
+  // card it is turned a quarter back, so that the icon's own turn leaves it
+  // upright: on its side it looked like a horn.
+  funeralBell: (context, kick, onPale) => {
+    context.save();
+    if (onPale) {
+      context.translate(HELD_BELL.x, HELD_BELL.y);
+      context.rotate(-Math.PI / 2);
+    } else {
+      context.translate(HELD_BELL.x, HELD_BELL.y + BELL_GRIP_Y * HELD_BELL.size);
+      // Anticlockwise, which takes the mouth away from the hero.
+      context.rotate(-HELD_BELL.lean - kick * HELD_BELL.tip);
+      context.translate(0, -BELL_GRIP_Y * HELD_BELL.size);
+    }
+    context.scale(HELD_BELL.size, HELD_BELL.size);
+    // A card's bell is dark already, and needs little edge.
+    drawBellShape(context, onPale ? 0.03 : 0.19, onPale ? INK : BONE);
+    context.restore();
+  },
 };
 
 /** Draws the weapon of a kind. Called by hero.ts, behind the cloak. */
@@ -125,6 +151,13 @@ const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
     HELD_SICKLE.y + SICKLE_BOUNDS[1] * HELD_SICKLE.size,
     SICKLE_BOUNDS[2] * HELD_SICKLE.size,
     SICKLE_BOUNDS[3] * HELD_SICKLE.size,
+  ],
+  // As drawn for a card, turned a quarter: its height runs across.
+  funeralBell: [
+    HELD_BELL.x + BELL_BOUNDS[1] * HELD_BELL.size,
+    HELD_BELL.y - (BELL_BOUNDS[0] + BELL_BOUNDS[2]) * HELD_BELL.size,
+    BELL_BOUNDS[3] * HELD_BELL.size,
+    BELL_BOUNDS[2] * HELD_BELL.size,
   ],
 };
 

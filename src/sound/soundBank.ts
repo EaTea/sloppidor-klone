@@ -74,6 +74,11 @@ function tone(
   return { wave, from, to, level, seconds, cutoff: 3000 };
 }
 
+/** One steady sine of a struck bell: a quick attack, then it dies away. */
+function partial(pitch: number, level: number, seconds: number): Layer {
+  return { wave: 'sine', from: pitch, to: pitch, level, seconds, attack: 0.006 };
+}
+
 /** What each effect is made of. */
 export const SOUNDS: Record<SoundName, readonly Layer[]> = {
   'shot:crossbow': [tone('triangle', 620, 240, 0.09, 0.05)],
@@ -85,6 +90,15 @@ export const SOUNDS: Record<SoundName, readonly Layer[]> = {
   'shot:graveSickle': [
     { ...noise(700, 2600, 0.11, 0.16, 'bandpass'), attack: 0.06 },
     { wave: 'sine', from: 520, to: 780, level: 0.025, seconds: 0.12, attack: 0.04 },
+  ],
+  // A low struck bell: the hum, the strike note an octave up, the minor third
+  // that makes a bell mournful, and a little of the octave above. All are plain
+  // sines that ring on for half a second.
+  'shot:funeralBell': [
+    partial(98, 0.08, 0.55),
+    partial(196, 0.07, 0.5),
+    partial(233, 0.04, 0.4),
+    partial(392, 0.025, 0.25),
   ],
   jump: [tone('square', 1300, 600, 0.05, 0.07)],
   burst: [noise(1400, 150, 0.26, 0.28), tone('sine', 130, 45, 0.2, 0.22)],

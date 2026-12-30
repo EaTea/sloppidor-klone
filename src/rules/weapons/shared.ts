@@ -14,7 +14,8 @@ export type WeaponKind =
   | 'lance'
   | 'fireFlask'
   | 'chainBolt'
-  | 'graveSickle';
+  | 'graveSickle'
+  | 'funeralBell';
 
 /**
  * The numbers of a weapon. Upgrades change a run's own copy of these. `pierce`
@@ -44,7 +45,8 @@ export type ShotForm =
   | 'kindling'
   | 'patch'
   | 'bursting'
-  | 'harvesting';
+  | 'harvesting'
+  | 'knell';
 
 /** One shot in flight. The optional fields are only set by weapons that need them. */
 export interface Shot {
@@ -131,8 +133,23 @@ export interface ShotBehaviour {
   shotsOnEnd?: (shot: Readonly<Shot>) => Shot[];
   /** Extra sideways reach for a shot wider than a bolt, so that it hits what it touches. */
   contactMargin?: number;
+  /**
+   * The part of the shot's damage and push that a demon struck in the path gets,
+   * for a shot that is not as strong all along its width. All of it if absent.
+   */
+  strengthShare?: (shot: Readonly<Shot>, struck: Readonly<Demon>) => number;
   /** How far a demon struck in the path, and not killed, is pushed back. */
   pushBack?: number;
+  /**
+   * For a shot that no demon or shield stops: it goes on past every demon in its
+   * path, whatever its pierce. Unfinished gates still absorb it.
+   */
+  rollsOn?: boolean;
+  /**
+   * A demon struck in the path and left with no more than this part of its full
+   * health dies at once. Bosses and standing shields are spared.
+   */
+  finishShare?: number;
   /**
    * Demons hit by a burst where the last of the demons struck (or jumped to)
    * stands, chosen from `targets` as above. `shot.burstRadius` must be set.

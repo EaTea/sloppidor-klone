@@ -59,14 +59,14 @@ export function createRenderer(
   const sprites = createDemonSprites();
 
   /**
-   * Draws back to front: corridor, then on the floor burning ground, bursts and
-   * the lanes of enemy shots and of a boss's next attack; demons and gates by
-   * distance; splitters breaking apart and bosses falling, shots, the hero
-   * nearest the eye, the marks of hits, kills and gates and the bones flying to
-   * the hero, then enemy shots over all of those so that no effect ever hides
-   * one, and last the notes and the frame of a hurt, which do not shake. A
-   * frozen (paused) picture does not shake either, or it would jitter on the
-   * spot.
+   * Draws back to front: corridor, then on the floor burning ground, a bell's
+   * waves (so that they never hide a demon), bursts and the lanes of enemy shots
+   * and of a boss's next attack; demons and gates by distance; splitters
+   * breaking apart and bosses falling, shots, the hero nearest the eye, the marks
+   * of hits, kills and gates and the bones flying to the hero, then enemy shots
+   * over all of those so that no effect ever hides one, and last the notes and
+   * the frame of a hurt, which do not shake. A frozen (paused) picture does not
+   * shake either, or it would jitter on the spot.
    */
   return (state, effects, isFrozen) => {
     fitCanvas(canvas, context);
@@ -79,6 +79,8 @@ export function createRenderer(
     context.translate(shake.x, shake.y);
     drawCorridor(context, view, state.elapsedSeconds * SCROLL_SPEED, calm);
     drawBurningGround(context, view, state.shots, calm);
+    const waves = state.shots.filter((shot) => shot.weapon === 'funeralBell');
+    drawShots(context, view, waves, calm);
     drawBlasts(context, view, effects.blasts, calm);
     drawEnemyShotLanes(context, view, state.enemyShots);
     drawMarkedLanes(context, view, state.demons);
@@ -103,7 +105,8 @@ export function createRenderer(
     drawFalls(context, view, effects.falls, calm);
     drawArcs(context, view, effects.arcs);
     drawPops(context, view, effects.pops, calm);
-    drawShots(context, view, state.shots, calm);
+    const flying = state.shots.filter((shot) => shot.weapon !== 'funeralBell');
+    drawShots(context, view, flying, calm);
     drawHero(context, view, {
       weapon: state.weapon.kind,
       x: state.hero.x,

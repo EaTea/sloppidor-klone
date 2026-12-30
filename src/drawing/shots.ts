@@ -9,11 +9,16 @@
  * kindling flask trails embers, a bursting chain bolt carries a spark, and
  * burning ground lies flat on the floor, drawn apart, under the demons.
  *
- * A grave sickle spins, out and back. Each shot leaves a faint trail of its own
- * behind it (nearer the hero, but farther off for a sickle coming back), and
- * grows bolder as damage is upgraded.
+ * A funeral bell's wave is a shallow arc across the floor, thick and bright
+ * straight ahead of where the hero stood and thin and faint to the sides, as its
+ * strength is. renderer.ts draws it on the floor, under the demons.
+ *
+ * A grave sickle spins, out and back. Each shot but a wave leaves a faint trail
+ * of its own behind it (nearer the hero, but farther off for a sickle coming
+ * back), and every shot grows bolder as damage is upgraded.
  */
 import { BURST_STRETCH, WEAPONS, type Shot, type WeaponKind } from '../rules/weapons';
+import { WAVE_FADE_WIDTH, waveStrength } from '../rules/weapons/funeralBell';
 import { SICKLE_RANGE } from '../rules/weapons/graveSickle';
 import { FAR_DISTANCE, SHOT_START_DISTANCE } from '../rules/world';
 import { BONE, FIRE, INK, TEAL } from './colours';
@@ -55,6 +60,27 @@ const CALM_TILT = 0.45;
 const SICKLE_TRAIL = 2.6;
 const RETURN_TRAIL = 1.8;
 const TRAIL_REACH = 0.3;
+/** Height of a wave above the floor: just clear of it. */
+const WAVE_HEIGHT = 0.04;
+/**
+ * A wave bows away from the hero: this is how much it lags, for the square of
+ * half the distance to the side, so its crest is where the rules have it.
+ */
+const WAVE_BOW = 3;
+/** Half a wave's thickness, as parts of the corridor's half width. */
+const WAVE_THIN = 0.007;
+const WAVE_SWELL = 0.036;
+/** How solid a wave is at its faintest, and how much more straight ahead. */
+const WAVE_FAINT = 0.35;
+const WAVE_BRIGHTER = 0.45;
+/** The part of its range after which a wave fades, and by how much. */
+const WAVE_FADES_FROM = 0.6;
+const WAVE_RANGE_FADE = 0.4;
+/** How far behind its wave a knell's second line rolls, and how thin it is. */
+const KNELL_GAP = 0.9;
+const KNELL_WIDTH = 0.55;
+/** How far apart, sideways, the points are that a wave's curve is drawn through. */
+const WAVE_STEP = 0.125;
 /** Points round a patch of burning ground, and flames standing in it. */
 const PATCH_POINTS = 18;
 const FLAMES = 5;
@@ -377,6 +403,103 @@ function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
   context.restore();
 }
 
+/**
+ * How far to the side of where the hero stood each cut of a wave lies, from one
+ * wall to the other. The same on both sides, so that the wave fades alike, with one
+ * on each side where its strength stops changing.
+ */
+function waveCuts(from: number): number[] {
+  const offsets = [-WAVE_FADE_WIDTH, WAVE_FADE_WIDTH];
+
+  // Farther than 2 is past the far wall, wherever the hero stands.
+  for (let offset = -2; offset <= 2; offset += WAVE_STEP) {
+    offsets.push(offset);
+  }
+  offsets.sort((first, second) => first - second);
+
+  // Those past a wall are brought to it, and then the doubles are dropped.
+  const inside = offsets.map((offset) => Math.max(-1 - from, Math.min(1 - from, offset)));
+
+  return [...new Set(inside)];
+}
+
+/** A colour with this much of its solidity, as the canvas takes it. */
+function seeThrough(colour: string, solid: number): string {
+  return `${colour}${Math.round(solid * 255).toString(16).padStart(2, '0')}`;
+}
+
+/**
+ * One line of a wave, `behind` its crest and `width` times as thick: a see-through
+ * ribbon with a dark edge, as thick and as solid at each cut as the wave is strong
+ * there. One shape with a gradient across it, as pieces side by side showed their
+ * seams. It moves only as the wave rolls.
+ */
+function waveLine(
+  brush: Brush,
+  shot: Readonly<Shot>,
+  colour: string,
+  behind: number,
+  width: number,
+): void {
+  const { context, view } = brush;
+  const end = shot.endDistance!;
+  const spent = (shot.distance - end * WAVE_FADES_FROM) / (end * (1 - WAVE_FADES_FROM));
+  const fade = 1 - WAVE_RANGE_FADE * Math.max(0, Math.min(1, spent));
+  // Only part of the boldness, as a thick wave would hide what it rolls over.
+  const bold = 1 + (boldnessOf(shot) - 1) * 0.5;
+
+  const cuts = waveCuts(shot.x).map((offset) => {
+    const lag = behind + WAVE_BOW * (offset / 2) ** 2;
+    const at = project(view, shot.x + offset, Math.max(-1, shot.distance - lag), WAVE_HEIGHT);
+    const strength = waveStrength(offset);
+    const thickness = view.halfWidth * (WAVE_THIN + WAVE_SWELL * strength) * width * bold;
+
+    return {
+      x: at.x,
+      y: at.y,
+      half: Math.max(0.75, thickness * at.scale),
+      solid: (WAVE_FAINT + WAVE_BRIGHTER * strength) * fade,
+    };
+  });
+
+  const [first, last] = [cuts[0]!, cuts.at(-1)!];
+  /** The colour across the wave, as solid as it is strong. */
+  const across = (paint: string): CanvasGradient => {
+    const gradient = context.createLinearGradient(first.x, 0, last.x, 0);
+    for (const cut of cuts) {
+      const along = (cut.x - first.x) / (last.x - first.x);
+      gradient.addColorStop(along, seeThrough(paint, cut.solid));
+    }
+    return gradient;
+  };
+
+  // Along the far side and back along the near one.
+  context.beginPath();
+  for (const cut of cuts) {
+    context.lineTo(cut.x, cut.y - cut.half);
+  }
+  for (const cut of [...cuts].reverse()) {
+    context.lineTo(cut.x, cut.y + cut.half);
+  }
+  context.closePath();
+  // The dark edge first, so that it reads on the red floor. The ribbon then
+  // covers the inner half of it.
+  context.strokeStyle = across(INK);
+  context.lineJoin = 'round';
+  context.lineWidth = Math.max(2, view.halfWidth * 0.012 * width);
+  context.stroke();
+  context.fillStyle = across(colour);
+  context.fill();
+}
+
+/** A toll's wave. One that carries the death knell has a teal line behind it. */
+function drawWave(brush: Brush, shot: Readonly<Shot>): void {
+  if (shot.form === 'knell') {
+    waveLine(brush, shot, TEAL, KNELL_GAP, KNELL_WIDTH);
+  }
+  waveLine(brush, shot, BONE, 0, 1);
+}
+
 /** How the shots that are drawn one by one look; pellets go all together. */
 const DRAWINGS: Record<
   Exclude<WeaponKind, 'scattergun'>,
@@ -387,6 +510,7 @@ const DRAWINGS: Record<
   fireFlask: drawFlask,
   chainBolt: drawChain,
   graveSickle: drawSickle,
+  funeralBell: drawWave,
 };
 
 /**

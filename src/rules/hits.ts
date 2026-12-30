@@ -131,14 +131,32 @@ function targetsFrom(shot: Shot, fromDistance: number, scene: HitScene): Demon[]
 }
 
 /**
+ * True if a demon a hit has left alive is weak enough to be finished off (see
+ * `ShotBehaviour.finishShare`). Bosses never are, nor a shield bearer whose
+ * shield still stands. Asked by `damageDemon`.
+ */
+function isFinished(demon: Demon, finishShare: number): boolean {
+  const isBoss = DEMONS[demon.kind].boss !== undefined;
+  const isBehindShield = demon.kind === 'shieldBearer' && shieldLeft(demon) > 0;
+
+  return !isBoss && !isBehindShield && demon.health <= demon.fullHealth * finishShare;
+}
+
+/**
  * Takes damage off a demon and reports it. All damage to demons goes through
  * here, so this is where its kind says how much of it gets through. It knows
  * nothing of shots: the caller must see to it that one cause does not damage a
  * demon twice. The dead are left alone, so that none is reported killed again.
  * Called by `damageWithShot`, and by `shatterShield`, which it calls in turn
- * when the damage breaks a shield bearer's shield.
+ * when the damage breaks a shield bearer's shield. A demon left weak enough for
+ * `finishShare` dies of the same hit, so that only its death is reported.
  */
-function damageDemon(demon: Demon, damage: number, scene: HitScene): void {
+function damageDemon(
+  demon: Demon,
+  damage: number,
+  scene: HitScene,
+  finishShare = 0,
+): void {
   if (demon.health <= 0) {
     return;
   }
@@ -148,6 +166,9 @@ function damageDemon(demon: Demon, damage: number, scene: HitScene): void {
 
   // `??`, not `||`: a shield may let nothing through, which still counts as a hit.
   demon.health -= DEMONS[demon.kind].takeHit?.(demon, damage) ?? damage;
+  if (finishShare > 0 && isFinished(demon, finishShare)) {
+    demon.health = 0;
+  }
   scene.events.push({
     type: demon.health > 0 ? 'demonHit' : 'demonKilled',
     ...locationOf(demon),
@@ -183,15 +204,23 @@ function shatterShield(bearer: Demon, scene: HitScene): void {
 
 /**
  * Damages a demon with a shot, unless it is already dead or this shot has hit it
- * before. Every hit by a shot goes through here.
+ * before. Every hit by a shot goes through here. A demon struck in the path is
+ * given by `strikeDemon` with the shot's behaviour, which may do it less than the
+ * full damage or finish it off; one hit by a jump or a burst is not.
  */
-function damageWithShot(shot: Shot, demon: Demon, scene: HitScene): void {
+function damageWithShot(
+  shot: Shot,
+  demon: Demon,
+  scene: HitScene,
+  behaviour?: ShotBehaviour,
+): void {
   if (!canBeHit(demon, shot)) {
     return;
   }
 
   shot.hitDemonIds.push(demon.id);
-  damageDemon(demon, shot.damage, scene);
+  const damage = shot.damage * (behaviour?.strengthShare?.(shot, demon) ?? 1);
+  damageDemon(demon, damage, scene, behaviour?.finishShare);
 }
 
 /** Reports a burst and damages the demons it was given. */
@@ -217,7 +246,8 @@ function burstAt(
 /**
  * Hits a demon in the shot's path, and any others the behaviour picks because of
  * it. New shots the hit makes are put in the scene's `spawnedShots`. The shot is
- * used up unless it has pierce left to carry it on. A demon that stops shots (a
+ * used up unless it has pierce left to carry it on, or it rolls on past demons
+ * (`rollsOn`), shields and all. For other shots, a demon that stops them (a
  * shield) takes the hit and nothing more: no pierce, split, jump or burst after
  * the strike gets past it. What a shot does where it ends, such as a flask's
  * burst, still happens there.
@@ -237,7 +267,7 @@ function strikeDemon(
   // Asked first: the hit that breaks a shield is still stopped by it.
   const isStopped = DEMONS[demon.kind].stopsShots?.(demon) ?? false;
 
-  damageWithShot(shot, demon, scene);
+  damageWithShot(shot, demon, scene, behaviour);
   if (!isStopped) {
     scene.spawnedShots.push(...(behaviour.shotsOnStrike?.(shot, demon) ?? []));
   }
@@ -270,10 +300,14 @@ function strikeDemon(
   }
   // Last, so that jumps and bursts are measured from where it was struck.
   if (pushBack && demon.health > 0) {
-    const felt = pushBack * (1 - (DEMONS[demon.kind].pushResistance ?? 0));
+    const strength = behaviour.strengthShare?.(shot, demon) ?? 1;
+    const felt = pushBack * strength * (1 - (DEMONS[demon.kind].pushResistance ?? 0));
     demon.distance = Math.min(FAR_DISTANCE, demon.distance + felt);
   }
 
+  if (behaviour.rollsOn) {
+    return false;
+  }
   if (isStopped || shot.piercesLeft <= 0) {
     return true;
   }

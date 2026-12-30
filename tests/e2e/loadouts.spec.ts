@@ -116,14 +116,14 @@ async function expectTallChoices(page: Page): Promise<void> {
 /** Progress with the King beaten and every loadout bought, as it is stored. */
 const ALL_BOUGHT =
   '{"version":1,"bones":999999,"hasBeatenKing":true,' +
-  '"unlocked":["lancer","stormcaller","graveSickle"]}';
+  '"unlocked":["lancer","stormcaller","graveSickle","funeralBell"]}';
 
 test('a bought loadout is picked, started and remembered', async ({ page }) => {
   await page.addInitScript((progress) => {
     window.localStorage.setItem('ossuary-run:progress', progress);
   }, ALL_BOUGHT);
   await page.goto('./?seed=1');
-  await expect(page.getByRole('radio')).toHaveCount(6);
+  await expect(page.getByRole('radio')).toHaveCount(7);
   // Each says what it is to a screen reader, whether or not its words are seen.
   await expect(choice(page, 'Lancer')).toHaveAccessibleDescription(
     'Lance + 30% faster, hurt 30% less − Gates fill 10% slower',
@@ -193,7 +193,7 @@ for (const [width, height] of PHONE_SIZES) {
 }
 
 /**
- * Six loadouts take the tiled layout. The title panel is checked at every size;
+ * Seven loadouts take the tiled layout. The title panel is checked at every size;
  * the end panel only at the smallest, since playing to the end is slow.
  */
 for (const [width, height] of PHONE_SIZES) {
@@ -218,7 +218,7 @@ for (const [width, height] of PHONE_SIZES) {
     // Stormcaller, the longest name, comes last and so is checked at game over.
     const button = page.getByRole('button', { name: 'Start run' });
     const buttonTop = (await button.boundingBox())!.y;
-    for (const name of ['Butcher', 'Alchemist', 'Lancer', 'Reaper', 'Vigil', 'Stormcaller']) {
+    for (const name of ['Butcher', 'Alchemist', 'Lancer', 'Reaper', 'Sexton', 'Vigil', 'Stormcaller']) {
       await choice(page, name).click();
       expect((await button.boundingBox())!.y).toBe(buttonTop);
       await expectToFit(page, width, height);

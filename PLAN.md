@@ -142,8 +142,8 @@ their own where the plan says so.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the unlock screen, relics and vows are merged, the
-Grave sickle is built, and the Funeral bell is next.
+Status: agreed with the owner; the unlock screen, relics, vows and the Grave
+sickle are merged, and the Funeral bell is built.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -248,9 +248,18 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Grave sickle.** One weapon at a time, so that each can be played
   and judged before the next
-- [ ] Funeral bell, with the same steps
-- [ ] Final prices, measured again, with every loadout and not the Vigil alone
-- **Open PR: the Funeral bell and final prices**
+- [x] Funeral bell in the rules, with its special upgrade, loadout and balance check
+- [x] Its look and sound
+- [x] Buying it, which opens its loadout and lets gates offer it
+- **Open PR: the Funeral bell**
+- Asked for by the owner since, each to be planned with them before it is built:
+  a relic that lets shots go on through upgrade gates, and a weapon whose shots
+  fly diagonally and bounce off the walls
+- [ ] Final prices, measured again, with every loadout and not the Vigil alone. After
+      those two, since they too have to be priced against the rest
+      (First rites with the Sexton won 74% of 100 runs that kept the bell, near the
+      75% limit)
+- **Open PR: final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
 first pull request can go ahead alongside it; the rest waits until it is merged.
