@@ -248,6 +248,19 @@ describe('Rattled bones', () => {
     expect(bone.damage).toBeCloseTo(baseStats.damage * RATTLE_GROWTH ** 3);
   });
 
+  it('count their bounces, for the drawing to show', () => {
+    const rattled = oneBone(true);
+    const plain = oneBone();
+
+    for (const bone of [rattled, plain]) {
+      fly(bone, 10);
+      fly(bone, 40);
+    }
+
+    expect(rattled.bounces).toBe(3);
+    expect(plain.bounces).toBeUndefined();
+  });
+
   it('do that much to a demon after a bounce', () => {
     const state = slingRun(true);
     const demon = addDemon(state, SHOT_START_DISTANCE + 12.5, 0.5);

@@ -77,6 +77,8 @@ export interface Shot {
   secondsLeft?: number;
   /** Sideways movement for each unit of distance travelled. */
   drift?: number;
+  /** Walls bounced off so far, counted only for a shot that grows by them. */
+  bounces?: number;
   /** Where the flight ends, for shots with a short or chosen range. */
   endDistance?: number;
   /** How far across a burst reaches, in x units. */

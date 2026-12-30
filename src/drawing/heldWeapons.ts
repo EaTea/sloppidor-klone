@@ -5,6 +5,7 @@
  * show the same drawings, laid on their side.
  */
 import type { WeaponKind } from '../rules/weapons';
+import { drawBones, type End } from './boneShape';
 import { BELL_BOUNDS, BELL_GRIP_Y, drawBellShape } from './bell';
 import { BONE, FIRE, INK, TEAL } from './colours';
 import { fillOval, fillPolygon } from './shapes';
@@ -27,6 +28,22 @@ const HELD_SICKLE = { x: 1.05, y: -2.35, size: 1, lean: 0.35 };
  * much farther for each unit of recoil kick: it tips as it is rung.
  */
 const HELD_BELL = { x: 1.3, y: -2.3, size: 0.66, lean: 0.2, tip: 1.1 };
+
+/**
+ * The sling is a forked bone: where its handle ends, forks and reaches, how big
+ * its knobs are, and how far the dark edge reaches past it in the hand.
+ */
+const SLING_FOOT = { x: 0.8, y: -1.05 };
+const SLING_FORK = { x: 0.8, y: -2.1 };
+const SLING_TIPS = [
+  { x: 0.1, y: -3.25 },
+  { x: 1.5, y: -3.25 },
+] as const;
+const SLING_KNOB = 0.15;
+const SLING_EDGE = 0.12;
+/** Where the pouch hangs at rest, and how far up it snaps for each unit of kick. */
+const POUCH_REST_Y = -2.6;
+const POUCH_SNAP = 1.8;
 
 /** An upright bar in the given colour, from its top left corner. */
 function bar(
@@ -127,8 +144,47 @@ const DRAWINGS: Record<WeaponKind, Drawing> = {
     drawBellShape(context, onPale ? 0.03 : 0.19, onPale ? INK : BONE);
     context.restore();
   },
-  // A placeholder until the sling is drawn: the chain bolt's fork.
-  boneSling: (context, kick, onPale) => DRAWINGS.chainBolt(context, kick, onPale),
+  // A forked bone with a teal cord and a dark pouch holding the next bone. As
+  // it is let go, the fork kicks down and the pouch snaps up.
+  boneSling: (context, kick, onPale) => {
+    const moved = (end: End): End => ({ x: end.x, y: end.y + kick * 0.5 });
+    const [fork, tips] = [moved(SLING_FORK), SLING_TIPS.map(moved)];
+    const pouch = { x: SLING_FORK.x, y: POUCH_REST_Y - kick * POUCH_SNAP };
+
+    // On a card the bone is dark already, and needs little edge.
+    drawBones(
+      context,
+      [[moved(SLING_FOOT), fork], ...tips.map((tip) => [fork, tip] as const)],
+      SLING_KNOB,
+      onPale ? 0.02 : SLING_EDGE,
+      onPale ? INK : BONE,
+    );
+
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    for (const [colour, width] of [
+      [INK, 0.2],
+      [TEAL, 0.1],
+    ] as const) {
+      context.strokeStyle = colour;
+      context.lineWidth = width;
+      context.beginPath();
+      context.moveTo(tips[0]!.x, tips[0]!.y);
+      context.lineTo(pouch.x, pouch.y);
+      context.lineTo(tips[1]!.x, tips[1]!.y);
+      context.stroke();
+    }
+
+    fillOval(context, INK, pouch, 0.28, 0.17);
+    // Only a loaded sling holds a bone: none just after it has been let go.
+    if (kick === 0) {
+      const loaded = [
+        { x: pouch.x - 0.2, y: pouch.y - 0.2 },
+        { x: pouch.x + 0.2, y: pouch.y - 0.2 },
+      ] as const;
+      drawBones(context, [loaded], 0.08, 0.06);
+    }
+  },
 };
 
 /** Draws the weapon of a kind. Called by hero.ts, behind the cloak. */
@@ -138,6 +194,16 @@ export function drawHeldWeapon(
   kick: number,
 ): void {
   DRAWINGS[weapon](context, kick);
+}
+
+/** The box the sling at rest fills, knobs and dark edge included. */
+function slingBounds(): readonly [number, number, number, number] {
+  const reach = SLING_KNOB * 1.8 + SLING_EDGE;
+  const [leftTip, rightTip] = SLING_TIPS;
+  const left = leftTip.x - reach;
+  const top = leftTip.y - reach;
+
+  return [left, top, rightTip.x + reach - left, SLING_FOOT.y + reach - top];
 }
 
 /** The box each drawing fills, in the hero's units: left, top, width, height. */
@@ -161,8 +227,8 @@ const BOUNDS: Record<WeaponKind, readonly [number, number, number, number]> = {
     BELL_BOUNDS[3] * HELD_BELL.size,
     BELL_BOUNDS[2] * HELD_BELL.size,
   ],
-  // The chain bolt's, whose drawing it borrows for now.
-  boneSling: [0.25, -3.2, 0.95, 2.3],
+  // Its tips' knobs reach farthest to the sides and up, its foot's down.
+  boneSling: slingBounds(),
 };
 
 /**

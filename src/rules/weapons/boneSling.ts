@@ -97,7 +97,11 @@ const BONE_FLIGHT: ShotBehaviour = {
 const RATTLING_FLIGHT: ShotBehaviour = {
   ...BONE_FLIGHT,
   move: (bone, secondsPassed) => {
-    bone.damage *= RATTLE_GROWTH ** flyAndBounce(bone, secondsPassed);
+    const bounces = flyAndBounce(bone, secondsPassed);
+
+    bone.damage *= RATTLE_GROWTH ** bounces;
+    // Kept for drawing/shots.ts, which shows the bone growing.
+    bone.bounces = (bone.bounces ?? 0) + bounces;
   },
 };
 

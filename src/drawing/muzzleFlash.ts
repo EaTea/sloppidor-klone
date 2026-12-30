@@ -99,9 +99,23 @@ const FLASHES: Record<WeaponKind, (context: CanvasRenderingContext2D, size: numb
     }
     context.stroke();
   },
-  // A placeholder until the sling is given a flash of its own.
+  // The snap of the cord: three dashes flung up from between the prongs.
   boneSling: (context, size) => {
-    fillOval(context, BONE, { x: 0.72, y: -3.15 }, 0.35 * size, 0.35 * size);
+    context.lineCap = 'round';
+    context.lineWidth = 0.17 * size;
+    for (const [colour, angle] of [
+      [TEAL, -0.7],
+      [BONE, 0],
+      [TEAL, 0.7],
+    ] as const) {
+      const along = { x: Math.sin(angle), y: -Math.cos(angle) };
+
+      context.strokeStyle = colour;
+      context.beginPath();
+      context.moveTo(0.8 + along.x * 0.6, -3.2 + along.y * 0.6);
+      context.lineTo(0.8 + along.x * (0.6 + 0.9 * size), -3.2 + along.y * (0.6 + 0.9 * size));
+      context.stroke();
+    }
   },
 };
 
