@@ -19,7 +19,7 @@
  *
  * It passes through a few demons on each leg. A shield, an unfinished gate or
  * its last pierce ends it wherever it is, as for every shot, so one stopped on
- * the way out never comes back.
+ * the way out never comes back. (A run may let shots through gates: see hits.ts.)
  */
 import { HERO_MAX_X, TIME_TOLERANCE_SECONDS, clamp } from '../world';
 import { createRow, type Shot, type ShotBehaviour, type Weapon } from './shared';

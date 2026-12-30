@@ -26,7 +26,7 @@ export interface RunSetup {
   secondBreathHealth: number;
   /**
    * The part of its damage a shot keeps when it goes on through an unfinished
-   * gate; 0 if such a gate absorbs it.
+   * gate, which costs it all its pierce too; 0 if such a gate absorbs it.
    */
   gatePassShare: number;
 }

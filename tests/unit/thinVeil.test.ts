@@ -140,19 +140,20 @@ describe.each(ALL_FORMS)('the $weapon, special $hasSpecial', (form) => {
     const open = volleyAt(form, ['thinVeil'], null);
     const veiled = volleyAt(form, ['thinVeil'], 15);
 
+    // A sickle cuts twice in the open, but stops at its first demon past a gate.
+    const cutsLost = form.weapon === 'graveSickle' ? 2 : 1;
+
     expect(open.lost).toBeGreaterThan(0);
-    expect(veiled.lost).toBeCloseTo(open.lost / 2);
+    expect(veiled.lost).toBeCloseTo(open.lost / 2 / cutsLost);
   });
 
-  it('strengthens a gate once a flight, twice for a sickle out and back', () => {
-    // A sickle circling under Harvest moon lets the gate get to the hero first.
+  it('strengthens a gate once a flight, by as much as without the relic', () => {
     const plain = volleyAt(form, [], 15);
     const veiled = volleyAt(form, ['thinVeil'], 15);
-    const flights = form.weapon === 'graveSickle' && !form.hasSpecial ? 2 : 1;
 
     expect(plain.lost).toBe(0);
     expect(plain.hits).toBeGreaterThan(0);
-    expect(veiled.hits).toBeCloseTo(plain.hits * flights);
+    expect(veiled.hits).toBeCloseTo(plain.hits);
   });
 
   it.each([1 / 10, 1 / 30, 1 / 144])('does the same in steps of %f', (seconds) => {
@@ -190,6 +191,46 @@ describe('a shot through the veil', () => {
     expect(hitsOn(near)).toBe(1);
     expect(hitsOn(far)).toBe(1);
     expect(lost(demon)).toBe(5);
+  });
+
+  it('has no pierce left past a gate, so it stops at the next demon', () => {
+    const state = emptyRun('thinVeil');
+    const before = addDemon(state, 3);
+    addGates(state, 6);
+    const [next, last] = [addDemon(state, 9), addDemon(state, 12)];
+    addShot(state, { piercesLeft: 5 });
+
+    playOut(state);
+
+    expect([before, next!, last!].map(lost)).toEqual([10, 5, 0]);
+  });
+
+  it('gets no new pierce as a sickle that turns', () => {
+    const state = emptyRun('thinVeil');
+    addGates(state, 15);
+    const sickle = addShot(state, {
+      weapon: 'graveSickle',
+      endDistance: 20,
+      speed: 30,
+      piercesLeft: 3,
+      piercesPerLeg: 3,
+    });
+
+    while (!sickle.isReturning) {
+      step(state);
+    }
+    expect(sickle.piercesLeft).toBe(0);
+  });
+
+  it('rolls on through every demon as a bell’s wave', () => {
+    const state = emptyRun('thinVeil');
+    addGates(state, 6);
+    const demons = [9, 12].map((distance) => addDemon(state, distance));
+    addShot(state, { weapon: 'funeralBell', endDistance: 17 });
+
+    playOut(state);
+
+    expect(demons.map(lost)).toEqual([5, 5]);
   });
 
   it('goes through a cursed gate in the same way', () => {
@@ -307,6 +348,19 @@ describe('the gates the veil thins', () => {
     expect(lost(plain.front)).toBe(10);
     expect(lost(plain.behind)).toBe(0);
     // The shot has not been through the gate itself, so it is at full strength.
+    expect(lost(veiled.behind)).toBe(10);
+  });
+
+  it('no longer shield from ground that burns behind them', () => {
+    const veiled = acrossGate('thinVeil');
+    const plain = acrossGate();
+    for (const { state } of [veiled, plain]) {
+      const patch = { weapon: 'fireFlask', form: 'patch', secondsLeft: 0.5 } as const;
+      addShot(state, { ...patch, distance: 3.2, speed: 0, burstRadius: 0.3 });
+      step(state);
+    }
+
+    expect(lost(plain.behind)).toBe(0);
     expect(lost(veiled.behind)).toBe(10);
   });
 

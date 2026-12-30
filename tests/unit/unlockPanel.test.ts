@@ -53,7 +53,7 @@ describe('toUnlockRows', () => {
 
     expect(rows.find((row) => row.kind === 'thinVeil')).toMatchObject({
       sort: 'Relic',
-      effect: 'Shots fly on through gates at half damage',
+      effect: 'Shots fly on through gates, much weaker',
       offer: { isOwned: false, label: 'Buy for 1,500 bones', missing: '' },
     });
   });

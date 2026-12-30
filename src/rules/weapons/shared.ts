@@ -93,7 +93,7 @@ export interface Shot {
    * replaced, never added to.
    */
   passedGates?: readonly GatePair[];
-  /** Set once going through a gate has cost the shot damage, which it does once. */
+  /** Set once going through a gate has cost the shot damage and its pierce. */
   isWeakened?: boolean;
 }
 

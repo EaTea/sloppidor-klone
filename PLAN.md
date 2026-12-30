@@ -256,9 +256,10 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 - **Open PR: the Funeral bell**
 - [x] Thin veil, asked for by the owner since. With it an unfinished gate takes the
       hits of a shot as before, but the shot flies on with half its damage, halved
-      once however many gates it passes. Such a gate then shields nothing behind it
-      from bursts and jumps either. Measured with every weapon, as it helps those
-      that hit many demons more. A sickle strengthens a gate again on its way back
+      once however many gates it passes, and without its pierce. Such a gate then
+      shields nothing behind it from bursts and jumps either. Measured with every
+      weapon, as it helps some far more. A sickle that hits nothing there strengthens
+      the gate again on its way back
 - [x] Buying and carrying it, and showing a shot that has gone through as thinner
 - **Open PR: Thin veil**
 - [ ] Bone sling, asked for by the owner too, in the rules: bones fly off at an angle
@@ -292,11 +293,15 @@ they touch:
   described, so each now does more. Over 300 seeds with the Vigil the simple bot
   wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
   Cracked shields, and 61% with the best pairs.
-- Thin veil helps about as much as Cracked shields: over 80 seeds the simple bot wins
-  53% with the Vigil (none: 40%), 66% with the Alchemist (none: 50%), and 53 to 61%
-  with the other loadouts. With Cracked shields too it wins 66% with the Vigil and
-  76% with the Alchemist, at the limit. Both are cheap for that, which the final
-  prices are to settle
+- Thin veil at first left shots their pierce, and a Reaper who kept the sickle won 88%
+  of runs with it (none: 45%). Without the pierce that is 63%. A bot that swaps wins
+  45 to 57% with it, about 5 more than without, and 68% with the Butcher, who wins
+  67% anyway (60 seeds each, 180 for the Vigil)
+- For the final prices, and perhaps more: bots that KEEP their first weapon win more.
+  The Butcher then wins 75% with no relic, 83% with Cracked shields and 93% with Thin
+  veil too; the Reaper wins 71% with Cracked shields and 82% with both. The aims above
+  were measured with bots that swap, where the best pair (these two, with the
+  Alchemist) wins 72%
 - Kept as it is by the owner when vows were merged: most bones come before the
   King, so even runs lost to a vow pay more than runs without, and Crowned in rage
   pays a quarter more in runs that never reach him.

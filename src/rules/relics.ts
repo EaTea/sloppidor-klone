@@ -69,7 +69,7 @@ export const RELICS: Record<RelicKind, Relic> = {
   },
   thinVeil: {
     name: 'Thin veil',
-    effect: 'Shots fly on through gates at half damage',
+    effect: 'Shots fly on through gates, much weaker',
     apply: (setup) => ({ ...setup, gatePassShare: 0.5 }),
   },
 };
