@@ -65,7 +65,7 @@ describe('health', () => {
     step(state);
     // The random sources are functions, which cannot be copied or compared.
     const snapshot = () =>
-      structuredClone({ ...state, waveRandom: null, gateRandom: null, bossRandom: null });
+      structuredClone({ ...state, waveRandom: null, gateRandom: null, bossRandom: null, volleyRandom: null });
     const finished = snapshot();
 
     for (let count = 0; count < 600; count += 1) {

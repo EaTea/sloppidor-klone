@@ -245,7 +245,7 @@ describe('enemy shots', () => {
   it('are a colour that no shot of the hero’s has, with a lane marked on the floor', () => {
     const hero = record((context) => {
       const shots = (Object.keys(WEAPONS) as WeaponKind[]).flatMap((kind) =>
-        createVolley(kind, true, WEAPONS[kind].baseStats, 0),
+        createVolley(kind, true, WEAPONS[kind].baseStats, 0, () => 0.5),
       );
       drawShots(context, VIEW, shots, false);
     });

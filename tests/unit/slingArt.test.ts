@@ -16,9 +16,9 @@ const VIEW = computeView(390, 700);
 
 /** A bone 8 away, flying right from the middle, with anything about it changed. */
 function bone(changes: Partial<Shot> = {}, hasSpecial = false): Shot {
-  const [, shot] = createVolley('boneSling', hasSpecial, WEAPONS.boneSling.baseStats, 0);
+  const [, shot] = createVolley('boneSling', hasSpecial, WEAPONS.boneSling.baseStats, 0, () => 0.5);
 
-  return { ...shot!, x: 0.2, distance: 8, ...changes };
+  return { ...shot!, x: 0.2, distance: 8, drift: 0.055, ...changes };
 }
 
 /** Everything drawn for one bone. */

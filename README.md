@@ -46,7 +46,7 @@ are written exactly as below; anything else is ignored.
 | `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
 | `graveSickle` | Two sickles fly out, turn, and come back to wherever you are by then, cutting both ways. Each passes through a few demons each way. One stopped on the way out does not return. | **Harvest moon:** wider sickles that circle for a moment before coming back. |
 | `funeralBell` | Each toll sends a wave the width of the corridor a short way out, hitting every demon once and pushing it back. It is strongest straight ahead of you and faint at the sides. Shields do not stop it; unfinished gates do, without the Thin veil. | **Death knell:** a demon left with 30% of its health or less falls at once, but never a boss or a shield bearer behind its shield. |
-| `boneSling`   | Bones fly off at an angle to both sides, the whole length of the corridor, and bounce off the walls. More bones fly straighter. | **Rattled bones:** a bone hits 40% harder after each bounce. |
+| `boneSling`   | Bones spray outwards from you, each at a random angle, the whole length of the corridor, and bounce off the walls. | **Rattled bones:** a bone hits 40% harder after each bounce. |
 
 The grave sickle (2,000 bones), the funeral bell (2,500) and the bone sling
 (2,000) are bought on the unlock screen (see "Bones"), which also opens their

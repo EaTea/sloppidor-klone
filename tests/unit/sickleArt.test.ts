@@ -17,7 +17,7 @@ const VIEW = computeView(390, 700);
 
 /** A thrown sickle with anything about it changed. */
 function sickle(changes: Partial<Shot> = {}, hasSpecial = false): Shot {
-  const [shot] = createVolley('graveSickle', hasSpecial, WEAPONS.graveSickle.baseStats, 0);
+  const [shot] = createVolley('graveSickle', hasSpecial, WEAPONS.graveSickle.baseStats, 0, () => 0.5);
 
   return { ...shot!, ...changes };
 }

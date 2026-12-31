@@ -129,7 +129,7 @@ function volleyAt(
   const demon = addDemon(state, 17);
   const pair = gateDistance === null ? null : addGates(state, gateDistance);
   const { baseStats } = WEAPONS[form.weapon];
-  state.shots = createVolley(form.weapon, form.hasSpecial, baseStats, 0);
+  state.shots = createVolley(form.weapon, form.hasSpecial, baseStats, 0, () => 0.5);
   playOut(state, secondsPassed);
 
   return { lost: lost(demon), hits: pair ? hitsOn(pair) : 0 };

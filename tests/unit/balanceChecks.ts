@@ -17,9 +17,15 @@
 import { describe, expect, it } from 'vitest';
 import { LOADOUTS, type LoadoutKind } from '../../src/rules/loadouts';
 import type { WeaponKind } from '../../src/rules/weapons';
-import { botTarget, median, play, SEEDS, type Run } from './bot';
+import { botTarget, median, play, type Run } from './bot';
 
 const BALANCE_SEEDS = Array.from({ length: 20 }, (_unused, index) => index + 1);
+/**
+ * Seeds for the player who does nothing. Those runs are short, and end anywhere from
+ * one to five minutes in, so the typical length is only steady over many: for the
+ * bone sling, groups of 20 give anything from 99 to 138 seconds, and 120 give 115.
+ */
+const IDLE_SEEDS = Array.from({ length: 120 }, (_unused, index) => index + 1);
 
 /** Holds one weapon (with no loadout) or one loadout to the limits. */
 export function checkStart(name: WeaponKind | LoadoutKind): void {
@@ -66,7 +72,7 @@ export function checkStart(name: WeaponKind | LoadoutKind): void {
     // one idle fire flask run in four lasts over two minutes, and a rare one
     // five, so the typical run is looked at, and that none is ever won.
     it('soon overruns a player who does nothing, who never wins', () => {
-      const idle = SEEDS.map((seed) => play(start, seed, () => 0));
+      const idle = IDLE_SEEDS.map((seed) => play(start, seed, () => 0));
 
       expect(median(idle.map((run) => run.seconds))).toBeLessThan(2 * 60);
       expect(idle.filter((run) => run.outcome === 'won')).toEqual([]);

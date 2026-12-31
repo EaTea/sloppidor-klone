@@ -165,7 +165,7 @@ describe('smooth motion', () => {
     step(run);
     /** Everything that can be copied: the random sources are functions. */
     const contents = () => ({
-      game: { ...run.game, waveRandom: 0, gateRandom: 0, bossRandom: 0 },
+      game: { ...run.game, waveRandom: 0, gateRandom: 0, bossRandom: 0, volleyRandom: 0 },
       particles: run.effects.particles,
     });
     const before = structuredClone(contents());

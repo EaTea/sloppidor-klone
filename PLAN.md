@@ -184,7 +184,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | First rites     | Relic   | 1,500 | Every gate arrives strengthened twice, or as far as it goes.       |
 | Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Thin veil       | Relic   | 1,500 | Shots still fill an upgrade gate, then fly on through it at half damage. |
-| Bone sling      | Weapon  | 2,000 | Throws bones diagonally to both sides, which bounce off the walls. |
+| Bone sling      | Weapon  | 2,000 | Sprays bones outwards at random angles, which bounce off the walls. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
 | Restless dead   | Vow     | 1,000 | Harder: grunts weave, 15% faster and with 35% more health. A quarter more bones. |
 | Crowned in rage | Vow     | 1,500 | Harder: the King's frenzy starts at the first hit, and he comes on faster in it. A quarter more bones. |
@@ -267,6 +267,10 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       to both sides and bounce off the walls, down the whole corridor. Upgrades add
       bones and pierce. Its special makes a bone hit harder after each bounce. It
       brings a loadout, as the other bought weapons do
+- [x] After the owner tried it: each bone now leaves at a random angle, wherever the
+      hero stands. Fixed angles left a gap straight ahead, so bones met demons only
+      far off. The angles have a random source of their own, so that waves, gates and
+      bosses stay as they were for a seed
 - [x] Its look and sound, which must make plain where a bone will go
 - [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Bone sling**

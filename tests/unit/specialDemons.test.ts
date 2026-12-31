@@ -69,7 +69,7 @@ function addShot(state: GameState, changes: Partial<Shot> = {}): Shot {
 
 /** Puts one volley of a weapon, with its special upgrade, into the corridor. */
 function fire(state: GameState, weapon: WeaponKind): void {
-  state.shots.push(...createVolley(weapon, true, WEAPONS[weapon].baseStats, 0));
+  state.shots.push(...createVolley(weapon, true, WEAPONS[weapon].baseStats, 0, () => 0.5));
 }
 
 /** Runs for a time in steps of a length, collecting the events. */

@@ -6,6 +6,7 @@
  */
 import { DEMONS, type Demon } from '../demons';
 import type { GatePair } from '../gates';
+import type { RandomSource } from '../random';
 import { FAR_DISTANCE, SHOT_SPACING, SHOT_START_DISTANCE } from '../world';
 
 /** The name of a weapon in `WEAPONS`. */
@@ -238,8 +239,15 @@ export interface Weapon {
   shotsLabel: string;
   specialLabel: string;
   specialText: (stats: Readonly<WeaponStats>) => string;
-  /** Makes the shots of one volley, fired by a hero standing at `heroX`. */
-  createVolley: (stats: Readonly<WeaponStats>, heroX: number) => Shot[];
+  /**
+   * Makes the shots of one volley, fired by a hero standing at `heroX`. `random` is
+   * for a weapon that leaves some of its aim to chance; most take no notice of it.
+   */
+  createVolley: (
+    stats: Readonly<WeaponStats>,
+    heroX: number,
+    random: RandomSource,
+  ) => Shot[];
   /** How those shots behave in flight and on hitting. */
   shotBehaviour: ShotBehaviour;
   special: WeaponSpecial;

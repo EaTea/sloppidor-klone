@@ -1,25 +1,21 @@
 /** The bone sling: how its bones are slung, how they bounce and what they hit. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEMONS, type Demon } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
 import type { Gate, GatePair } from '../../src/rules/gates';
 import { STANDARD_RUN_SETUP } from '../../src/rules/runSetup';
 import { isUseful } from '../../src/rules/upgrades';
 import { behaviourOf, createVolley, WEAPONS, type Shot } from '../../src/rules/weapons';
-import {
-  BONE_DRIFT,
-  BONE_DRIFT_EASE,
-  RATTLE_GROWTH,
-} from '../../src/rules/weapons/boneSling';
+import { RATTLE_GROWTH, STEEPEST_DRIFT } from '../../src/rules/weapons/boneSling';
 import { SHOT_START_DISTANCE, TICK_SECONDS } from '../../src/rules/world';
 
 const { baseStats } = WEAPONS.boneSling;
 
-/** The bones of one volley of `count`, slung by a hero standing at `heroX`. */
-function volley(count: number, heroX = 0, hasSpecial = false): Shot[] {
+/** The bones of one volley of `count`, each in the middle of its slice by default. */
+function volley(count: number, heroX = 0, hasSpecial = false, random = () => 0.5): Shot[] {
   const stats = { ...baseStats, shotsPerVolley: count };
 
-  return createVolley('boneSling', hasSpecial, stats, heroX);
+  return createVolley('boneSling', hasSpecial, stats, heroX, random);
 }
 
 /**
@@ -94,32 +90,46 @@ function slingOnce(state: GameState): void {
 }
 
 describe('a volley of bones', () => {
-  it('is a pair to either side, from where the hero stands', () => {
-    const bones = volley(2, 0.4);
+  it('leaves from where the hero stands, the same spray wherever that is', () => {
+    const [atLeft, atRight] = [-0.9, 0.6].map((heroX) => volley(3, heroX));
 
-    expect(bones.map((bone) => bone.x)).toEqual([0.4, 0.4]);
-    expect(bones.map((bone) => bone.drift)).toEqual([-BONE_DRIFT, BONE_DRIFT]);
-  });
-
-  it('slings each further pair straighter', () => {
-    const drifts = volley(6).map((bone) => bone.drift!);
-    const expected = [0, 1, 2].flatMap((pair) => {
-      const drift = BONE_DRIFT - BONE_DRIFT_EASE * pair;
-      return [-drift, drift];
-    });
-
-    drifts.forEach((drift, index) => expect(drift).toBeCloseTo(expected[index]!));
-    expect(drifts).toHaveLength(6);
+    expect(atRight!.map((bone) => bone.x)).toEqual([0.6, 0.6, 0.6]);
+    expect(atLeft!.map((bone) => bone.drift)).toEqual(atRight!.map((bone) => bone.drift));
   });
 
   it.each([
-    [0.5, -1],
-    [-0.5, 1],
-    [0, 1],
-  ])('sends the odd bone from %f towards the farther wall', (heroX, side) => {
-    expect(volley(1, heroX)[0]!.drift).toBeCloseTo(side * BONE_DRIFT);
-    const straighter = BONE_DRIFT - BONE_DRIFT_EASE;
-    expect(volley(3, heroX)[2]!.drift).toBeCloseTo(side * straighter);
+    // What chance gives, then the part of its own third that each bone flies in.
+    [0, [-1, -1 / 3, 1 / 3]],
+    [0.5, [-2 / 3, 0, 2 / 3]],
+    [1, [-1 / 3, 1 / 3, 1]],
+  ])('has a bone in every slice of the spray, where chance (%f) puts it', (chance, parts) => {
+    const drifts = volley(3, 0, false, () => chance).map((bone) => bone.drift!);
+
+    drifts.forEach((drift, index) => expect(drift).toBeCloseTo(parts[index]! * STEEPEST_DRIFT));
+  });
+
+  it('flies differently each time in a run, and the same again from the same seed', () => {
+    const driftsOfRun = (seed: number): number[] => {
+      const state = createGame(seed, 'boneSling');
+      const drifts = new Set<number>();
+      for (let step = 0; step < 150; step += 1) {
+        advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+        // Only bones that have not yet turned at a wall.
+        state.shots.filter((bone) => bone.distance < 4).forEach((bone) => drifts.add(bone.drift!));
+      }
+      return [...drifts];
+    };
+
+    expect(driftsOfRun(1).length).toBeGreaterThan(6);
+    expect(driftsOfRun(1)).toEqual(driftsOfRun(1));
+    expect(driftsOfRun(1)).not.toEqual(driftsOfRun(2));
+  });
+
+  it('leaves the waves, gates and bosses of a run to their own chance', () => {
+    const random = vi.fn(() => 0.5);
+
+    createVolley('crossbow', true, WEAPONS.crossbow.baseStats, 0, random);
+    expect(random).not.toHaveBeenCalled();
   });
 });
 
@@ -315,8 +325,8 @@ describe('Rattled bones', () => {
 });
 
 describe('the upgrades of a bone sling', () => {
-  it('add bones up to five, so that a crowd of them never fills the corridor', () => {
-    expect(WEAPONS.boneSling.upgrades.shots!.highest).toBe(5);
+  it('add bones up to six, so that a crowd of them never fills the corridor', () => {
+    expect(WEAPONS.boneSling.upgrades.shots!.highest).toBe(6);
   });
 
   const kinds = ['damage', 'fireRate', 'shots', 'pierce'] as const;

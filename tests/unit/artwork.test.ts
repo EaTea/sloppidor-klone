@@ -223,7 +223,7 @@ describe('getting hurt', () => {
 
 describe('shots', () => {
   it.each(WEAPON_KINDS)('draws the %s bolder once its damage is upgraded', (weapon) => {
-    const [shot] = createVolley(weapon, false, WEAPONS[weapon].baseStats, 0);
+    const [shot] = createVolley(weapon, false, WEAPONS[weapon].baseStats, 0, () => 0.5);
     const strong = { ...shot!, damage: shot!.damage * 6 };
 
     expect(boldnessOf(shot!)).toBe(1);
@@ -236,7 +236,7 @@ describe('shots', () => {
       const { baseStats } = WEAPONS[weapon];
       // Far enough off that the least sizes of pellets and flasks come into it.
       for (const distance of [8, 30]) {
-        for (const fired of createVolley(weapon, hasSpecial, baseStats, 0)) {
+        for (const fired of createVolley(weapon, hasSpecial, baseStats, 0, () => 0.5)) {
           const shot = { ...fired, distance };
           const weakened = { ...shot, isWeakened: true };
           const drawn = (which: typeof shot) =>
@@ -251,7 +251,7 @@ describe('shots', () => {
   });
 
   it('makes the whole of a weakened sickle smaller, not only its trail', () => {
-    const [sickle] = createVolley('graveSickle', false, WEAPONS.graveSickle.baseStats, 0);
+    const [sickle] = createVolley('graveSickle', false, WEAPONS.graveSickle.baseStats, 0, () => 0.5);
     const sizeOf = (isWeakened: boolean): number =>
       recordCalls((context) =>
         drawShots(context, VIEW, [{ ...sickle!, distance: 8, isWeakened }], true),
@@ -261,7 +261,7 @@ describe('shots', () => {
   });
 
   it('thins a weakened half of a split bolt', () => {
-    const [bolt] = createVolley('crossbow', false, WEAPONS.crossbow.baseStats, 0);
+    const [bolt] = createVolley('crossbow', false, WEAPONS.crossbow.baseStats, 0, () => 0.5);
     const widthsOf = (isWeakened: boolean): unknown[] => {
       const half = { ...bolt!, form: 'splinter' as const, distance: 1, isWeakened };
       const { calls } = recordCalls((context) => drawShots(context, VIEW, [half], true));
@@ -274,7 +274,7 @@ describe('shots', () => {
 
   it('gives each weapon’s shots a look of their own', () => {
     const shapes = WEAPON_KINDS.map((weapon) => {
-      const shots = createVolley(weapon, false, { ...WEAPONS[weapon].baseStats }, 0);
+      const shots = createVolley(weapon, false, { ...WEAPONS[weapon].baseStats }, 0, () => 0.5);
       return shapeOf(recordCalls((context) => drawShots(context, VIEW, shots, false)).calls);
     });
 
@@ -283,7 +283,7 @@ describe('shots', () => {
 
   it('draws one trail for a whole volley of pellets, so that they do not pile up', () => {
     const stats = { ...WEAPONS.scattergun.baseStats, shotsPerVolley: 12 };
-    const shots = createVolley('scattergun', false, stats, 0);
+    const shots = createVolley('scattergun', false, stats, 0, () => 0.5);
     const { calls } = recordCalls((context) => drawShots(context, VIEW, shots, false));
 
     expect(calls.filter((call) => call.name === 'stroke')).toHaveLength(1);

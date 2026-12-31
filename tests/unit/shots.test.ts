@@ -78,7 +78,7 @@ describe('the behaviour of a shot', () => {
     for (const kind of Object.keys(WEAPONS) as WeaponKind[]) {
       const { createVolley, baseStats, shotBehaviour } = WEAPONS[kind];
 
-      for (const fired of createVolley(baseStats, 0)) {
+      for (const fired of createVolley(baseStats, 0, () => 0.5)) {
         expect(behaviourOf(fired)).toBe(shotBehaviour);
       }
     }
