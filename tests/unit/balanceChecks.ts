@@ -22,8 +22,9 @@ import { botTarget, median, play, type Run } from './bot';
 const BALANCE_SEEDS = Array.from({ length: 20 }, (_unused, index) => index + 1);
 /**
  * Seeds for the player who does nothing. Those runs are short, and end anywhere from
- * one to five minutes in, so the typical length is only steady over many: for the
- * bone sling, groups of 20 give anything from 99 to 138 seconds, and 120 give 115.
+ * one to five minutes in, so few of them say little: for the bone sling the typical
+ * length is 113 seconds over 1,000 seeds, but groups of 20 give 99 to 138, and even
+ * groups of 120 vary by some ten seconds.
  */
 const IDLE_SEEDS = Array.from({ length: 120 }, (_unused, index) => index + 1);
 

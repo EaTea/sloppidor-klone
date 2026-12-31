@@ -135,7 +135,7 @@ describe('a slung bone', () => {
     expect(trailLength(SHOT_START_DISTANCE)).toBeCloseTo(0);
   });
 
-  it('is no bigger far off after its bounces than a grunt there', () => {
+  it('hardly grows far off, however often it has bounced', () => {
     const farOff = drawn(bone({ distance: 38, bounces: 3 }, true));
 
     expect(length(farOff.calls)).toBeLessThan(length(drawn(bone({ distance: 38 })).calls) * 1.2);
@@ -168,6 +168,8 @@ describe('a slung bone', () => {
   it('stays small at the hero, and a bone at the far end of a phone', () => {
     expect(length(drawn(bone({ distance: 1 })).calls)).toBeLessThan(24);
     expect(length(drawn(bone({ distance: 39 })).calls)).toBeGreaterThan(6);
+    // Smaller than it was when it hid the demons there, which are some 8 wide.
+    expect(length(drawn(bone({ distance: 39 })).calls)).toBeLessThan(9);
   });
 });
 

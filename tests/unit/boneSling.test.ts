@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEMONS, type Demon } from '../../src/rules/demons';
 import { advanceGame, createGame, type GameState } from '../../src/rules/game';
 import type { Gate, GatePair } from '../../src/rules/gates';
+import { createSeededRandom } from '../../src/rules/random';
 import { STANDARD_RUN_SETUP } from '../../src/rules/runSetup';
 import { isUseful } from '../../src/rules/upgrades';
 import { behaviourOf, createVolley, WEAPONS, type Shot } from '../../src/rules/weapons';
@@ -125,11 +126,39 @@ describe('a volley of bones', () => {
     expect(driftsOfRun(1)).not.toEqual(driftsOfRun(2));
   });
 
-  it('leaves the waves, gates and bosses of a run to their own chance', () => {
+  it('is aimed by a chance of its own, not that of the waves, gates or bosses', () => {
+    /** The next number of every source of chance, after a volley was slung or not. */
+    const nextNumbers = (isSlung: boolean) => {
+      const state = createGame(3, 'boneSling');
+      state.fireCooldownSeconds = isSlung ? 0 : Infinity;
+      advanceGame(state, { targetX: 0 }, TICK_SECONDS);
+      expect(state.shots.length > 0).toBe(isSlung);
+
+      const { waveRandom, gateRandom, bossRandom, volleyRandom } = state;
+      return {
+        others: [waveRandom(), gateRandom(), bossRandom()],
+        volley: volleyRandom(),
+      };
+    };
+    const slung = nextNumbers(true);
+    const held = nextNumbers(false);
+
+    expect(slung.others).toEqual(held.others);
+    expect(slung.volley).not.toBe(held.volley);
+    // Nor does it follow the waves' sequence, which starts from the bare seed.
+    expect(createGame(3).volleyRandom()).not.toBe(createSeededRandom(3)());
+  });
+
+  it('takes no chance from a weapon that is aimed', () => {
     const random = vi.fn(() => 0.5);
 
     createVolley('crossbow', true, WEAPONS.crossbow.baseStats, 0, random);
     expect(random).not.toHaveBeenCalled();
+  });
+
+  it('reaches out to the walls close to the hero', () => {
+    // From the middle, the steepest bone gets to its wall about 5 units on.
+    expect(1 / STEEPEST_DRIFT).toBeLessThanOrEqual(5);
   });
 });
 

@@ -263,21 +263,24 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       the gate again on its way back
 - [x] Buying and carrying it, and showing a shot that has gone through as thinner
 - **Open PR: Thin veil**
-- [x] Bone sling, asked for by the owner too, in the rules: bones fly off at an angle
-      to both sides and bounce off the walls, down the whole corridor. Upgrades add
-      bones and pierce. Its special makes a bone hit harder after each bounce. It
-      brings a loadout, as the other bought weapons do
+- [x] Bone sling, asked for by the owner too, in the rules: bones spray outwards
+      and bounce off the walls, down the whole corridor. Upgrades add bones and pierce.
+      Its special makes a bone hit harder after each bounce. It brings a loadout, as
+      the other bought weapons do
 - [x] After the owner tried it: each bone now leaves at a random angle, wherever the
       hero stands. Fixed angles left a gap straight ahead, so bones met demons only
       far off. The angles have a random source of their own, so that waves, gates and
       bosses stay as they were for a seed
-- [x] Its look and sound, which must make plain where a bone will go
+- [x] Its look and sound, which must make plain where a bone came from and
+      where it bounced
 - [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Bone sling**
 - [ ] Final prices, measured again, with every loadout and not the Vigil alone. After
       those two, since they too have to be priced against the rest
       (First rites with the Sexton won 74% of 100 runs that kept the bell, near the
-      75% limit)
+      75% limit. A Jester who keeps the sling wins 53% with no relic, 83% with First
+      rites and 87% with the Thin veil too. Weaker slings hardly changed that, so it is
+      First rites that has to change or cost more)
 - **Open PR: final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
