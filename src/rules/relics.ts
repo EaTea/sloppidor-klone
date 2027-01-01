@@ -57,10 +57,11 @@ export const RELICS: Record<RelicKind, Relic> = {
   },
   firstRites: {
     name: 'First rites',
-    effect: 'Every gate comes strengthened twice',
+    effect: 'Every gate comes strengthened once',
     // Every gate, as a start for the first pair alone won no more runs: gates
-    // that early are filled anyway. Two levels also turn every penalty good.
-    apply: (setup) => ({ ...setup, gateStartLevels: 2 }),
+    // that early are filled anyway. One level, as two also turned every penalty
+    // good: at one a penalty only shrinks, and still needs a level to lift.
+    apply: (setup) => ({ ...setup, gateStartLevels: 1 }),
   },
   secondBreath: {
     name: 'Second breath',

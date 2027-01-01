@@ -11,7 +11,13 @@ import { computeView } from '../../src/drawing/projection';
 import { DEMONS, type Demon, type DemonKind } from '../../src/rules/demons';
 import { SHIELD_SHARE } from '../../src/rules/demons/shieldBearer';
 import { advanceGame, createGame, type GameEvent, type GameState } from '../../src/rules/game';
-import { createGatePair, gateAmount, maxLevelOf, type GatePair } from '../../src/rules/gates';
+import {
+  createGatePair,
+  gateAmount,
+  maxLevelOf,
+  type Gate,
+  type GatePair,
+} from '../../src/rules/gates';
 import { createSeededRandom } from '../../src/rules/random';
 import { RELICS, setupWithRelics, type RelicKind } from '../../src/rules/relics';
 import { STANDARD_RUN_SETUP } from '../../src/rules/runSetup';
@@ -108,7 +114,7 @@ describe('setting up a run with relics', () => {
     expect(traitsOf('crackedShields')).toMatchObject({ shardShare: 3, shardRadius: 1.5 });
     expect(traitsOf('hollowBones')).toMatchObject({ splitlingCount: 1, splitterHealthFactor: 0.3 });
     expect(traitsOf('faintCall')).toMatchObject({ gruntsPerCall: 1, summonerHealthFactor: 0.3 });
-    expect(setupWithRelics(['firstRites']).gateStartLevels).toBe(2);
+    expect(setupWithRelics(['firstRites']).gateStartLevels).toBe(1);
     expect(setupWithRelics(['secondBreath']).secondBreathHealth).toBe(25);
     expect(setupWithRelics(['thinVeil']).gatePassShare).toBe(0.5);
   });
@@ -286,24 +292,36 @@ describe('first rites', () => {
     return state.gates;
   }
 
-  it('brings every pair in strengthened twice, or as far as a gate goes', () => {
+  it('brings every pair in strengthened once, or as far as a gate goes', () => {
     for (const { left, right } of firstPairs('firstRites')) {
-      expect(left.level).toBe(Math.min(2, maxLevelOf(left, 'crossbow')));
-      expect(right.level).toBe(Math.min(2, maxLevelOf(right, 'crossbow')));
+      expect(left.level).toBe(Math.min(1, maxLevelOf(left, 'crossbow')));
+      expect(right.level).toBe(Math.min(1, maxLevelOf(right, 'crossbow')));
     }
     expect(firstPairs().map((pair) => pair.left.level)).toEqual([0, 0]);
   });
 
-  it('leaves no gate that arrives as a penalty', () => {
-    const run = createGame(1, 'crossbow', undefined, setupWithRelics(['firstRites']));
+  /** The penalty gates among many pairs, the same pairs whatever is carried. */
+  function penaltyGates(...relics: RelicKind[]): Gate[] {
+    const run = createGame(1, 'crossbow', undefined, setupWithRelics(relics));
     const random = createSeededRandom(1);
     const pairs = Array.from({ length: 60 }, (_, index) => createGatePair(index + 1, run, random));
-    const gates = pairs.flatMap((pair) => [pair.left, pair.right]);
 
-    expect(gates.some((gate) => gate.isCursed)).toBe(true);
-    for (const gate of gates) {
-      expect(gateAmount(gate, 'crossbow')).toBeGreaterThanOrEqual(0);
-    }
+    return pairs.flatMap((pair) => [pair.left, pair.right]).filter((gate) => gate.isCursed);
+  }
+
+  it('brings penalties in smaller, and one more level turns them good', () => {
+    const plain = penaltyGates();
+    const shrunk = penaltyGates('firstRites');
+
+    expect(shrunk.length).toBeGreaterThan(0);
+    expect(shrunk).toHaveLength(plain.length);
+    shrunk.forEach((gate, index) => {
+      const amount = gateAmount(gate, 'crossbow');
+
+      expect(amount).toBeLessThan(0);
+      expect(amount).toBeGreaterThan(gateAmount(plain[index]!, 'crossbow'));
+      expect(gateAmount({ ...gate, level: gate.level + 1 }, 'crossbow')).toBeGreaterThan(0);
+    });
   });
 
   it('offers the same gates, having drawn nothing extra', () => {

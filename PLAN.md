@@ -181,7 +181,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | Cracked shields | Relic   | 1,200 | A shield that breaks shatters and hurts the demons around it.     |
 | Hollow bones    | Relic   | 1,200 | Splitters are frail (30% health) and leave one splitling.         |
 | Faint call      | Relic   | 1,500 | Summoners are frail (30% health) and call one grunt, frail too.   |
-| First rites     | Relic   | 1,500 | Every gate arrives strengthened twice, or as far as it goes.       |
+| First rites     | Relic   | 1,500 | Every gate arrives strengthened once; a penalty arrives smaller.    |
 | Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Thin veil       | Relic   | 1,500 | Shots still fill an upgrade gate, then fly on through it at half damage. |
 | Bone sling      | Weapon  | 2,000 | Sprays bones outwards at random angles, which bounce off the walls. |
@@ -275,19 +275,19 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       where it bounced
 - [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Bone sling**
-- [ ] Final prices, measured again, with every loadout and not the Vigil alone. After
-      those two, since they too have to be priced against the rest
-      (First rites with the Sexton won 74% of 100 runs that kept the bell, near the
-      75% limit. A Jester who keeps the sling wins 53% with no relic, 83% with First
-      rites and 87% with the Thin veil too. Weaker slings hardly changed that, so it is
-      First rites that has to change or cost more)
+- [x] First rites weaker, as agreed with the owner: gates arrive one level up, not
+      two. Over all eight loadouts, bots that keep their first weapon win 48% with no
+      relic (40 runs each). First rites made that 75%, and now makes it 68%; Cracked
+      shields 65%, Thin veil 63%, the others 55% or less
+- [ ] Final prices: the relics that help most cost most
 - **Open PR: final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
 first pull request can go ahead alongside it; the rest waits until it is merged.
 
 Balance aim: the simple bot wins 35 to 60% of runs with nothing unlocked, as now;
-at most about 75% with the strongest two relics; and at least about 20% with both
+at most about 75% with the strongest two relics, for a bot that swaps weapons; and at
+least about 20% with both
 vows and no relic.
 
 Found by the review of the groundwork, to settle with the owner before the steps
