@@ -169,7 +169,8 @@ before the next run. "Run again" is always there too.
 
 **What they buy.** In 120 simulated runs of today's game, a won run would give
 about 1,900 bones and a typical lost one about 1,500. At the prices below
-everything (23,600 bones) takes some twelve to sixteen full runs, the cheapest less than one.
+everything (23,600 bones) takes some twelve to sixteen full runs, the cheapest less
+than one.
 
 | Unlock          | Kind    | Price | What it does                                                      |
 | --------------- | ------- | ----- | ----------------------------------------------------------------- |
@@ -279,17 +280,16 @@ everything (23,600 bones) takes some twelve to sixteen full runs, the cheapest l
       relic (40 runs each). First rites made that 75%, and now makes it 68%; Cracked
       shields 65%, Thin veil 63%, the others 55% or less
 - [x] Final prices: the relics that help most cost most. Accepted by the owner: a
-      strong pair, 7,000 bones or more with the second slot, can still win 80 to 95%
-      for a loadout that keeps its weapon
+      strong pair, 7,000 bones or more with the second slot, still wins 72 to 79% for
+      bots that keep their weapon, and 80 to 93% with the loadouts it suits best
 - **Open PR: final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
 first pull request can go ahead alongside it; the rest waits until it is merged.
 
 Balance aim: the simple bot wins 35 to 60% of runs with nothing unlocked, as now;
-at most about 75% with the strongest two relics, for a bot that swaps weapons; and at
-least about 20% with both
-vows and no relic.
+at most about 75% with the strongest two relics, for a bot that swaps weapons;
+and at least about 20% with both vows and no relic.
 
 Found by the review of the groundwork, to settle with the owner before the steps
 they touch:
@@ -300,7 +300,8 @@ they touch:
   Weaving alone, and an early frenzy alone, made no clear difference.
 - Hollow bones, Faint call and First rites made little difference as first
   described, so each now does more. Over 300 seeds with the Vigil the simple bot
-  wins 44% with no relic, 48 to 51% with those three or Second breath, 58% with
+  wins 44% with no relic, 48 to 51% with those three (First rites then at two levels)
+  or Second breath, 58% with
   Cracked shields, and 61% with the best pairs.
 - Thin veil at first left shots their pierce, and a Reaper who kept the sickle won 88%
   of runs with it (none: 45%). Without the pierce that is 63%. A bot that swaps wins
@@ -314,7 +315,7 @@ they touch:
 - Kept as it is by the owner when vows were merged: most bones come before the
   King, so even runs lost to a vow pay more than runs without, and Crowned in rage
   pays a quarter more in runs that never reach him.
-- The unlock screen fits a phone with two things for sale. With all twelve it
+- The unlock screen fits a phone with two things for sale. With everything it
   scrolls, and Back would be at the very bottom, so it should then stay in view.
 - Cracked shields: only a shield bearer's shield shatters, not the Bulwark's, which
   grows back. A demon killed by the shards must count once, even where one
