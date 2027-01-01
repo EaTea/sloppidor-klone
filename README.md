@@ -185,12 +185,12 @@ Relics are helps that a run carries, bought with bones on the unlock screen.
 
 | Relic           | Price | What it does |
 | --------------- | ----- | ------------ |
-| Cracked shields | 1,200 | A shield bearer's shield that breaks shatters: its shards do three times the shield's strength to the demons around (not to the bearer, nor past an unfinished gate), and can break other shields. The Bulwark's does not shatter. |
+| Cracked shields | 2,000 | A shield bearer's shield that breaks shatters: its shards do three times the shield's strength to the demons around (not to the bearer, nor past an unfinished gate), and can break other shields. The Bulwark's does not shatter. |
 | Hollow bones    | 1,200 | Splitters have 30% of their health and leave one splitling, not three, frail too. |
-| Faint call      | 1,500 | Summoners have 30% of their health and call one grunt at a time, not two, frail too. |
-| First rites     | 1,500 | Every gate arrives already strengthened twice, or as far as it goes: one for shots or pierce arrives full, so it stops no shots. No gate is a penalty. |
-| Second breath   | 2,500 | Once a run, a fatal hit leaves 25 health. It does not save you if the King gets through. |
-| Thin veil       | 1,500 | A shot strengthens an unfinished gate as ever, then flies on with half its damage (halved once, however many gates it passes) and no pierce, so it stops at the next demon. A bell's wave still rolls through them all. Weakened shots are drawn thinner. Such gates shield nothing from bursts, jumps, shards or burning ground. A grave sickle that meets no demon there strengthens the gate again on its way back. |
+| Faint call      | 800   | Summoners have 30% of their health and call one grunt at a time, not two, frail too. |
+| First rites     | 2,500 | Every gate that can be strengthened arrives so, once. One for shots or pierce goes no further, so it arrives full and stops no shots. A penalty arrives smaller, and one more level turns it good. |
+| Second breath   | 1,500 | Once a run, a fatal hit leaves 25 health. It does not save you if the King gets through. |
+| Thin veil       | 2,000 | A shot strengthens an unfinished gate as ever, then flies on with half its damage (halved once, however many gates it passes) and no pierce, so it stops at the next demon. A bell's wave still rolls through them all. Weakened shots are drawn thinner. Such gates shield nothing from bursts, jumps, shards or burning ground. A grave sickle that meets no demon there strengthens the gate again on its way back. |
 
 A relic you buy is carried at once. After that **Carry** on its row picks it up
 or puts it down. One relic can be carried into a run; the second slot (3,000

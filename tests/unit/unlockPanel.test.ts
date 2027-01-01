@@ -49,13 +49,13 @@ describe('toUnlockRows', () => {
   });
 
   it('sells the Thin veil as a relic', () => {
-    const progress = { bones: 1500, hasBeatenKing: true, unlocked: [] };
+    const progress = { bones: 2000, hasBeatenKing: true, unlocked: [] };
     const rows = toUnlockRows(progress, NO_CHOICES);
 
     expect(rows.find((row) => row.kind === 'thinVeil')).toMatchObject({
       sort: 'Relic',
       effect: 'Shots fly on through gates, much weaker',
-      offer: { isOwned: false, label: 'Buy for 1,500 bones', missing: '' },
+      offer: { isOwned: false, label: 'Buy for 2,000 bones', missing: '' },
     });
   });
 

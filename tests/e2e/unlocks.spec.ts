@@ -269,7 +269,7 @@ test('relics are bought, carried, put down, kept and taken into a run', async ({
   await expect(news).toHaveText('Hollow bones bought and carried.');
 
   // One slot: the second relic bought puts the first down.
-  await buy('Faint call', '1,500');
+  await buy('Faint call', '800');
   await expect(news).toHaveText('Faint call bought and carried. Hollow bones put down.');
   await expect(carry('Hollow bones')).toHaveAttribute('aria-pressed', 'false');
 
@@ -291,7 +291,7 @@ test('relics are bought, carried, put down, kept and taken into a run', async ({
   await press(page, back, isMobile);
   await page.reload();
   const carrying = 'Carrying Hollow bones and Faint call.';
-  await expect(page.getByRole('dialog')).toContainText(`4,300 bones. ${carrying}`);
+  await expect(page.getByRole('dialog')).toContainText(`5,000 bones. ${carrying}`);
   await settle(page);
   await page.getByRole('button', { name: 'Start run' }).click();
   await page.getByRole('button', { name: 'Pause' }).click();
@@ -313,9 +313,9 @@ test('the Thin veil is bought, carried and taken into a run', async ({
   isMobile,
 }) => {
   const { unlocks, back } = buttons(page);
-  const buy = page.getByRole('button', { name: 'Buy Thin veil for 1,500 bones' });
+  const buy = page.getByRole('button', { name: 'Buy Thin veil for 2,000 bones' });
   const canvas = page.locator('canvas');
-  await visitWith(page, beaten(2_000));
+  await visitWith(page, beaten(2_500));
   await press(page, unlocks, isMobile);
 
   await buy.scrollIntoViewIfNeeded();
