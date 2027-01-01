@@ -142,9 +142,8 @@ their own where the plan says so.
 
 ### 5. Unlocks between runs
 
-Status: agreed with the owner; the unlock screen, relics, vows and the Grave
-sickle and the Funeral bell are merged. The relic Thin veil and the Bone sling are
-built, each in its own PR.
+Status: agreed with the owner; everything is merged but the final prices, which are
+built.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -170,7 +169,7 @@ before the next run. "Run again" is always there too.
 
 **What they buy.** In 120 simulated runs of today's game, a won run would give
 about 1,900 bones and a typical lost one about 1,500. At the prices below
-everything takes some ten to thirteen full runs, the cheapest less than one.
+everything (23,600 bones) takes some twelve to sixteen full runs, the cheapest less than one.
 
 | Unlock          | Kind    | Price | What it does                                                      |
 | --------------- | ------- | ----- | ----------------------------------------------------------------- |
@@ -178,12 +177,12 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | Stormcaller     | Loadout | 800   | The same for the chain bolt.                                      |
 | Grave sickle    | Weapon  | 2,000 | Flies out and comes back to wherever the hero is, cutting both ways. |
 | Funeral bell    | Weapon  | 2,500 | A short-range wave the width of the corridor that pushes back.    |
-| Cracked shields | Relic   | 1,200 | A shield that breaks shatters and hurts the demons around it.     |
+| Cracked shields | Relic   | 2,000 | A shield that breaks shatters and hurts the demons around it.     |
 | Hollow bones    | Relic   | 1,200 | Splitters are frail (30% health) and leave one splitling.         |
-| Faint call      | Relic   | 1,500 | Summoners are frail (30% health) and call one grunt, frail too.   |
-| First rites     | Relic   | 1,500 | Every gate arrives strengthened once; a penalty arrives smaller.    |
-| Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
-| Thin veil       | Relic   | 1,500 | Shots still fill an upgrade gate, then fly on through it at half damage. |
+| Faint call      | Relic   | 800   | Summoners are frail (30% health) and call one grunt, frail too.   |
+| First rites     | Relic   | 2,500 | Every gate arrives strengthened once; a penalty arrives smaller.    |
+| Second breath   | Relic   | 1,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
+| Thin veil       | Relic   | 2,000 | Shots still fill an upgrade gate, then fly on through it at half damage. |
 | Bone sling      | Weapon  | 2,000 | Sprays bones outwards at random angles, which bounce off the walls. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
 | Restless dead   | Vow     | 1,000 | Harder: grunts weave, 15% faster and with 35% more health. A quarter more bones. |
@@ -279,7 +278,9 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       two. Over all eight loadouts, bots that keep their first weapon win 48% with no
       relic (40 runs each). First rites made that 75%, and now makes it 68%; Cracked
       shields 65%, Thin veil 63%, the others 55% or less
-- [ ] Final prices: the relics that help most cost most
+- [x] Final prices: the relics that help most cost most. Accepted by the owner: a
+      strong pair, 7,000 bones or more with the second slot, can still win 80 to 95%
+      for a loadout that keeps its weapon
 - **Open PR: final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The
@@ -305,7 +306,7 @@ they touch:
   of runs with it (none: 45%). Without the pierce that is 63%. A bot that swaps wins
   45 to 57% with it, about 5 more than without, and 68% with the Butcher, who wins
   67% anyway (60 seeds each, 180 for the Vigil)
-- For the final prices, and perhaps more: bots that KEEP their first weapon win more.
+- Settled by the final prices: bots that KEEP their first weapon win more.
   The Butcher then wins 75% with no relic, 83% with Cracked shields and 93% with Thin
   veil too; the Reaper wins 71% with Cracked shields and 82% with both. The aims above
   were measured with bots that swap, where the best pair (these two, with the
@@ -313,9 +314,6 @@ they touch:
 - Kept as it is by the owner when vows were merged: most bones come before the
   King, so even runs lost to a vow pay more than runs without, and Crowned in rage
   pays a quarter more in runs that never reach him.
-- To settle with the owner, from the review of the relics: Cracked shields helps
-  most yet is among the cheapest, and First rites takes away penalty gates and the
-  shooting that shots and pierce gates ask for.
 - The unlock screen fits a phone with two things for sale. With all twelve it
   scrolls, and Back would be at the very bottom, so it should then stay in view.
 - Cracked shields: only a shield bearer's shield shatters, not the Bulwark's, which
