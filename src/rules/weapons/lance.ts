@@ -1,6 +1,7 @@
 /**
  * The lance: slow and heavy, and nothing but an unfinished gate stops it, so it
- * goes through a whole column of demons. Pierce upgrades would be useless to it,
+ * goes through a whole column of demons (one that a gate let through weakened hits
+ * only one more, see hits.ts). Pierce upgrades would be useless to it,
  * so it takes none.
  */
 import { createRow, PLAIN_BOLT, type Weapon } from './shared';

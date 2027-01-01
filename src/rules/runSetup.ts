@@ -24,6 +24,11 @@ export interface RunSetup {
    * second breath.
    */
   secondBreathHealth: number;
+  /**
+   * The part of its damage a shot keeps when it goes on through an unfinished
+   * gate, which costs it all its pierce too; 0 if such a gate absorbs it.
+   */
+  gatePassShare: number;
 }
 
 /**
@@ -41,6 +46,7 @@ export const STANDARD_RUN_SETUP: Readonly<RunSetup> = {
   demonTraits: STANDARD_DEMON_TRAITS,
   gateStartLevels: 0,
   secondBreathHealth: 0,
+  gatePassShare: 0,
 };
 
 /**

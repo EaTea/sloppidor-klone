@@ -28,6 +28,7 @@ describe('toUnlockRows', () => {
       ['Relic', 'Faint call'],
       ['Relic', 'First rites'],
       ['Relic', 'Second breath'],
+      ['Relic', 'Thin veil'],
       ['Slot', 'Second relic'],
       ['Vow', 'Restless dead'],
       ['Vow', 'Crowned in rage'],
@@ -44,6 +45,17 @@ describe('toUnlockRows', () => {
       offer: { isOwned: true },
     });
     expect(rows.find((row) => row.kind === 'faintCall')).toMatchObject({ isCarried: false });
+  });
+
+  it('sells the Thin veil as a relic', () => {
+    const progress = { bones: 1500, hasBeatenKing: true, unlocked: [] };
+    const rows = toUnlockRows(progress, NO_CHOICES);
+
+    expect(rows.find((row) => row.kind === 'thinVeil')).toMatchObject({
+      sort: 'Relic',
+      effect: 'Shots fly on through gates, much weaker',
+      offer: { isOwned: false, label: 'Buy for 1,500 bones', missing: '' },
+    });
   });
 
   it('gives a vow its effect, and says whether it is taken', () => {

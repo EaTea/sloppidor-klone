@@ -44,7 +44,7 @@ are written exactly as below; anything else is ignored.
 | `fireFlask`   | Flies straight ahead and bursts on the first demon, hurting all nearby. | **Burning ground:** the burst burns for a second, hurting demons that walk in. |
 | `chainBolt`   | Hits a demon, then jumps to others nearby.                          | **Chain burst:** the last jump bursts over a small area. |
 | `graveSickle` | Two sickles fly out, turn, and come back to wherever you are by then, cutting both ways. Each passes through a few demons each way. One stopped on the way out does not return. | **Harvest moon:** wider sickles that circle for a moment before coming back. |
-| `funeralBell` | Each toll sends a wave the width of the corridor a short way out, hitting every demon once and pushing it back. It is strongest straight ahead of you and faint at the sides. Shields do not stop it; unfinished gates do. | **Death knell:** a demon left with 30% of its health or less falls at once, but never a boss or a shield bearer behind its shield. |
+| `funeralBell` | Each toll sends a wave the width of the corridor a short way out, hitting every demon once and pushing it back. It is strongest straight ahead of you and faint at the sides. Shields do not stop it; unfinished gates do, without the Thin veil. | **Death knell:** a demon left with 30% of its health or less falls at once, but never a boss or a shield bearer behind its shield. |
 
 The grave sickle (2,000 bones) and the funeral bell (2,500) are bought on the
 unlock screen (see "Bones"), which also opens their loadouts, the Reaper and the
@@ -76,7 +76,8 @@ places of grunts, so waves do not grow.
 
 A pair of gates comes down the corridor every so often; you take the one on your
 half when it reaches you. Shooting a gate strengthens its offer, level by level,
-until it is full and lets shots through. It also shields the demons behind it.
+until it is full and lets shots through. It also shields the demons behind it
+(but see the Thin veil under "Relics").
 Some later gates start as a penalty (dark, with a minus sign), which shrinks and
 then turns good once strengthened twice.
 
@@ -185,6 +186,7 @@ Relics are helps that a run carries, bought with bones on the unlock screen.
 | Faint call      | 1,500 | Summoners have 30% of their health and call one grunt at a time, not two, frail too. |
 | First rites     | 1,500 | Every gate arrives already strengthened twice, or as far as it goes: one for shots or pierce arrives full, so it stops no shots. No gate is a penalty. |
 | Second breath   | 2,500 | Once a run, a fatal hit leaves 25 health. It does not save you if the King gets through. |
+| Thin veil       | 1,500 | A shot strengthens an unfinished gate as ever, then flies on with half its damage (halved once, however many gates it passes) and no pierce, so it stops at the next demon. A bell's wave still rolls through them all. Weakened shots are drawn thinner. Such gates shield nothing from bursts, jumps, shards or burning ground. A grave sickle that meets no demon there strengthens the gate again on its way back. |
 
 A relic you buy is carried at once. After that **Carry** on its row picks it up
 or puts it down. One relic can be carried into a run; the second slot (3,000

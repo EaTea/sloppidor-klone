@@ -8,7 +8,7 @@
  *                              |                              |
  *                    demon: damage, pierce,        struckOnEnd (e.g. a burst)
  *                    alsoStruck (e.g. a jump)
- *                    unfinished gate: absorb
+ *                    unfinished gate: absorb, or let through weakened
  *
  * A weapon's special upgrade turns its shots into other FORMS of shot, with
  * hooks of their own, which may make new shots (split bolts, burning ground),
@@ -17,8 +17,8 @@
  * The hooks only CHOOSE which demons a shot hits. hits.ts does the hitting, so
  * that the shared rules hold for every weapon: nearest obstacle first, a demon
  * hit at most once by one shot, unfinished gates absorb shots and shield what is
- * behind them, and each kill is reported once. All of a shot's hits do the same
- * damage: a hook cannot make a jump or the edge of a burst weaker.
+ * behind them (unless the run's shots go through, see hits.ts), and each kill is
+ * reported once. A hook cannot make a jump or the edge of a burst weaker.
  */
 import { CHAIN_BOLT } from './weapons/chainBolt';
 import { CROSSBOW } from './weapons/crossbow';

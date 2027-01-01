@@ -27,6 +27,12 @@
  * Because obstacles are met in the order the shot reaches them, a demon on the
  * near side of a gate, as the shot sees it, is hit, while one past a gate that
  * can still be strengthened is shielded by it.
+ *
+ * A run may instead let shots through such gates (`HitScene.gatePassShare`).
+ * The gate is strengthened just the same, but the shot flies on, keeping that
+ * share of its damage and none of its pierce. The damage is taken once however
+ * many gates it goes through. Nothing is then shielded from bursts, jumps, shards
+ * or burning ground.
  */
 import { DEMONS, locationOf, type Demon, type DemonTraits } from './demons';
 import { SHIELD_SHARE, shieldLeft } from './demons/shieldBearer';
@@ -63,6 +69,8 @@ export interface HitScene {
   traits: Readonly<DemonTraits>;
   /** Where the hero stands now, for a shot whose flight depends on it. */
   heroX: number;
+  /** The run's `RunSetup.gatePassShare`: 0 if unfinished gates absorb shots. */
+  gatePassShare: number;
 }
 
 /** Something in a shot's way, and what happens when the shot gets to it. */
@@ -113,10 +121,15 @@ function isInPath(
 /**
  * True if an unfinished gate stands between a distance and a demon, so that a
  * jump or burst from there cannot reach it. Something exactly at the gate, such
- * as a shot it stopped, counts as in front of it.
+ * as a shot it stopped, counts as in front of it. Never true in a run whose
+ * shots go through gates.
  */
-function isShielded(demon: Demon, fromDistance: number, gates: readonly GatePair[]): boolean {
-  return gates.some((pair) => {
+function isShielded(demon: Demon, fromDistance: number, scene: HitScene): boolean {
+  if (scene.gatePassShare > 0) {
+    return false;
+  }
+
+  return scene.gates.some((pair) => {
     const isBetween = fromDistance <= pair.distance !== demon.distance <= pair.distance;
 
     return isBetween && !isGateFull(gateAt(pair, demon.x), pair.weapon);
@@ -126,7 +139,7 @@ function isShielded(demon: Demon, fromDistance: number, gates: readonly GatePair
 /** The demons a hook may choose from when something happens at `fromDistance`. */
 function targetsFrom(shot: Shot, fromDistance: number, scene: HitScene): Demon[] {
   return scene.demons.filter(
-    (demon) => canBeHit(demon, shot) && !isShielded(demon, fromDistance, scene.gates),
+    (demon) => canBeHit(demon, shot) && !isShielded(demon, fromDistance, scene),
   );
 }
 
@@ -181,7 +194,7 @@ function damageDemon(
 
 /**
  * The shards of a shield that has just broken: they damage every living demon
- * around its bearer, but not the bearer, and not past an unfinished gate. A
+ * around its bearer, but not the bearer, nor any that `isShielded` rules out. A
  * shard may break another shield, which shatters too. That ends, since each
  * shield breaks only once, and `damageDemon` leaves the dead alone.
  *
@@ -194,7 +207,7 @@ function shatterShield(bearer: Demon, scene: HitScene): void {
 
   const around = scene.demons.filter(
     (other) =>
-      other !== bearer && other.health > 0 && !isShielded(other, distance, scene.gates),
+      other !== bearer && other.health > 0 && !isShielded(other, distance, scene),
   );
   const damage = shardShare * bearer.fullHealth * SHIELD_SHARE;
   for (const other of caughtInEllipse(bearer, shardRadius, around)) {
@@ -316,10 +329,44 @@ function strikeDemon(
 }
 
 /**
+ * A shot getting to a pair of gates. An unfinished side is strengthened, and
+ * absorbs the shot, however much pierce it has; in a run whose shots go through,
+ * it flies on weakened instead (see the top), and does nothing more to that pair. A full side
+ * lets it by untouched. Returns true if the shot is used up.
+ */
+function strikeGate(shot: Shot, pair: GatePair, scene: HitScene): boolean {
+  // Gates come nearer and `HIT_DEPTH` looks behind, so a shot that has gone
+  // through a pair can find it in its way again on the next step.
+  if (shot.passedGates?.includes(pair)) {
+    return false;
+  }
+  if (!strengthenGate(pair, shot.x, scene.events, shot.gateStrength)) {
+    return false;
+  }
+  if (scene.gatePassShare <= 0) {
+    return true;
+  }
+
+  shot.passedGates = [...(shot.passedGates ?? []), pair];
+  if (!shot.isWeakened) {
+    shot.damage *= scene.gatePassShare;
+    shot.isWeakened = true;
+    // Its pierce too, or weapons that pierce gain far more than others: keeping
+    // the sickle, the simple bot won 88% of runs with it and 45% without.
+    shot.piercesLeft = 0;
+    if (shot.piercesPerLeg !== undefined) {
+      shot.piercesPerLeg = 0;
+    }
+  }
+  return false;
+}
+
+/**
  * Deals with everything in the path of one shot that has just moved on from
- * `fromDistance`: demons are damaged, and an unfinished gate is strengthened
- * and absorbs the shot, however much pierce it has. Returns true if the shot is
- * used up, leaving its distance at whatever used it up.
+ * `fromDistance`: demons are damaged and gates struck, in the order the shot
+ * gets to them, so that a gate it goes through weakens it only for what lies
+ * past. Returns true if the shot is used up, leaving its distance at whatever
+ * used it up.
  */
 function resolveShotHits(
   shot: Shot,
@@ -337,7 +384,7 @@ function resolveShotHits(
     .filter((pair) => isInStretch(pair.distance, shot, fromDistance))
     .map((pair) => ({
       distance: pair.distance,
-      strike: () => strengthenGate(pair, shot.x, scene.events, shot.gateStrength),
+      strike: () => strikeGate(shot, pair, scene),
     }));
 
   // +1 sorts nearest first, -1 farthest first, for a shot on its way back.

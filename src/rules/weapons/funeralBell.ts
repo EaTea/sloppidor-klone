@@ -13,7 +13,8 @@
  *
  * Only an unfinished gate stops a wave, not a demon or a raised shield, though
  * the shield still takes the blow. As for every shot, the gate is the one in
- * front of where the hero stood, so a wave is stopped or let through whole.
+ * front of where the hero stood, so a wave is stopped or let through whole. Having
+ * no use for pierce, one let through weakened (see hits.ts) still hits every demon.
  */
 import type { Demon } from '../demons';
 import { createRow, flyToEnd, hasReachedEnd } from './shared';

@@ -15,7 +15,8 @@
  *
  * A grave sickle spins, out and back. Each shot but a wave leaves a faint trail
  * of its own behind it (nearer the hero, but farther off for a sickle coming
- * back), and every shot grows bolder as damage is upgraded.
+ * back), and every shot grows bolder as damage is upgraded. One weakened by
+ * going through a gate (the Thin veil) is drawn thinner.
  */
 import { BURST_STRETCH, WEAPONS, type Shot, type WeaponKind } from '../rules/weapons';
 import { WAVE_FADE_WIDTH, waveStrength } from '../rules/weapons/funeralBell';
@@ -38,6 +39,8 @@ const EDGE = '#1c050988';
 const ECHO_ALPHA = 0.55;
 /** The most a shot is drawn thicker for doing more damage. */
 const BOLDEST = 1.7;
+/** How thick a shot weakened by a gate is drawn, as a part of one that is not. */
+const THINNED = 0.6;
 /** How solid a trail is. */
 const TRAIL_ALPHA = 0.42;
 /**
@@ -127,13 +130,29 @@ function stroke(brush: Brush, points: readonly ScreenPoint[], colour: string, wi
 }
 
 /**
- * How much thicker to draw a shot than one of a weapon that has had no damage
- * upgrade: it grows with the damage, more and more slowly, up to a limit.
+ * How thin a gate has made a shot: less than 1 once it has been weakened. For
+ * the sizes that take only part of the boldness, or none; `boldnessOf` has it.
  */
-export function boldnessOf(shot: Readonly<Shot>): number {
+function thinnessOf(shot: Readonly<Shot>): number {
+  return shot.isWeakened ? THINNED : 1;
+}
+
+/**
+ * How much thicker a shot is for its damage: it grows with the damage, more and
+ * more slowly, from 1 up to a limit.
+ */
+function damageBoldnessOf(shot: Readonly<Shot>): number {
   const usual = WEAPONS[shot.weapon].baseStats.damage;
 
   return Math.max(1, Math.min(BOLDEST, Math.pow(shot.damage / usual, 0.3)));
+}
+
+/**
+ * How much thicker to draw a shot than one of a weapon that has had no damage
+ * upgrade and been through no gate.
+ */
+export function boldnessOf(shot: Readonly<Shot>): number {
+  return damageBoldnessOf(shot) * thinnessOf(shot);
 }
 
 /**
@@ -167,7 +186,8 @@ function drawBolt(brush: Brush, shot: Readonly<Shot>): void {
   const bold = boldnessOf(shot);
 
   if (shot.form === 'splinter') {
-    stroke(brush, [along(brush, shot, 0), along(brush, shot, STREAK_LENGTH * 1.6)], TEAL, 0.045);
+    const tip = along(brush, shot, STREAK_LENGTH * 1.6);
+    stroke(brush, [along(brush, shot, 0), tip], TEAL, 0.045 * thinnessOf(shot));
     return;
   }
   trail(brush, shot, BONE, 2, 0.022);
@@ -180,7 +200,8 @@ function drawBolt(brush: Brush, shot: Readonly<Shot>): void {
     const neck = along(brush, shot, STREAK_LENGTH * 0.6);
 
     for (const side of [-0.06, 0.06]) {
-      stroke(brush, [neck, along(brush, shot, STREAK_LENGTH * 1.3, side)], TEAL, 0.02);
+      const prong = along(brush, shot, STREAK_LENGTH * 1.3, side);
+      stroke(brush, [neck, prong], TEAL, 0.02 * thinnessOf(shot));
     }
   }
 }
@@ -201,14 +222,15 @@ function drawPellets(brush: Brush, pellets: readonly Readonly<Shot>[]): void {
       shot,
       centre,
       isKnocking,
-      radius: Math.max(2, view.halfWidth * size * centre.scale),
+      radius: Math.max(2 * thinnessOf(shot), view.halfWidth * size * centre.scale),
     };
   });
-  // Short sparks of trails, in one stroke, as wide as the first pellet.
+  // Short sparks of trails, in one stroke, as wide as the widest pellet: those that
+  // a gate has weakened must not thin the trails of the rest.
   context.globalAlpha = TRAIL_ALPHA;
   context.lineCap = 'butt';
   context.strokeStyle = FIRE;
-  context.lineWidth = Math.max(1, (dots[0]?.radius ?? 0) * 0.9);
+  context.lineWidth = Math.max(1, Math.max(...dots.map((dot) => dot.radius)) * 0.9);
   context.beginPath();
   for (const { shot, centre } of dots) {
     const tail = along(brush, shot, -Math.min(0.7, shot.distance));
@@ -252,7 +274,10 @@ function drawLance(brush: Brush, shot: Readonly<Shot>): void {
 function drawFlask(brush: Brush, shot: Readonly<Shot>): void {
   const { context, view, calm } = brush;
   const centre = project(view, shot.x, shot.distance, SHOT_HEIGHT);
-  const size = Math.max(4, view.halfWidth * 0.07 * boldnessOf(shot) * centre.scale);
+  const size = Math.max(
+    4 * thinnessOf(shot),
+    view.halfWidth * 0.07 * boldnessOf(shot) * centre.scale,
+  );
 
   trail(brush, shot, FIRE, 1.6, 0.06);
   if (shot.form === 'kindling') {
@@ -299,7 +324,8 @@ function drawChain(brush: Brush, shot: Readonly<Shot>): void {
   brush.context.stroke();
   if (shot.form === 'bursting') {
     const head = along(brush, shot, BOLT_LENGTH);
-    const radius = Math.max(3, brush.view.halfWidth * 0.04 * head.scale);
+    const wide = Math.max(3, brush.view.halfWidth * 0.04 * head.scale);
+    const radius = wide * thinnessOf(shot);
 
     fillOval(brush.context, INK, head, radius * 1.4, radius * 1.4);
     fillOval(brush.context, FIRE, head, radius, radius);
@@ -358,7 +384,8 @@ function sickleTrail(brush: Brush, shot: Readonly<Shot>): void {
   context.globalAlpha = TRAIL_ALPHA * 1.8;
   context.lineCap = 'butt';
   context.strokeStyle = TEAL;
-  context.lineWidth = Math.max(2, view.halfWidth * 0.045 * head.scale);
+  const width = Math.max(2, view.halfWidth * 0.045 * head.scale);
+  context.lineWidth = width * thinnessOf(shot);
   context.beginPath();
   context.moveTo(head.x, head.y);
   context.lineTo(tail.x, tail.y);
@@ -380,7 +407,8 @@ function drawSickle(brush: Brush, shot: Readonly<Shot>): void {
     (SICKLE_FAR_PART + (1 - SICKLE_FAR_PART) * centre.scale) *
     (isHarvest ? HARVEST_SIZE : 1) *
     // Only part of the boldness, as a much bigger sickle would hide its row.
-    (1 + (boldnessOf(shot) - 1) * 0.35);
+    (1 + (damageBoldnessOf(shot) - 1) * 0.35) *
+    thinnessOf(shot);
 
   sickleTrail(brush, shot);
   // It has got to its range and not yet turned: it is circling there.
@@ -446,7 +474,7 @@ function waveLine(
   const spent = (shot.distance - end * WAVE_FADES_FROM) / (end * (1 - WAVE_FADES_FROM));
   const fade = 1 - WAVE_RANGE_FADE * Math.max(0, Math.min(1, spent));
   // Only part of the boldness, as a thick wave would hide what it rolls over.
-  const bold = 1 + (boldnessOf(shot) - 1) * 0.5;
+  const bold = (1 + (damageBoldnessOf(shot) - 1) * 0.5) * thinnessOf(shot);
 
   const cuts = waveCuts(shot.x).map((offset) => {
     const lag = behind + WAVE_BOW * (offset / 2) ** 2;

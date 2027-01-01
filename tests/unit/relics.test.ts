@@ -1,6 +1,7 @@
 /**
- * The five relics: what each changes about a run's setup, and what the rules then
- * do with it. Runs are set up by hand, with no waves or gates of their own.
+ * The relics: what each changes about a run's setup, and what the rules then do
+ * with it (the Thin veil's part is in thinVeil.test.ts). Runs are set up by hand,
+ * with no waves or gates of their own.
  */
 import { describe, expect, it } from 'vitest';
 import { drawBlasts } from '../../src/drawing/blasts';
@@ -109,6 +110,7 @@ describe('setting up a run with relics', () => {
     expect(traitsOf('faintCall')).toMatchObject({ gruntsPerCall: 1, summonerHealthFactor: 0.3 });
     expect(setupWithRelics(['firstRites']).gateStartLevels).toBe(2);
     expect(setupWithRelics(['secondBreath']).secondBreathHealth).toBe(25);
+    expect(setupWithRelics(['thinVeil']).gatePassShare).toBe(0.5);
   });
 
   it('has a short line for every relic', () => {

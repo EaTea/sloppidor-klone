@@ -231,6 +231,47 @@ describe('shots', () => {
     expect(boldnessOf({ ...shot!, damage: shot!.damage * 1000 })).toBeLessThanOrEqual(1.7);
   });
 
+  it.each(WEAPON_KINDS)('draws the %s thinner once a gate weakens it', (weapon) => {
+    for (const hasSpecial of [false, true]) {
+      const { baseStats } = WEAPONS[weapon];
+      // Far enough off that the least sizes of pellets and flasks come into it.
+      for (const distance of [8, 30]) {
+        for (const fired of createVolley(weapon, hasSpecial, baseStats, 0)) {
+          const shot = { ...fired, distance };
+          const weakened = { ...shot, isWeakened: true };
+          const drawn = (which: typeof shot) =>
+            recordCalls((context) => drawShots(context, VIEW, [which], true)).calls;
+
+          // Plainly thinner, and not only by a hair.
+          expect(boldnessOf(weakened)).toBeLessThan(boldnessOf(shot) * 0.7);
+          expect(drawn(weakened)).not.toEqual(drawn(shot));
+        }
+      }
+    }
+  });
+
+  it('makes the whole of a weakened sickle smaller, not only its trail', () => {
+    const [sickle] = createVolley('graveSickle', false, WEAPONS.graveSickle.baseStats, 0);
+    const sizeOf = (isWeakened: boolean): number =>
+      recordCalls((context) =>
+        drawShots(context, VIEW, [{ ...sickle!, distance: 8, isWeakened }], true),
+      ).calls.find((call) => call.name === 'scale')!.values[0] as number;
+
+    expect(sizeOf(true)).toBeCloseTo(sizeOf(false) * 0.6);
+  });
+
+  it('thins a weakened half of a split bolt', () => {
+    const [bolt] = createVolley('crossbow', false, WEAPONS.crossbow.baseStats, 0);
+    const widthsOf = (isWeakened: boolean): unknown[] => {
+      const half = { ...bolt!, form: 'splinter' as const, distance: 1, isWeakened };
+      const { calls } = recordCalls((context) => drawShots(context, VIEW, [half], true));
+
+      return calls.filter((call) => call.name === 'stroke').map((call) => call.lineWidth);
+    };
+
+    expect(widthsOf(true)).not.toEqual(widthsOf(false));
+  });
+
   it('gives each weapon’s shots a look of their own', () => {
     const shapes = WEAPON_KINDS.map((weapon) => {
       const shots = createVolley(weapon, false, { ...WEAPONS[weapon].baseStats }, 0);

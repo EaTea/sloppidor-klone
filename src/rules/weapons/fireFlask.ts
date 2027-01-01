@@ -1,6 +1,6 @@
 /**
  * The fire flask: thrown straight ahead, it bursts on the first demon it meets,
- * or against an unfinished gate in the way, and hurts everything close by. It
+ * or against an unfinished gate that stops it, and hurts everything close by. It
  * goes where the hero stands and never picks a target: one that did was hard to
  * read on a phone, because the flask kept landing somewhere other than ahead.
  *

@@ -17,7 +17,8 @@ export type RelicKind =
   | 'hollowBones'
   | 'faintCall'
   | 'firstRites'
-  | 'secondBreath';
+  | 'secondBreath'
+  | 'thinVeil';
 
 /** One relic. */
 export interface Relic {
@@ -65,6 +66,11 @@ export const RELICS: Record<RelicKind, Relic> = {
     name: 'Second breath',
     effect: 'Once, a fatal hit leaves 25 health',
     apply: (setup) => ({ ...setup, secondBreathHealth: 25 }),
+  },
+  thinVeil: {
+    name: 'Thin veil',
+    effect: 'Shots fly on through gates, much weaker',
+    apply: (setup) => ({ ...setup, gatePassShare: 0.5 }),
   },
 };
 
