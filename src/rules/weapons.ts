@@ -20,6 +20,8 @@
  * behind them (unless the run's shots go through, see hits.ts), and each kill is
  * reported once. A hook cannot make a jump or the edge of a burst weaker.
  */
+import type { RandomSource } from './random';
+import { BONE_SLING } from './weapons/boneSling';
 import { CHAIN_BOLT } from './weapons/chainBolt';
 import { CROSSBOW } from './weapons/crossbow';
 import { FIRE_FLASK } from './weapons/fireFlask';
@@ -52,19 +54,22 @@ export const WEAPONS: Record<WeaponKind, Weapon> = {
   chainBolt: CHAIN_BOLT,
   graveSickle: GRAVE_SICKLE,
   funeralBell: FUNERAL_BELL,
+  boneSling: BONE_SLING,
 };
 
 /**
  * The shots of one volley of a weapon, changed by its special upgrade if the run
- * has it. Called by game.ts when the weapon fires.
+ * has it. `random` is drawn from only by weapons that leave their aim to chance.
+ * Called by game.ts when the weapon fires.
  */
 export function createVolley(
   kind: WeaponKind,
   hasSpecial: boolean,
   stats: Readonly<WeaponStats>,
   heroX: number,
+  random: RandomSource,
 ): Shot[] {
-  const shots = WEAPONS[kind].createVolley(stats, heroX);
+  const shots = WEAPONS[kind].createVolley(stats, heroX, random);
 
   return hasSpecial ? shots.flatMap(WEAPONS[kind].special.arm) : shots;
 }

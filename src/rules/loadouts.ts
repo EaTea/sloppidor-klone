@@ -43,7 +43,8 @@ export type LoadoutKind =
   | 'lancer'
   | 'stormcaller'
   | 'reaper'
-  | 'sexton';
+  | 'sexton'
+  | 'jester';
 
 /** One of the choices offered before a run. */
 export interface Loadout {
@@ -136,6 +137,13 @@ export const LOADOUTS: Record<LoadoutKind, Loadout> = {
       hurtFactor: 0.85,
       gateStrengthFactor: 0.8,
     },
+  },
+  jester: {
+    name: 'Jester',
+    weapon: 'boneSling',
+    perk: 'Moves 20% faster',
+    drawback: 'Demons hurt 10% more',
+    modifiers: { ...NEUTRAL_MODIFIERS, speedFactor: 1.2, hurtFactor: 1.1 },
   },
 };
 

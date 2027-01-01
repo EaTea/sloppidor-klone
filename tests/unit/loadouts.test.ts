@@ -104,7 +104,7 @@ describe('a run started with a loadout', () => {
 describe('the free loadouts', () => {
   it('are the first three, so those bought with bones are not given away', () => {
     expect(FREE_LOADOUTS).toEqual(['vigil', 'butcher', 'alchemist']);
-    expect(KINDS).toEqual([...FREE_LOADOUTS, 'lancer', 'stormcaller', 'reaper', 'sexton']);
+    expect(KINDS).toEqual([...FREE_LOADOUTS, 'lancer', 'stormcaller', 'reaper', 'sexton', 'jester']);
   });
 });
 
@@ -273,5 +273,20 @@ describe('the Sexton', () => {
     expect(state.modifiers.healthPerWave).toBe(3);
     expect(state.modifiers.hurtFactor).toBe(0.85);
     expect(state.modifiers.gateStrengthFactor).toBe(0.8);
+  });
+});
+
+describe('the Jester', () => {
+  it('starts with the bone sling', () => {
+    expect(quietRun('jester').weapon.kind).toBe('boneSling');
+  });
+
+  it('moves 20% faster, and is hurt 10% more', () => {
+    const state = quietRun('jester');
+
+    step(state, 1);
+
+    expect(state.hero.x).toBeCloseTo(1.2 * HERO_MAX_SPEED * TICK_SECONDS);
+    expect(state.modifiers.hurtFactor).toBe(1.1);
   });
 });

@@ -143,7 +143,8 @@ their own where the plan says so.
 ### 5. Unlocks between runs
 
 Status: agreed with the owner; the unlock screen, relics, vows and the Grave
-sickle and the Funeral bell are merged, and the relic Thin veil is built.
+sickle and the Funeral bell are merged. The relic Thin veil and the Bone sling are
+built, each in its own PR.
 
 Demons drop bones in every run, and bones are kept between runs. Once the Ossuary
 King has been beaten for the first time, they can be spent on permanent unlocks
@@ -183,7 +184,7 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
 | First rites     | Relic   | 1,500 | Every gate arrives strengthened twice, or as far as it goes.       |
 | Second breath   | Relic   | 2,500 | Once a run, a fatal hit leaves 25 health. Not if the King gets in. |
 | Thin veil       | Relic   | 1,500 | Shots still fill an upgrade gate, then fly on through it at half damage. |
-| Bone sling      | Weapon  | 2,000 | Throws bones diagonally to both sides, which bounce off the walls. |
+| Bone sling      | Weapon  | 2,000 | Sprays bones outwards at random angles, which bounce off the walls. |
 | Second relic    | Slot    | 3,000 | Carry two relics instead of one.                                  |
 | Restless dead   | Vow     | 1,000 | Harder: grunts weave, 15% faster and with 35% more health. A quarter more bones. |
 | Crowned in rage | Vow     | 1,500 | Harder: the King's frenzy starts at the first hit, and he comes on faster in it. A quarter more bones. |
@@ -262,17 +263,24 @@ everything takes some ten to thirteen full runs, the cheapest less than one.
       the gate again on its way back
 - [x] Buying and carrying it, and showing a shot that has gone through as thinner
 - **Open PR: Thin veil**
-- [ ] Bone sling, asked for by the owner too, in the rules: bones fly off at an angle
-      to both sides and bounce off the walls, down the whole corridor. Upgrades add
-      bones and pierce. Its special makes a bone hit harder after each bounce. It
-      brings a loadout, as the other bought weapons do
-- [ ] Its look and sound, which must make plain where a bone will go
-- [ ] Buying it, which opens its loadout and lets gates offer it
+- [x] Bone sling, asked for by the owner too, in the rules: bones spray outwards
+      and bounce off the walls, down the whole corridor. Upgrades add bones and pierce.
+      Its special makes a bone hit harder after each bounce. It brings a loadout, as
+      the other bought weapons do
+- [x] After the owner tried it: each bone now leaves at a random angle, wherever the
+      hero stands. Fixed angles left a gap straight ahead, so bones met demons only
+      far off. The angles have a random source of their own, so that waves, gates and
+      bosses stay as they were for a seed
+- [x] Its look and sound, which must make plain where a bone came from and
+      where it bounced
+- [x] Buying it, which opens its loadout and lets gates offer it
 - **Open PR: the Bone sling**
 - [ ] Final prices, measured again, with every loadout and not the Vigil alone. After
       those two, since they too have to be priced against the rest
       (First rites with the Sexton won 74% of 100 runs that kept the bell, near the
-      75% limit)
+      75% limit. A Jester who keeps the sling wins 53% with no relic, 83% with First
+      rites and 87% with the Thin veil too. Weaker slings hardly changed that, so it is
+      First rites that has to change or cost more)
 - **Open PR: final prices**
 
 It is built on milestone 4, whose art, sound and tuning touch the same files. The

@@ -71,7 +71,7 @@ describe('createRenderer', () => {
       id: 1, kind: 'brute', x: 0, laneX: 0, distance: 8, health: 100, fullHealth: 100, phase: 0,
     });
     const before = render(createEffects(createSeededRandom(1)), game).calls.length;
-    game.shots = createVolley('funeralBell', false, game.weapon.stats, 0);
+    game.shots = createVolley('funeralBell', false, game.weapon.stats, 0, () => 0.5);
 
     const { calls, view } = render(createEffects(createSeededRandom(1)), game);
     const wave = plain(

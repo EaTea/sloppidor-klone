@@ -9,6 +9,10 @@
  * kindling flask trails embers, a bursting chain bolt carries a spark, and
  * burning ground lies flat on the floor, drawn apart, under the demons.
  *
+ * A slung bone is a little bone tumbling end over end, with a short trail that
+ * bends where it has bounced and a spark left on that wall. A Rattled one has a
+ * teal band, and grows and rattles more at every bounce.
+ *
  * A funeral bell's wave is a shallow arc across the floor, thick and bright
  * straight ahead of where the hero stood and thin and faint to the sides, as its
  * strength is. renderer.ts draws it on the floor, under the demons.
@@ -22,6 +26,8 @@ import { BURST_STRETCH, WEAPONS, type Shot, type WeaponKind } from '../rules/wea
 import { WAVE_FADE_WIDTH, waveStrength } from '../rules/weapons/funeralBell';
 import { SICKLE_RANGE } from '../rules/weapons/graveSickle';
 import { FAR_DISTANCE, SHOT_START_DISTANCE } from '../rules/world';
+import { drawBones } from './boneShape';
+import { boneTrail } from './boneTrail';
 import { BONE, FIRE, INK, TEAL } from './colours';
 import { project, type ScreenPoint, type View } from './projection';
 import { fillOval, fillPolygon } from './shapes';
@@ -84,6 +90,23 @@ const KNELL_GAP = 0.9;
 const KNELL_WIDTH = 0.55;
 /** How far apart, sideways, the points are that a wave's curve is drawn through. */
 const WAVE_STEP = 0.125;
+/**
+ * A slung bone's half length, as a part of the corridor's half width, and the
+ * part of that it keeps however far off it is: it shrinks less than the corridor
+ * does, to stay a bone at the far end on a phone.
+ */
+const SLUNG_SIZE = 0.064;
+const SLUNG_FAR_PART = 0.22;
+/** How far a slung bone turns for each unit flown. */
+const TUMBLE_PER_UNIT = 1.1;
+/** How far back a slung bone's trail reaches, and how solid it is. */
+const BONE_TRAIL = 3;
+const BONE_TRAIL_ALPHA = 0.35;
+/** How much bigger a Rattled bone is for each bounce, and the most that count. */
+const RATTLE_SWELL = 0.18;
+const MOST_RATTLES = 3;
+/** The half length, in pixels, below which a Rattled bone shows no marks. */
+const LEAST_RATTLING_SIZE = 6;
 /** Points round a patch of burning ground, and flames standing in it. */
 const PATCH_POINTS = 18;
 const FLAMES = 5;
@@ -528,6 +551,136 @@ function drawWave(brush: Brush, shot: Readonly<Shot>): void {
   waveLine(brush, shot, BONE, 0, 1);
 }
 
+/**
+ * The short faint line behind a slung bone, bent at any wall it has just bounced
+ * off, with a spark left on that wall. Neither moves by itself, so both stay for
+ * those who ask for less motion.
+ */
+function slungTrail(brush: Brush, shot: Readonly<Shot>): void {
+  const { context, view } = brush;
+  const length = Math.max(0, Math.min(BONE_TRAIL, shot.distance - SHOT_START_DISTANCE));
+  const path = boneTrail(shot.x, shot.drift ?? 0, shot.distance, length).map((point) => ({
+    ...project(view, point.x, point.distance, SHOT_HEIGHT),
+    isBounce: point.isBounce,
+  }));
+
+  context.globalAlpha = BONE_TRAIL_ALPHA;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = BONE;
+  context.lineWidth = Math.max(1, view.halfWidth * 0.018 * boldnessOf(shot) * path[0]!.scale);
+  context.beginPath();
+  for (const point of path) {
+    context.lineTo(point.x, point.y);
+  }
+  context.stroke();
+  context.globalAlpha = 1;
+
+  for (const point of path.filter((each) => each.isBounce)) {
+    wallSpark(brush, point);
+  }
+}
+
+/** A small four-pointed spark where a bone struck a wall. */
+function wallSpark(brush: Brush, at: ScreenPoint): void {
+  const { context, view } = brush;
+  const reach = Math.max(3, view.halfWidth * 0.045 * at.scale);
+  // Turned a little from upright, so that it does not read as a cross.
+  const rays = [0.4, 0.4 + Math.PI / 2, 0.4 + Math.PI, 0.4 + Math.PI * 1.5];
+
+  context.lineCap = 'round';
+  for (const [colour, width] of [
+    [INK, 3.5],
+    [FIRE, 1.8],
+  ] as const) {
+    context.strokeStyle = colour;
+    context.lineWidth = width;
+    context.beginPath();
+    for (const angle of rays) {
+      context.moveTo(at.x, at.y);
+      context.lineTo(at.x + Math.cos(angle) * reach, at.y + Math.sin(angle) * reach);
+    }
+    context.stroke();
+  }
+}
+
+/**
+ * Which way a slung bone lies on the screen: turning end over end as it flies,
+ * or with less motion lying along the way it is going.
+ */
+function slungAngle(brush: Brush, shot: Readonly<Shot>): number {
+  if (!brush.calm) {
+    return shot.distance * TUMBLE_PER_UNIT * Math.sign(shot.drift ?? 1);
+  }
+
+  const here = along(brush, shot, 0);
+  // Behind it, as `along` goes no farther than the far end.
+  const before = along(brush, shot, -0.5);
+
+  return Math.atan2(here.y - before.y, here.x - before.x);
+}
+
+/**
+ * The rattle marks of a Rattled bone that has bounced: one short arc beside it
+ * for each bounce, up to a few, turning with it.
+ */
+function rattleMarks(
+  brush: Brush,
+  centre: ScreenPoint,
+  reach: number,
+  angle: number,
+  count: number,
+): void {
+  const { context } = brush;
+
+  context.lineCap = 'round';
+  context.strokeStyle = TEAL;
+  context.lineWidth = Math.max(1.2, reach * 0.16);
+  for (let mark = 0; mark < count; mark += 1) {
+    // Beside the shaft first, then the other side, then off one end.
+    const middle = angle + [Math.PI / 2, -Math.PI / 2, Math.PI][mark]!;
+
+    context.beginPath();
+    context.arc(centre.x, centre.y, reach * 1.35, middle - 0.5, middle + 0.5);
+    context.stroke();
+  }
+}
+
+/**
+ * A slung bone: small, so that a full volley hides no demon. A Rattled one is
+ * marked by a teal band, and is bigger and has more rattle marks for every
+ * bounce, so that its strength shows by more than colour.
+ */
+function drawSlungBone(brush: Brush, shot: Readonly<Shot>): void {
+  const { context, view } = brush;
+  const centre = along(brush, shot, 0);
+  const rattles = Math.min(MOST_RATTLES, shot.bounces ?? 0);
+  const half =
+    view.halfWidth *
+    SLUNG_SIZE *
+    (SLUNG_FAR_PART + (1 - SLUNG_FAR_PART) * centre.scale) *
+    // Only part of the boldness, as much bigger bones would hide the demons.
+    (1 + (damageBoldnessOf(shot) - 1) * 0.5) *
+    // Far off it hardly swells: the demons there are smaller than the bones.
+    (1 + RATTLE_SWELL * rattles * centre.scale) *
+    thinnessOf(shot);
+  const angle = slungAngle(brush, shot);
+  const reach = { x: Math.cos(angle) * half * 0.8, y: Math.sin(angle) * half * 0.8 };
+  const ends = [
+    { x: centre.x - reach.x, y: centre.y - reach.y },
+    { x: centre.x + reach.x, y: centre.y + reach.y },
+  ] as const;
+
+  slungTrail(brush, shot);
+  drawBones(context, [ends], half * 0.27, Math.max(1, half * 0.17));
+  if (shot.form === 'rattling') {
+    fillOval(context, TEAL, centre, half * 0.24, half * 0.24);
+    if (half >= LEAST_RATTLING_SIZE) {
+      rattleMarks(brush, centre, half, angle, rattles);
+    }
+  }
+}
+
 /** How the shots that are drawn one by one look; pellets go all together. */
 const DRAWINGS: Record<
   Exclude<WeaponKind, 'scattergun'>,
@@ -539,6 +692,7 @@ const DRAWINGS: Record<
   chainBolt: drawChain,
   graveSickle: drawSickle,
   funeralBell: drawWave,
+  boneSling: drawSlungBone,
 };
 
 /**

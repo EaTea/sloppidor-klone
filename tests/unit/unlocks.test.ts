@@ -20,6 +20,7 @@ describe('what bones can buy', () => {
       ['stormcaller', 'Loadout', 800],
       ['graveSickle', 'Weapon', 2000],
       ['funeralBell', 'Weapon', 2500],
+      ['boneSling', 'Weapon', 2000],
       ['crackedShields', 'Relic', 1200],
       ['hollowBones', 'Relic', 1200],
       ['faintCall', 'Relic', 1500],
@@ -89,6 +90,15 @@ describe('the open loadouts', () => {
     ]);
   });
 
+  it('include the Jester once the Bone sling is bought, after the Sexton', () => {
+    expect(openLoadouts(['boneSling'])).toEqual([...FREE_LOADOUTS, 'jester']);
+    expect(openLoadouts(['boneSling', 'funeralBell'])).toEqual([
+      ...FREE_LOADOUTS,
+      'sexton',
+      'jester',
+    ]);
+  });
+
   it('are not added to by relics or the slot', () => {
     expect(openLoadouts(['hollowBones', 'secondRelic'])).toEqual(FREE_LOADOUTS);
   });
@@ -117,6 +127,7 @@ describe('the weapons bought', () => {
     expect(ownedWeapons(['hollowBones', 'graveSickle'])).toEqual(['graveSickle']);
     // In the order they are sold, not bought, as a gate picks by place.
     expect(ownedWeapons(['funeralBell', 'graveSickle'])).toEqual(['graveSickle', 'funeralBell']);
+    expect(ownedWeapons(['boneSling', 'funeralBell'])).toEqual(['funeralBell', 'boneSling']);
   });
 });
 

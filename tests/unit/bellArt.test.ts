@@ -20,7 +20,7 @@ const VIEW = computeView(390, 700);
 
 /** A wave 8 away, tolled from the middle, with anything about it changed. */
 function wave(changes: Partial<Shot> = {}, hasSpecial = false): Shot {
-  const [shot] = createVolley('funeralBell', hasSpecial, WEAPONS.funeralBell.baseStats, 0);
+  const [shot] = createVolley('funeralBell', hasSpecial, WEAPONS.funeralBell.baseStats, 0, () => 0.5);
 
   return { ...shot!, distance: 8, ...changes };
 }

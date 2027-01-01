@@ -446,7 +446,7 @@ body:is([data-screen='titleUnlocks'], [data-screen='overUnlocks']) .panel-button
   justify-content: center;
   gap: 0.15rem;
   min-width: 0;
-  padding: 0.25rem 0;
+  padding: 0.25rem 0.1rem;
 }
 
 #loadout-cards.tiled .loadout-picture {
@@ -506,7 +506,8 @@ body:is([data-screen='titleUnlocks'], [data-screen='overUnlocks']) .panel-button
 
   .tiled .loadout {
     flex: 1;
-    min-width: 0;
+    /* Equal, but a long name takes what it needs from the others. */
+    min-width: max-content;
     max-width: 7rem;
   }
 

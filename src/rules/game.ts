@@ -58,6 +58,8 @@ export type { GameEvent };
 const GATE_SEED_SALT = 0x9a7e5eed;
 /** As `GATE_SEED_SALT`, for what bosses leave to chance. */
 const BOSS_SEED_SALT = 0x0b055eed;
+/** As `GATE_SEED_SALT`, for what the hero's weapon leaves to chance. */
+const VOLLEY_SEED_SALT = 0x51165eed;
 
 /** After a boss goes, the next wave is at least this long in coming. */
 export const SECONDS_OF_QUIET_AFTER_BOSS = 2;
@@ -141,6 +143,8 @@ export interface GameState {
   gateRandom: RandomSource;
   /** The random source bosses are picked and fight by, apart from both. */
   bossRandom: RandomSource;
+  /** The random source volleys are aimed by, for weapons that leave it to chance. */
+  volleyRandom: RandomSource;
 }
 
 /**
@@ -199,6 +203,7 @@ export function createGame(
     waveRandom: createSeededRandom(seed),
     gateRandom: createSeededRandom(seed ^ GATE_SEED_SALT),
     bossRandom,
+    volleyRandom: createSeededRandom(seed ^ VOLLEY_SEED_SALT),
   };
 }
 
@@ -361,7 +366,7 @@ function fireWeapon(state: GameState, secondsPassed: number, events: GameEvent[]
   const { kind, stats, hasSpecial } = state.weapon;
 
   while (state.fireCooldownSeconds <= TIME_TOLERANCE_SECONDS) {
-    const volley = createVolley(kind, hasSpecial, stats, state.hero.x);
+    const volley = createVolley(kind, hasSpecial, stats, state.hero.x, state.volleyRandom);
     strengthenAgainstGates(volley, state.modifiers.gateStrengthFactor);
     state.shots.push(...volley);
     events.push({ type: 'shotFired', x: state.hero.x });

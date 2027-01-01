@@ -6,6 +6,7 @@
  */
 import { DEMONS, type Demon } from '../demons';
 import type { GatePair } from '../gates';
+import type { RandomSource } from '../random';
 import { FAR_DISTANCE, SHOT_SPACING, SHOT_START_DISTANCE } from '../world';
 
 /** The name of a weapon in `WEAPONS`. */
@@ -16,7 +17,8 @@ export type WeaponKind =
   | 'fireFlask'
   | 'chainBolt'
   | 'graveSickle'
-  | 'funeralBell';
+  | 'funeralBell'
+  | 'boneSling';
 
 /**
  * The numbers of a weapon. Upgrades change a run's own copy of these. `pierce`
@@ -47,7 +49,8 @@ export type ShotForm =
   | 'patch'
   | 'bursting'
   | 'harvesting'
-  | 'knell';
+  | 'knell'
+  | 'rattling';
 
 /** One shot in flight. The optional fields are only set by weapons that need them. */
 export interface Shot {
@@ -75,6 +78,8 @@ export interface Shot {
   secondsLeft?: number;
   /** Sideways movement for each unit of distance travelled. */
   drift?: number;
+  /** Walls bounced off so far, counted only for a shot that grows by them. */
+  bounces?: number;
   /** Where the flight ends, for shots with a short or chosen range. */
   endDistance?: number;
   /** How far across a burst reaches, in x units. */
@@ -88,9 +93,9 @@ export interface Shot {
   /** The pierce a shot that comes back gets again as it turns. */
   piercesPerLeg?: number;
   /**
-   * The unfinished gates the shot has gone on through (see hits.ts), so that it
-   * strengthens none twice. Shots are copied by spreading, so the list is
-   * replaced, never added to.
+   * The unfinished gates the shot has gone on through, and for one that crosses
+   * over the full ones too (see hits.ts), so that it does nothing to them twice.
+   * Shots are copied by spreading, so the list is replaced, never added to.
    */
   passedGates?: readonly GatePair[];
   /** Set once going through a gate has cost the shot damage and its pierce. */
@@ -154,6 +159,12 @@ export interface ShotBehaviour {
    * path, whatever its pierce. Unfinished gates stop it as they do any shot.
    */
   rollsOn?: boolean;
+  /**
+   * For a shot that often moves from one half of the corridor to the other. Once by
+   * the full side of a pair of gates it is past them, and does not run into the
+   * unfinished side if it crosses over at once.
+   */
+  crossesOver?: boolean;
   /**
    * A demon struck in the path and left with no more than this part of its full
    * health dies at once. Bosses and standing shields are spared.
@@ -228,8 +239,15 @@ export interface Weapon {
   shotsLabel: string;
   specialLabel: string;
   specialText: (stats: Readonly<WeaponStats>) => string;
-  /** Makes the shots of one volley, fired by a hero standing at `heroX`. */
-  createVolley: (stats: Readonly<WeaponStats>, heroX: number) => Shot[];
+  /**
+   * Makes the shots of one volley, fired by a hero standing at `heroX`. `random` is
+   * for a weapon that leaves some of its aim to chance; most take no notice of it.
+   */
+  createVolley: (
+    stats: Readonly<WeaponStats>,
+    heroX: number,
+    random: RandomSource,
+  ) => Shot[];
   /** How those shots behave in flight and on hitting. */
   shotBehaviour: ShotBehaviour;
   special: WeaponSpecial;
@@ -275,7 +293,7 @@ function isPastFarEnd(shot: Readonly<Shot>): boolean {
 export const PLAIN_BOLT: ShotBehaviour = { move: flyStraight, hasExpired: isPastFarEnd };
 
 /** The x beyond which nothing can fly: the corridor's walls. */
-const WALL_X = 1;
+export const WALL_X = 1;
 
 /**
  * Flies on, drifting sideways, and stops exactly at `endDistance` (which must be

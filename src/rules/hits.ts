@@ -331,16 +331,26 @@ function strikeDemon(
 /**
  * A shot getting to a pair of gates. An unfinished side is strengthened, and
  * absorbs the shot, however much pierce it has; in a run whose shots go through,
- * it flies on weakened instead (see the top), and does nothing more to that pair. A full side
- * lets it by untouched. Returns true if the shot is used up.
+ * it flies on weakened instead (see the top), and does nothing more to that pair. A
+ * full side lets it by untouched, and a shot that crosses over is then past the
+ * whole pair. Returns true if the shot is used up.
  */
-function strikeGate(shot: Shot, pair: GatePair, scene: HitScene): boolean {
+function strikeGate(
+  shot: Shot,
+  behaviour: ShotBehaviour,
+  pair: GatePair,
+  scene: HitScene,
+): boolean {
   // Gates come nearer and `HIT_DEPTH` looks behind, so a shot that has gone
   // through a pair can find it in its way again on the next step.
   if (shot.passedGates?.includes(pair)) {
     return false;
   }
   if (!strengthenGate(pair, shot.x, scene.events, shot.gateStrength)) {
+    // A shot that keeps to its half can only find the same full side again.
+    if (behaviour.crossesOver) {
+      shot.passedGates = [...(shot.passedGates ?? []), pair];
+    }
     return false;
   }
   if (scene.gatePassShare <= 0) {
@@ -384,7 +394,7 @@ function resolveShotHits(
     .filter((pair) => isInStretch(pair.distance, shot, fromDistance))
     .map((pair) => ({
       distance: pair.distance,
-      strike: () => strikeGate(shot, pair, scene),
+      strike: () => strikeGate(shot, behaviour, pair, scene),
     }));
 
   // +1 sorts nearest first, -1 farthest first, for a shot on its way back.

@@ -398,6 +398,7 @@ describe('one volley against an unfinished gate', () => {
     ['chainBolt', 1.8],
     ['graveSickle', 2 * 5],
     ['funeralBell', 6],
+    ['boneSling', 3 * 2],
   ] as const)('from the %s counts as %f hits', (weapon, hits) => {
     const state = emptyRun(weapon);
     const pair = addGates(state, 9);
